@@ -265,3 +265,15 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .cb~.toast,.toast{z-index:95}
 
 .fc__novo{color:var(--fg);opacity:.75;margin-top:6px}
+
+/* passo a passo do primeiro uso */
+.guia{margin:4px 0 18px;padding:18px 16px;border-radius:22px;background:var(--surf);border:1px solid var(--line)}
+.guia h2{font:800 19px var(--h);margin-bottom:12px}
+.guia ol{list-style:none;display:grid;gap:12px;margin:0;padding:0}
+.guia li{display:flex;gap:12px;align-items:center}
+.guia li>i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 14px var(--h);font-style:normal;background:var(--fg);color:var(--bg)}
+.guia li.is-ok>i{background:#22C55E;color:#fff}
+.guia li.is-ok b{text-decoration:line-through;opacity:.6}
+.guia li span{flex:1;display:grid;gap:2px;min-width:0}
+.guia li small{color:var(--mut);font-size:13px;line-height:1.4}
+.guia li button{flex:none;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 13px var(--h)}

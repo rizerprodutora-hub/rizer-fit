@@ -132,13 +132,25 @@
   const pagsDe = () => alunos.flatMap((a) => (a.pags || []).map((p) => ({ ...p, a }))).sort((x, y) => y.d.localeCompare(x.d));
 
   // ---- Início
+  // passo a passo do primeiro uso (some quando a conta já tem aluno)
+  function guia() {
+    if (!conta || alunos.length) return '';
+    const ok1 = !!perfil?.whatsapp, ok2 = podeAvisar() && Notification.permission === 'granted';
+    const p = (ok, n, t, d, bt) => `<li class="${ok ? 'is-ok' : ''}"><i>${ok ? '✓' : n}</i><span><b>${t}</b><small>${d}</small></span>${bt && !ok ? bt : ''}</li>`;
+    return `<section class="guia"><h2>Comece em 4 passos</h2><ol>
+      ${p(ok1, 1, 'Seu nome e WhatsApp', 'O aluno vê seu nome no app, e os botões de WhatsApp dele vão para você.', '<button type="button" data-guia>Preencher</button>')}
+      ${p(ok2, 2, 'Avisos no celular', ehIphone && !instalado ? 'No iPhone: Compartilhar → Adicionar à Tela de Início. Abra pelo ícone e ligue os avisos.' : 'Cada treino, peso e mensagem do aluno chega como notificação.', '<button type="button" data-guia>Ligar</button>')}
+      ${p(false, 3, 'Cadastre o aluno', 'Nome, WhatsApp, dieta e treino. Leva 2 minutos.', '<button type="button" data-novo>Cadastrar</button>')}
+      ${p(false, 4, 'Mande o link', 'Na ficha do aluno, toque em Mandar link. Ele toca em Concordo e o que fizer no app aparece aqui.', '')}
+    </ol></section>`;
+  }
   function vInicio() {
     const hj = hoje(), treinaram = alunos.filter((a) => treinos(a).some((x) => diaKey(x.d) === hj));
     const fat = pagsDe().filter((p) => mesKey(p.d) === mesKey(hj)).reduce((t, p) => t + p.v, 0);
     const pend = pendencias(), h = new Date().getHours(), ev = eventos();
     const quase = alunos.filter((a) => status(a)[0] === 'quase').length;
     const ola = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-    return `<div class="hi"><h1>${ola}</h1><p>${treinaram.length ? `${treinaram.length} ${treinaram.length > 1 ? 'alunos treinaram' : 'aluno treinou'} hoje. ` : 'Ninguém treinou ainda hoje. '}${pend.length ? `${pend.length} ${pend.length > 1 ? 'coisas precisam' : 'coisa precisa'} de você.` : 'Tudo em dia.'}</p></div>
+    return `${guia()}<div class="hi"><h1>${ola}</h1><p>${treinaram.length ? `${treinaram.length} ${treinaram.length > 1 ? 'alunos treinaram' : 'aluno treinou'} hoje. ` : 'Ninguém treinou ainda hoje. '}${pend.length ? `${pend.length} ${pend.length > 1 ? 'coisas precisam' : 'coisa precisa'} de você.` : 'Tudo em dia.'}</p></div>
       <div class="kp">${kpi('Alunos ativos', alunos.filter(ativo).length, `de ${alunos.length} no total`, 'alunos', 'ativos')}${kpi('Treinaram hoje', treinaram.length, 'ver avisos', 'avisos')}${kpi('Vencem em 7 dias', quase, quase ? 'renovar' : 'nenhum', 'alunos', 'vencendo')}${kpi(`Faturado em ${nomeMes(mesKey(hj))}`, Fit.brl(fat), 'ver financeiro', 'financeiro')}</div>
       ${treinaram.length ? `<section class="sec"><h2>Treinaram hoje</h2><div class="faces">${treinaram.map((a) => `<button type="button" data-ficha="${a.id}" data-sub="progresso">${avatar(a, 'av--lg')}<small>${e(primeiro(a))}</small></button>`).join('')}</div></section>` : ''}
       <section class="sec"><h2>Precisa de você</h2>${pend.length ? pend.slice(0, 6).map(pendItem).join('') : '<p class="vz">Nada pendente. Bom trabalho.</p>'}</section>
@@ -588,6 +600,7 @@
     box.querySelector('input')?.focus();
   }
   $('conta').onclick = abreConta;
+  document.addEventListener('click', (ev) => { if (ev.target.closest('[data-guia]')) abreConta(); });
   $('ficha').addEventListener('click', async (ev) => {
     const b = ev.target.closest('[data-novolink]'); if (!b || !conta) return;
     const a = porId(fichaId); if (!a) return;
