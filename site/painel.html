@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel · Rizer Fit</title>
+<meta name="theme-color" content="#F3F5F9">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
@@ -11,24 +12,24 @@
 <link rel="stylesheet" href="painel.css">
 </head>
 <body>
-<div class="demo-bar">Painel de demonstração · os alunos ficam salvos só neste navegador</div>
-
-<!-- TELA INICIAL -->
-<main class="pn" id="home">
-  <header class="pn__head">
-    <h1 id="titulo">Painel</h1>
-    <a class="btn btn--line pn__bio" href="index.html">Ver minha bio</a>
+<!-- PAINEL: Início · Alunos · Avisos · Financeiro -->
+<main class="pv" id="home">
+  <header class="pv__top">
+    <span class="pv__marca"><small id="hojeTxt"></small><b id="titulo">Painel</b></span>
+    <button class="pv__ic" id="tema" type="button" aria-label="Trocar tema claro ou escuro"></button>
   </header>
-  <div class="kpis" id="kpis"></div>
-  <button class="btn btn--acc btn--block pn__novo" id="novo" type="button">+ Novo aluno</button>
-  <h2 class="pn__h2">Alunos</h2>
-  <div class="lista" id="lista"></div>
-  <div class="pn__dados">
-    <button class="btn btn--line" id="exportar" type="button">Exportar alunos</button>
-    <label class="btn btn--line">Importar alunos<input type="file" id="importar" accept="application/json,.json" hidden></label>
-  </div>
-  <p class="help">Exportar baixa um arquivo com todos os alunos. Use Importar para levar para outro celular ou computador.</p>
+  <div id="vista"></div>
 </main>
+
+<!-- FICHA DO ALUNO -->
+<main class="pv" id="ficha" hidden></main>
+
+<nav class="tabbar pv__tabs" id="tabs" aria-label="Seções do painel">
+  <button type="button" data-aba="inicio"><span data-ic="casa"></span>Início</button>
+  <button type="button" data-aba="alunos"><span data-ic="equipe"></span>Alunos</button>
+  <button type="button" data-aba="avisos"><span data-ic="sino"></span>Avisos<i class="badge" id="badge" hidden></i></button>
+  <button type="button" data-aba="financeiro"><span data-ic="carteira"></span>Financeiro</button>
+</nav>
 
 <!-- ASSISTENTE: 1 Aluno · 2 Plano · 3 Enviar -->
 <main class="pn" id="wiz" hidden>

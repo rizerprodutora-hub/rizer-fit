@@ -48,17 +48,362 @@
     return d < 0 ? ['venc', 'Vencido'] : d <= 7 ? ['quase', d === 0 ? 'Vence hoje' : `Vence em ${d}d`] : ['ok', 'Ativo'];
   }
 
-  // ---------- tela inicial ----------
-  function home() {
-    const c = { pix: 0, ok: 0, quase: 0, venc: 0 };
-    alunos.forEach((a) => c[status(a)[0]]++);
-    const receita = alunos.filter((a) => ['ok', 'quase'].includes(status(a)[0])).reduce((t, a) => t + precoMes(a.contrato), 0);
-    $('kpis').innerHTML = [['Ativos', c.ok + c.quase], ['Aguardando Pix', c.pix], ['Vence em 7 dias', c.quase], ['Receita/mês', Fit.brl(receita)]]
-      .map(([t, v]) => `<div class="kpi"><small>${t}</small><b class="num">${v}</b></div>`).join('');
-    $('lista').innerHTML = alunos.length
-      ? alunos.map((a, i) => { const [cls, txt] = status(a); return `<button class="al" type="button" data-i="${i}"><span><b>${e(a.nome)}</b><small>${e(nomeContrato(a.contrato))} · até ${dataBR(a.ate)}</small></span><span class="st st--${cls}">${txt}</span></button>`; }).join('')
-      : '<p class="vazio">Nenhum aluno ainda.<br>Toque em <b>+ Novo aluno</b> para começar.</p>';
+  // ---------- painel: Início · Alunos · Avisos · Financeiro + ficha do aluno ----------
+  const VISTO = 'rf-painel-visto', ABAS = ['inicio', 'alunos', 'avisos', 'financeiro'];
+  const TIT = { inicio: '', alunos: 'Alunos', avisos: 'Avisos', financeiro: 'Financeiro' };
+  const temaAtual = () => localStorage.getItem('rf-tema') || 'claro';
+  const aplicaTema = () => {
+    const c = temaAtual() === 'claro';
+    document.documentElement.classList.toggle('claro', c);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', c ? '#F3F5F9' : '#0B0D0F');
+    $('tema').innerHTML = Fit.emo(c ? 'lua' : 'sol');
+  };
+  aplicaTema();
+  $('hojeTxt').textContent = (() => { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); })();
+
+  let aba = 'inicio', filtro = 'todos', busca = '', fichaId = null, fsub = 'resumo';
+  const porId = (id) => alunos.find((a) => a.id === id);
+  const primeiro = (a) => a.nome.trim().split(/\s+/)[0];
+  const iniciais = (n) => n.trim().split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+  const CORES = ['#2340F5', '#EF3B3B', '#FF8A00', '#10B981', '#8B5CF6', '#0EA5E9', '#E11D48'];
+  const corDe = (t) => CORES[[...t].reduce((n, c) => n + c.charCodeAt(0), 0) % CORES.length];
+  const avatar = (a, cls = '') => (a.foto ? `<span class="av ${cls}"><img src="${a.foto}" alt=""></span>` : `<span class="av ${cls}" style="--av:${corDe(a.nome)}">${e(iniciais(a.nome))}</span>`);
+  const meses = (c) => F.periodos[(c || '').split(':')[1]]?.meses || 1;
+  const valorPlano = (c) => precoMes(c) * meses(c);
+  const treinos = (a) => (a.ev || []).filter((x) => x.t === 'treino');
+  const ultimoTreino = (a) => treinos(a).reduce((m, x) => Math.max(m, x.d), 0);
+  const diaKey = (t) => new Date(t).toLocaleDateString('sv');
+  const quando = (t) => { const d = Math.round((new Date(hoje() + 'T12:00') - new Date(diaKey(t) + 'T12:00')) / 864e5); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
+  const horaDe = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const quandoCurto = (t) => (quando(t) === 'hoje' ? horaDe(t) : quando(t));
+  const ativo = (a) => ['ok', 'quase'].includes(status(a)[0]);
+  const mesKey = (d) => d.slice(0, 7);
+  const nomeMes = (k, f = 'long') => new Date(k + '-15T12:00').toLocaleDateString('pt-BR', { month: f }).replace('.', '');
+  const estrelas = (n) => `<span class="stars" role="img" aria-label="${n} de 5 estrelas">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
+  const pendFb = (a) => { const l = a.fb || []; return l.length && l[l.length - 1].de === 'aluno'; };
+  const foneWa = (f) => (f.length === 10 || f.length === 11 ? '55' + f : f);
+  const zap = (a, msg) => { if (!a.fone) return toast('Coloque o WhatsApp do aluno em Editar dados'); Fit.abreWa(Fit.wa(foneWa(a.fone), msg)); };
+  const virgula = (n, c = 1) => Number(n).toFixed(c).replace('.', ',');
+
+  // tudo o que os alunos fizeram (treino, refeição fora do plano, peso) + feedbacks, do mais novo ao mais velho
+  function eventos(so) {
+    const l = [];
+    (so ? [so] : alunos).forEach((a) => {
+      (a.ev || []).forEach((x) => l.push({ ...x, a }));
+      (a.fb || []).filter((m) => m.de === 'aluno').forEach((m) => l.push({ t: 'feedback', d: m.d, txt: m.txt, a }));
+    });
+    return l.sort((x, y) => y.d - x.d);
   }
+  const novos = () => { const v = +localStorage.getItem(VISTO) || 0; return eventos().filter((x) => x.d > v).length; };
+  const EVT = {
+    treino: (x) => [`treinou <b>${e(x.nome)}</b>`, `${estrelas(x.estrelas || 0)} <span class="num">${x.feitas}/${x.total} séries · ${Math.round(x.ms / 6e4)} min${x.pr ? ` · recorde em ${e(x.pr)}` : ''}</span>`, 'progresso'],
+    feedback: (x) => ['mandou um feedback', `“${e(x.txt)}”`, 'feedback'],
+    fora: (x) => ['comeu fora do plano', `${e(x.txt)}${x.kcal ? ` · <span class="num">${x.kcal} kcal</span>` : ''}`, 'resumo'],
+    peso: (x) => ['registrou o peso', `<span class="num">${virgula(x.kg)} kg</span>`, 'progresso']
+  };
+  const evItem = (x, novo) => { const [t, sub, alvo] = EVT[x.t](x); return `<button class="ev ev--${x.t}${novo ? ' is-new' : ''}" type="button" data-ficha="${x.a.id}" data-sub="${alvo}">${avatar(x.a, 'av--sm')}<span class="ev__t"><span><b>${e(primeiro(x.a))}</b> ${t}</span><small>${sub}</small></span><time>${quandoCurto(x.d)}</time></button>`; };
+
+  // o que precisa de ação: pagamento, vencimento, feedback sem resposta, aluno sumido
+  function pendencias() {
+    const l = [];
+    alunos.forEach((a) => {
+      const [k, txt] = status(a);
+      if (k === 'pix') l.push({ a, k, txt: `Aguardando Pix · ${Fit.brl(valorPlano(a.contrato))}` });
+      else if (k === 'venc') l.push({ a, k, txt: `Plano venceu em ${dataBR(a.ate)}` });
+      else if (k === 'quase') l.push({ a, k, txt: `${txt} · renovação de ${Fit.brl(valorPlano(a.contrato))}` });
+      if (pendFb(a)) l.push({ a, k: 'fb', txt: 'Feedback esperando sua resposta' });
+      const u = ultimoTreino(a);
+      if (k !== 'venc' && temTreino(a.contrato) && u && Date.now() - u > 6 * 864e5) l.push({ a, k: 'sumiu', txt: `Sem treinar ${quando(u)}` });
+    });
+    const ordem = { fb: 0, pix: 1, quase: 2, venc: 3, sumiu: 4 };
+    return l.sort((x, y) => ordem[x.k] - ordem[y.k]);
+  }
+  const pendItem = (p) => {
+    const b = ['pix', 'venc', 'quase'].includes(p.k) ? `<button class="pd__b" type="button" data-pago="${p.a.id}">${p.k === 'pix' ? 'Recebi' : 'Renovar'}</button>`
+      : p.k === 'fb' ? `<button class="pd__b" type="button" data-ficha="${p.a.id}" data-sub="feedback">Responder</button>`
+      : `<button class="pd__b" type="button" data-chamar="${p.a.id}">Chamar</button>`;
+    return `<div class="pd pd--${p.k}">${avatar(p.a, 'av--sm')}<button class="pd__t" type="button" data-ficha="${p.a.id}" data-sub="${p.k === 'fb' ? 'feedback' : 'resumo'}"><b>${e(p.a.nome)}</b><small>${p.txt}</small></button>${b}</div>`;
+  };
+  const kpi = (t, v, sub, dest, filt) => `<button class="kp__i" type="button" data-aba="${dest}"${filt ? ` data-filtro="${filt}"` : ''}><small>${t}</small><b class="num">${v}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
+  const pagsDe = () => alunos.flatMap((a) => (a.pags || []).map((p) => ({ ...p, a }))).sort((x, y) => y.d.localeCompare(x.d));
+
+  // ---- Início
+  function vInicio() {
+    const hj = hoje(), treinaram = alunos.filter((a) => treinos(a).some((x) => diaKey(x.d) === hj));
+    const fat = pagsDe().filter((p) => mesKey(p.d) === mesKey(hj)).reduce((t, p) => t + p.v, 0);
+    const pend = pendencias(), h = new Date().getHours(), ev = eventos();
+    const quase = alunos.filter((a) => status(a)[0] === 'quase').length;
+    const ola = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+    return `<div class="hi"><h1>${ola}</h1><p>${treinaram.length ? `${treinaram.length} ${treinaram.length > 1 ? 'alunos treinaram' : 'aluno treinou'} hoje. ` : 'Ninguém treinou ainda hoje. '}${pend.length ? `${pend.length} ${pend.length > 1 ? 'coisas precisam' : 'coisa precisa'} de você.` : 'Tudo em dia.'}</p></div>
+      <div class="kp">${kpi('Alunos ativos', alunos.filter(ativo).length, `de ${alunos.length} no total`, 'alunos', 'ativos')}${kpi('Treinaram hoje', treinaram.length, 'ver avisos', 'avisos')}${kpi('Vencem em 7 dias', quase, quase ? 'renovar' : 'nenhum', 'alunos', 'vencendo')}${kpi(`Faturado em ${nomeMes(mesKey(hj))}`, Fit.brl(fat), 'ver financeiro', 'financeiro')}</div>
+      ${treinaram.length ? `<section class="sec"><h2>Treinaram hoje</h2><div class="faces">${treinaram.map((a) => `<button type="button" data-ficha="${a.id}" data-sub="progresso">${avatar(a, 'av--lg')}<small>${e(primeiro(a))}</small></button>`).join('')}</div></section>` : ''}
+      <section class="sec"><h2>Precisa de você</h2>${pend.length ? pend.slice(0, 6).map(pendItem).join('') : '<p class="vz">Nada pendente. Bom trabalho.</p>'}</section>
+      <section class="sec"><div class="sec__h"><h2>Últimos avisos</h2><button type="button" data-aba="avisos">Ver todos</button></div>${ev.slice(0, 4).map((x) => evItem(x)).join('') || '<p class="vz">Quando seus alunos treinarem, aparece aqui.</p>'}</section>
+      <button class="btn btn--acc btn--block pv__novo" type="button" data-novo>+ Novo aluno</button>`;
+  }
+
+  // ---- Alunos
+  const FILTROS = [['todos', 'Todos', () => true], ['ativos', 'Ativos', ativo], ['vencendo', 'Vencendo', (a) => status(a)[0] === 'quase'], ['vencidos', 'Vencidos', (a) => status(a)[0] === 'venc'], ['pix', 'Pix', (a) => status(a)[0] === 'pix']];
+  const linhas = () => {
+    const f = (FILTROS.find((x) => x[0] === filtro) || FILTROS[0])[2], q = busca.trim().toLowerCase();
+    const l = alunos.filter(f).filter((a) => !q || a.nome.toLowerCase().includes(q));
+    return l.length ? l.map((a) => {
+      const [cls, txt] = status(a), u = ultimoTreino(a);
+      return `<button class="al2" type="button" data-ficha="${a.id}">${avatar(a)}<span class="al2__t"><b>${e(a.nome)}${pendFb(a) ? '<i class="dot" aria-label="feedback novo"></i>' : ''}</b><small>${e(F.planos[tipoDe(a.contrato)]?.nome || '')} · ${u ? `treinou ${quando(u)}` : `até ${dataBR(a.ate)}`}</small></span><span class="st st--${cls}">${txt}</span></button>`;
+    }).join('') : `<p class="vz">${alunos.length ? 'Ninguém com esse filtro.' : 'Nenhum aluno ainda.<br>Toque em <b>+ Novo aluno</b> para começar.'}</p>`;
+  };
+  function vAlunos() {
+    return `<label class="busca">${Fit.emo('lupa')}<input id="busca" type="search" placeholder="Buscar aluno pelo nome" autocomplete="off" value="${e(busca)}"></label>
+      <div class="chips">${FILTROS.map(([k, n, fn]) => `<button type="button" data-filtro="${k}" aria-pressed="${k === filtro}">${n} <span class="num">${alunos.filter(fn).length}</span></button>`).join('')}</div>
+      <div class="al-l" id="alL">${linhas()}</div>
+      <button class="btn btn--acc btn--block pv__novo" type="button" data-novo>+ Novo aluno</button>
+      <div class="pn__dados"><button class="btn btn--line" type="button" data-exportar>Exportar alunos</button><label class="btn btn--line">Importar alunos<input type="file" id="importar" accept="application/json,.json" hidden></label></div>
+      <p class="help">Exportar baixa um arquivo com todos os alunos. Use Importar para levar para outro celular ou computador.</p>`;
+  }
+
+  // ---- Avisos
+  function vAvisos() {
+    const v = +localStorage.getItem(VISTO) || 0; let html = '', dia = '';
+    eventos().slice(0, 80).forEach((x) => { const q = quando(x.d); if (q !== dia) { dia = q; html += `<h2 class="dia">${q[0].toUpperCase() + q.slice(1)}</h2>`; } html += evItem(x, x.d > v); });
+    return (html || '<p class="vz">Nenhum aviso ainda. Quando um aluno treinar, mandar feedback ou comer fora do plano, aparece aqui.</p>')
+      + `<p class="nota">${F.demo ? 'Estes avisos são de exemplo. ' : ''}Na versão com login, cada treino, feedback e refeição fora do plano chega aqui na hora, com notificação no celular.</p>`;
+  }
+
+  // ---- Financeiro
+  function vFin() {
+    const mk = mesKey(hoje()), pags = pagsDe(), fat = pags.filter((p) => mesKey(p.d) === mk).reduce((t, p) => t + p.v, 0);
+    const recorr = alunos.filter(ativo).reduce((t, a) => t + precoMes(a.contrato), 0);
+    const receber = alunos.filter((a) => ['pix', 'quase', 'venc'].includes(status(a)[0])), aRec = receber.reduce((t, a) => t + valorPlano(a.contrato), 0);
+    const ms = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d.toLocaleDateString('sv').slice(0, 7); });
+    const vals = ms.map((k) => pags.filter((p) => mesKey(p.d) === k).reduce((t, p) => t + p.v, 0)), mx = Math.max(1, ...vals);
+    const curto = (v) => (v >= 1000 ? virgula(v / 1000).replace(',0', '') + ' mil' : String(v));
+    return `<div class="fin"><small>Faturado em ${nomeMes(mk)}</small><b class="num">${Fit.brl(fat)}</b>
+        <div class="fin__row"><span><small>Recorrente por mês</small><b class="num">${Fit.brl(recorr)}</b></span><span><small>A receber</small><b class="num">${Fit.brl(aRec)}</b></span></div></div>
+      <section class="sec card2"><h2>Últimos 6 meses</h2><div class="mbars">${ms.map((k, i) => `<span class="${k === mk ? 'is-now' : ''}"><em class="num">${vals[i] ? curto(vals[i]) : ''}</em><i style="--h:${(vals[i] / mx) * 100}%;--d:${i * 0.06}s"></i><small>${nomeMes(k, 'short')}</small></span>`).join('')}</div></section>
+      <section class="sec"><h2>A receber</h2>${receber.length ? receber.map((a) => { const [k, txt] = status(a); return `<div class="pd pd--${k}">${avatar(a, 'av--sm')}<button class="pd__t" type="button" data-ficha="${a.id}"><b>${e(a.nome)}</b><small>${txt} · ${Fit.brl(valorPlano(a.contrato))}</small></button><button class="pd__b" type="button" data-pago="${a.id}">${k === 'pix' ? 'Recebi' : 'Renovar'}</button></div>`; }).join('') : '<p class="vz">Nada a receber agora.</p>'}</section>
+      <section class="sec card2"><h2>Ativos por plano</h2>${Object.entries(F.planos).map(([k, p]) => { const l = alunos.filter((a) => ativo(a) && tipoDe(a.contrato) === k); return `<div class="pp"><span>${e(p.nome)}</span><b class="num">${l.length} ${l.length === 1 ? 'aluno' : 'alunos'}</b><small class="num">${Fit.brl(l.reduce((t, a) => t + precoMes(a.contrato), 0))}/mês</small></div>`; }).join('')}</section>
+      <section class="sec"><h2>Pagamentos</h2>${pags.slice(0, 12).map((p) => `<div class="pg">${avatar(p.a, 'av--sm')}<span><b>${e(p.a.nome)}</b><small>${dataBR(p.d)} · ${e(p.ref || '')}</small></span><b class="num">${Fit.brl(p.v)}</b></div>`).join('') || '<p class="vz">Nenhum pagamento registrado ainda.</p>'}</section>
+      <p class="nota">Os valores vêm dos pagamentos que você marca como recebidos. Cobrança automática por Pix e cartão entra na versão com login.</p>`;
+  }
+
+  function draw() {
+    const v = { inicio: vInicio, alunos: vAlunos, avisos: vAvisos, financeiro: vFin }[aba];
+    $('vista').innerHTML = (TIT[aba] ? `<h1 class="pv__h1">${TIT[aba]}</h1>` : '') + v();
+    if (aba === 'avisos') localStorage.setItem(VISTO, Date.now());
+    tabs();
+  }
+  function tabs() {
+    const bar = $('tabs'), n = novos();
+    bar.style.setProperty('--i', ABAS.indexOf(aba));
+    bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.aba === aba));
+    $('badge').hidden = !n; $('badge').textContent = n > 9 ? '9+' : n;
+  }
+  function mostra(tela) {
+    ['home', 'ficha', 'wiz'].forEach((t) => ($(t).hidden = t !== tela));
+    $('tabs').hidden = tela !== 'home';
+    scrollTo(0, 0);
+  }
+  function irAba(a, f) { aba = a; if (f) filtro = f; fichaId = null; mostra('home'); draw(); }
+
+  // ---- ficha do aluno
+  function abreFicha(id, sub) { fichaId = id; fsub = sub || 'resumo'; mostra('ficha'); desenhaFicha(); }
+  function desenhaFicha() {
+    const a = porId(fichaId); if (!a) return irAba('alunos');
+    const [cls, txt] = status(a);
+    const subs = [['resumo', 'Resumo'], ['progresso', 'Progresso'], ['feedback', 'Feedback'], ['ficha', 'Ficha']];
+    $('ficha').innerHTML = `<header class="fc__top"><button class="fc__back" type="button" data-voltar>‹ Voltar</button></header>
+      <div class="fc__hero"><label class="fc__foto" aria-label="Trocar a foto de ${e(a.nome)}">${avatar(a, 'av--xl')}<span class="fc__cam">${Fit.emo('camera')}</span><input type="file" accept="image/*" id="foto" hidden></label>
+        <h1>${e(a.nome)}</h1><p>${e(nomeContrato(a.contrato))} · até ${dataBR(a.ate)}</p><span class="st st--${cls}">${txt}</span>
+        <div class="fc__acts"><button type="button" data-wa>${Fit.emo('mensagem')}<small>WhatsApp</small></button><button type="button" data-enviar>${Fit.emo('celular')}<small>Mandar link</small></button><button type="button" data-ver>${Fit.emo('olho')}<small>Ver o app</small></button><button type="button" data-editar>${Fit.emo('lapis')}<small>Editar plano</small></button></div></div>
+      <div class="seg fc__seg">${subs.map(([k, n]) => `<button type="button" data-fsub="${k}" aria-pressed="${k === fsub}">${n}${k === 'feedback' && pendFb(a) ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>
+      <div class="fc__body">${{ resumo: fResumo, progresso: fProg, feedback: fFeed, ficha: fFicha }[fsub](a)}</div>`;
+    if (fsub === 'feedback') { const c = $('ficha').querySelector('.chat'); if (c) c.scrollTop = c.scrollHeight; }
+  }
+  const resumoPlano = (a) => {
+    const p = a.plano || {}, l = [];
+    if (p.dieta?.refeicoes?.length) { const m = Fit.macros(p.dieta.refeicoes.flatMap((r) => r.itens)); l.push(`<div class="pl">${Fit.emo('maca')}<span><b>Dieta</b><small class="num">${p.dieta.refeicoes.length} refeições · ${Math.round(m.kcal)} kcal por dia · ${String(p.dieta.agua).replace('.', ',')} L de água</small></span></div>`); }
+    if (p.treino?.dias?.length) l.push(`<div class="pl">${Fit.emo('halter')}<span><b>Treino</b><small>${p.treino.dias.length} dias: ${p.treino.dias.map((d) => e(d.nome.split('·')[0].trim())).join(', ')}</small></span></div>`);
+    return l.join('') || '<p class="vz">Plano ainda vazio.</p>';
+  };
+  function fResumo(a) {
+    const [cls, txt] = status(a), tr = treinos(a).sort((x, y) => y.d - x.d), mes = tr.filter((x) => mesKey(diaKey(x.d)) === mesKey(hoje())), u = ultimoTreino(a);
+    const ult = tr.slice(0, 10), media = ult.length ? ult.reduce((t, x) => t + (x.estrelas || 0), 0) / ult.length : 0;
+    return `${temTreino(a.contrato) ? `<div class="kp kp--3"><div class="kp__i"><small>Treinos no mês</small><b class="num">${mes.length}</b></div><div class="kp__i"><small>Nota média</small><b class="num">${media ? virgula(media) + ' ★' : '–'}</b></div><div class="kp__i"><small>Último treino</small><b>${u ? quando(u) : '–'}</b></div></div>` : ''}
+      <section class="sec card2"><div class="sec__h"><h2>Pagamento</h2><button type="button" data-dados>Editar</button></div>
+        <p class="pay"><b class="num">${Fit.brl(valorPlano(a.contrato))}</b><small>${e(nomeContrato(a.contrato))} · ${Fit.brl(precoMes(a.contrato))} por mês</small></p>
+        <p class="help">Válido até ${dataBR(a.ate)} · ${txt}</p>
+        <button class="btn ${cls === 'ok' ? 'btn--line' : 'btn--acc'} btn--block" type="button" data-pago="${a.id}">${cls === 'pix' ? 'Recebi o Pix' : 'Registrar renovação'}</button>
+        ${cls !== 'ok' ? '<button class="btn btn--line btn--block" type="button" data-cobrar>Cobrar no WhatsApp</button>' : ''}
+        ${(a.pags || []).length ? `<ul class="pags">${[...a.pags].reverse().slice(0, 4).map((p) => `<li><span>${dataBR(p.d)}</span><small>${e(p.ref || '')}</small><b class="num">${Fit.brl(p.v)}</b></li>`).join('')}</ul>` : ''}</section>
+      <section class="sec card2"><div class="sec__h"><h2>Plano</h2><button type="button" data-editar>Editar</button></div>${resumoPlano(a)}</section>
+      <section class="sec"><h2>Atividade</h2>${eventos(a).slice(0, 6).map((x) => evItem(x)).join('') || '<p class="vz">Sem atividade ainda.</p>'}</section>
+      <button class="fc__del" type="button" data-apagar>Apagar aluno</button>`;
+  }
+  const semanaIni = (t) => { const x = new Date(t); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
+  function linha(tit, sub, pts) {
+    if (pts.length < 2) return '';
+    const vs = pts.map((p) => p[1]), mn = Math.min(...vs), mx = Math.max(...vs), r = mx - mn || 1, w = 300, h = 80;
+    const xy = pts.map((p, i) => [(i / (pts.length - 1)) * w, h - ((p[1] - mn) / r) * (h - 14) - 7]);
+    const d = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    return `<section class="sec card2"><div class="sec__h"><h2>${tit}</h2><small class="num">${sub}</small></div><svg class="ln" viewBox="-6 -6 312 92" preserveAspectRatio="none" aria-hidden="true"><path class="ln__a" d="${d} L${w} ${h} L0 ${h} Z"/><path class="ln__p" d="${d}"/></svg><div class="ln__x">${pts.map((p) => `<small>${p[0]}</small>`).join('')}</div></section>`;
+  }
+  function fProg(a) {
+    const tr = treinos(a).sort((x, y) => y.d - x.d), pes = (a.ev || []).filter((x) => x.t === 'peso').sort((x, y) => x.d - y.d);
+    if (!tr.length && !pes.length) return '<p class="vz">Quando o aluno treinar ou registrar o peso, o progresso aparece aqui.</p>';
+    let html = '';
+    if (pes.length > 1) { const d = pes[pes.length - 1].kg - pes[0].kg; html += linha('Peso', `${virgula(pes[0].kg)} → ${virgula(pes[pes.length - 1].kg)} kg (${d > 0 ? '+' : ''}${virgula(d)})`, pes.map((p) => [new Date(p.d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), p.kg])); }
+    if (tr.length) {
+      const meta = a.plano?.treino?.dias?.length || 3, ag = semanaIni(Date.now()), sem = Array.from({ length: 8 }, (_, i) => ag - (7 - i) * 7 * 864e5);
+      const qt = sem.map((w) => tr.filter((x) => semanaIni(x.d) === w).length), mx = Math.max(meta, ...qt);
+      html += `<section class="sec card2"><div class="sec__h"><h2>Constância</h2><small>meta de ${meta} por semana</small></div><div class="mbars mbars--meta" style="--meta:${(meta / mx) * 100}%">${qt.map((q, i) => `<span class="${q >= meta ? 'is-meta ' : ''}${i === 7 ? 'is-now' : ''}"><em class="num">${q || ''}</em><i style="--h:${(q / mx) * 100}%;--d:${i * 0.05}s"></i><small>${i === 7 ? 'esta' : new Date(sem[i]).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span>`).join('')}<b class="mbars__l"></b></div></section>`;
+      const v = tr.filter((x) => x.vol).slice(0, 8).reverse();
+      if (v.length > 1) { const df = Math.round(((v[v.length - 1].vol - v[0].vol) / v[0].vol) * 100); html += linha('Volume levantado', `${df >= 0 ? '+' : ''}${df}% em ${v.length} treinos`, v.map((x) => [e(x.nome.split('·')[0].trim()), x.vol])); }
+      html += `<section class="sec"><h2>Últimos treinos</h2>${tr.slice(0, 6).map((x) => `<div class="hs"><span><b>${e(x.nome)}</b><small class="num">${new Date(x.d).toLocaleDateString('pt-BR')} · ${x.feitas}/${x.total} séries · ${Math.round(x.ms / 6e4)} min${x.vol ? ` · ${x.vol.toLocaleString('pt-BR')} kg` : ''}</small></span>${estrelas(x.estrelas || 0)}</div>`).join('')}</section>`;
+    }
+    return html;
+  }
+  function fFeed(a) {
+    const l = a.fb || [];
+    return `<div class="chat">${l.length ? l.map((m) => `<div class="msg msg--${m.de}"><p>${e(m.txt)}</p><time>${quandoCurto(m.d)}</time></div>`).join('') : '<p class="vz">Nenhum feedback ainda. O aluno manda pelo app, no fim do treino.</p>'}</div>
+      <div class="chat__in"><textarea id="fbTxt" rows="2" placeholder="Responder ${e(primeiro(a))}"></textarea><button class="btn btn--acc" type="button" data-fbenvia>Enviar</button></div>
+      <p class="nota">Nesta versão a resposta sai pelo WhatsApp. Com login, chega direto no app do aluno.</p>`;
+  }
+  const CAMPOS = [['objetivo', 'Objetivo', 'Ex.: perder 6 kg até o verão'], ['idade', 'Idade', 'anos'], ['altura', 'Altura', 'cm'], ['peso', 'Peso inicial', 'kg'], ['rotina', 'Rotina e horários', 'Ex.: trabalha das 8h às 18h, treina à noite'], ['restricoes', 'Alergias e restrições', 'Ex.: intolerância à lactose'], ['lesoes', 'Lesões e dores', 'Ex.: dor no joelho direito'], ['obs', 'Observações', '']];
+  const LONGOS = ['rotina', 'restricoes', 'lesoes', 'obs'], CURTOS = ['idade', 'altura', 'peso'];
+  function fFicha(a) {
+    const f = a.ficha || {}, alt = num(f.altura) / 100, imc = alt && num(f.peso) ? num(f.peso) / (alt * alt) : 0;
+    return `<div class="card2 ff">${CAMPOS.map(([k, n, ph]) => `<label${CURTOS.includes(k) ? ' class="ff--meio"' : ''}>${n}${LONGOS.includes(k) ? `<textarea data-ff="${k}" rows="2" placeholder="${ph}">${e(f[k] || '')}</textarea>` : `<input data-ff="${k}" value="${e(f[k] || '')}" placeholder="${ph}"${CURTOS.includes(k) ? ' inputmode="decimal"' : ''}>`}</label>`).join('')}
+        ${imc ? `<p class="ff__imc">IMC inicial <b class="num">${virgula(imc)}</b></p>` : ''}</div>
+      <section class="sec card2"><div class="sec__h"><h2>Contato</h2><button type="button" data-dados>Editar</button></div><p class="help">WhatsApp: ${a.fone ? e(a.fone) : 'não informado'}<br>Aluno desde ${dataBR(a.criado || hoje())}</p></section>
+      <p class="nota">A ficha salva sozinha enquanto você digita.</p>`;
+  }
+
+  // ---- pagamento: Pix recebido ou renovação (estende a validade e refaz o link com a data nova)
+  async function marcarPago(id) {
+    const a = porId(id); if (!a) return;
+    const [k] = status(a), m = meses(a.contrato), v = valorPlano(a.contrato);
+    if (!confirm(k === 'pix' ? `Confirmar o Pix de ${a.nome} (${Fit.brl(v)})?` : `Renovar o plano de ${a.nome} por mais ${m} ${m > 1 ? 'meses' : 'mês'} (${Fit.brl(v)})?`)) return;
+    if (k !== 'pix') {
+      const d = k === 'venc' ? new Date() : new Date(a.ate + 'T12:00'); d.setMonth(d.getMonth() + m);
+      a.ate = d.toLocaleDateString('sv');
+      if (a.plano) { a.plano.ate = a.ate; try { a.link = `${base}#${await Fit.encode(a.plano)}`; } catch { /* mantém o link */ } }
+    }
+    a.status = 'ok'; (a.pags ||= []).push({ d: hoje(), v, ref: nomeContrato(a.contrato) }); save();
+    toast(k === 'pix' ? 'Pagamento registrado' : `Renovado até ${dataBR(a.ate)}`);
+    if (fichaId && !$('ficha').hidden) desenhaFicha(); else draw();
+  }
+
+  // ---- foto: recorta quadrada, reduz para 240 px e guarda junto do aluno
+  function poeFoto(file, a) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const t = 240, c = document.createElement('canvas'), lado = Math.min(img.width, img.height);
+      c.width = c.height = t;
+      c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
+      a.foto = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url);
+      try { save(); toast('Foto salva'); } catch { delete a.foto; toast('Sem espaço para a foto neste navegador'); }
+      desenhaFicha();
+    };
+    img.src = url;
+  }
+
+  // ---- demonstração: alunos fictícios com treinos, feedbacks e pagamentos (uma vez por navegador)
+  async function semear() {
+    if (!F.demo || localStorage.getItem('rf-painel-demo') || !window.PLANO_EXEMPLO) return;
+    const D = 864e5, agora = Date.now();
+    const em = (n, h, mi = 0) => { const d = new Date(agora - n * D); d.setHours(h, mi, 0, 0); return n === 0 ? Math.min(d.getTime(), agora - (((h * 13 + mi) % 150) + 4) * 6e4) : d.getTime(); };
+    const data = (n) => new Date(agora + n * D).toLocaleDateString('sv');
+    const dias = PLANO_EXEMPLO.treino.dias;
+    const gente = [
+      { nome: 'Ana Souza', fone: '71900000001', contrato: 'combo:trimestral', pago: 2, status: 'ok', treinos: [0, 1, 3, 4, 6, 8, 9, 11, 13, 15, 16, 18, 21, 23, 25, 28, 30, 32], peso: [74.2, 73.5, 72.9, 72.1, 71.6, 70.8],
+        ficha: { objetivo: 'Perder 6 kg até o fim do ano', idade: '29', altura: '165', peso: '74,2', rotina: 'Trabalha das 8h às 17h, treina às 18h30', restricoes: 'Não gosta de peixe' },
+        fb: [[2, 'aluno', 'Posso trocar o arroz do almoço por macarrão?'], [2, 'pro', 'Pode sim! A troca já está liberada no app, é só tocar em Trocar.'], [0, 'aluno', 'Hoje o treino de pernas foi pesado, mas fiz tudo!']], fora: [[1, 'Jantar: 2 fatias de pizza de calabresa', 570]] },
+      { nome: 'Bruno Lima', fone: '71900000002', contrato: 'treino:mensal', pago: 26, status: 'ok', treinos: [1, 3, 5, 8, 10, 12, 15, 17, 19, 22, 26],
+        ficha: { objetivo: 'Ganhar massa', idade: '24', altura: '178', peso: '71', lesoes: 'Dor leve no ombro direito no supino' },
+        fb: [[1, 'aluno', 'Senti o ombro no supino de novo.'], [1, 'pro', 'Troca o supino reto pelo inclinado com halteres essa semana e me conta.']] },
+      { nome: 'Carla Mendes', fone: '71900000003', contrato: 'dieta:mensal', pago: null, status: 'pix', treinos: [], peso: [68.0, 67.6],
+        ficha: { objetivo: 'Comer melhor e desinchar', idade: '34', altura: '160', peso: '68', restricoes: 'Intolerância à lactose' }, fora: [[0, 'Almoço: feijoada no restaurante', 820]] },
+      { nome: 'Diego Rocha', fone: '71900000004', contrato: 'combo:mensal', pago: 33, status: 'ok', treinos: [10, 12, 15, 19, 22, 26, 29],
+        ficha: { objetivo: 'Voltar a treinar', idade: '41', altura: '182', peso: '96' } },
+      { nome: 'Fernanda Alves', fone: '71900000005', contrato: 'combo:anual', pago: 3, status: 'ok', treinos: [0, 2, 3, 5, 7, 9, 10, 12, 14, 16, 17, 19, 21, 24, 26, 28, 31, 33], peso: [61.0, 61.4, 61.9, 62.3], pr: 'Agachamento livre',
+        ficha: { objetivo: 'Ganhar 3 kg de massa magra', idade: '27', altura: '168', peso: '61' },
+        fb: [[0, 'aluno', 'Bati recorde no agachamento hoje!'], [0, 'pro', 'Que orgulho! Semana que vem a gente sobe mais um pouco.']] },
+      { nome: 'Gabriel Costa', fone: '71900000006', contrato: 'treino:trimestral', pago: 50, status: 'ok', treinos: [9, 11, 14, 16, 18, 21, 23, 25],
+        ficha: { objetivo: 'Definição', idade: '31', altura: '175', peso: '80' } },
+      { nome: 'Júlia Santos', fone: '71900000007', contrato: 'dieta:trimestral', pago: 1, status: 'ok', treinos: [], peso: [82.5, 81.3, 80.6, 79.4, 78.9],
+        ficha: { objetivo: 'Perder 10 kg', idade: '38', altura: '163', peso: '82,5', restricoes: 'Diabetes tipo 2 na família' },
+        fb: [[3, 'aluno', 'Essa semana foi difícil, muito aniversário.'], [3, 'pro', 'Normal! O importante é voltar na refeição seguinte.']], fora: [[1, 'Aniversário: bolo e salgados', 650]] }
+    ];
+    const lista = [];
+    for (const g of gente) {
+      const tipo = g.contrato.split(':')[0], m = meses(g.contrato), ult = new Date(agora - (g.pago || 0) * D);
+      const ate = g.pago == null ? data(30) : (() => { const d = new Date(ult); d.setMonth(d.getMonth() + m); return d.toLocaleDateString('sv'); })();
+      const plano = JSON.parse(JSON.stringify(PLANO_EXEMPLO)); plano.nome = g.nome; plano.ate = ate;
+      if (tipo === 'treino') delete plano.dieta;
+      if (tipo === 'dieta') delete plano.treino;
+      const ev = [], pags = [];
+      g.treinos.slice().reverse().forEach((n, k) => {
+        const D2 = dias[k % dias.length], total = D2.ex.reduce((t, x) => t + x.s, 0), falta = k % 5 === 3 ? 2 : 0;
+        ev.push({ t: 'treino', d: em(n, 7 + ((k * 5) % 12), (k * 17) % 60), nome: D2.nome, feitas: total - falta, total, ms: (40 + (k % 4) * 7) * 6e4,
+          vol: D2.nome.startsWith('D') ? 0 : Math.round((3800 + k * 120 + (k % 3) * 90) / 10) * 10, estrelas: falta ? 3 : 3 + ((k * 7) % 3), pr: n === 0 && g.pr ? g.pr : '' });
+      });
+      (g.peso || []).forEach((kg, i, l) => ev.push({ t: 'peso', d: em((l.length - 1 - i) * 7 + 1, 7), kg }));
+      (g.fora || []).forEach(([n, txt, kcal]) => ev.push({ t: 'fora', d: em(n, 13, 10), txt, kcal }));
+      const fb = (g.fb || []).map(([n, de, txt], i) => ({ de, txt, d: em(n, 9 + i * 2, 5) }));
+      if (g.pago != null) for (let j = 0; j <= 8; j++) {
+        const d = new Date(ult); d.setMonth(d.getMonth() - j * m);
+        if (agora - d > 175 * D) break;
+        pags.push({ d: d.toLocaleDateString('sv'), v: valorPlano(g.contrato), ref: nomeContrato(g.contrato) });
+      }
+      lista.push({ id: 'ex' + lista.length + Date.now().toString(36), nome: g.nome, fone: g.fone, contrato: g.contrato, ate, status: g.status, plano, link: `${base}#${await Fit.encode(plano)}`,
+        criado: new Date(agora - 120 * D).toLocaleDateString('sv'), editado: hoje(), ev, fb, pags: pags.reverse(), ficha: g.ficha || {}, exemplo: true });
+    }
+    alunos = [...alunos, ...lista]; localStorage.setItem('rf-painel-demo', '1');
+    localStorage.setItem(VISTO, String(agora - 40 * 6e4)); // o que aconteceu nos últimos 40 min chega como novo
+    save();
+  }
+
+  // ---- cliques e campos do painel e da ficha
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b || b.closest('#wiz')) return;
+    const d = b.dataset, a = porId(fichaId);
+    if (b.id === 'tema') { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); return aplicaTema(); }
+    if (d.aba) return irAba(d.aba, d.filtro);
+    if (d.filtro) { filtro = d.filtro; return draw(); }
+    if (d.ficha) return abreFicha(d.ficha, d.sub);
+    if (d.novo != null) return abrir(null);
+    if (d.pago) return marcarPago(d.pago);
+    if (d.exportar != null) return exportar();
+    if (d.chamar) { const x = porId(d.chamar); return zap(x, `Oi, ${primeiro(x)}! Senti sua falta nos treinos. Está tudo bem? Se precisar, a gente ajusta o plano.`); }
+    if (d.voltar != null) return irAba(aba);
+    if (d.fsub) { fsub = d.fsub; return desenhaFicha(); }
+    if (!a) return;
+    if (d.wa != null) return zap(a, `Oi, ${primeiro(a)}!`);
+    if (d.enviar != null) return zap(a, `Oi, ${primeiro(a)}! Seu plano está aqui. Abra e salve nos favoritos: ${a.link}`);
+    if (d.cobrar != null) return zap(a, mensagem(a));
+    if (d.ver != null) return open(a.link, '_blank', 'noopener');
+    if (d.editar != null) return abrir(alunos.indexOf(a), 2);
+    if (d.dados != null) return abrir(alunos.indexOf(a), 1);
+    if (d.apagar != null) {
+      if (!confirm(`Apagar ${a.nome} deste navegador? Não dá para desfazer (o link que o aluno já tem continua funcionando).`)) return;
+      alunos.splice(alunos.indexOf(a), 1); save(); toast('Aluno apagado'); return irAba('alunos');
+    }
+    if (d.fbenvia != null) {
+      const t = $('fbTxt').value.trim(); if (!t) return toast('Escreva a resposta');
+      (a.fb ||= []).push({ de: 'pro', txt: t, d: Date.now() }); save(); desenhaFicha();
+      if (a.fone) Fit.abreWa(Fit.wa(foneWa(a.fone), t)); else toast('Resposta salva');
+    }
+  });
+  document.addEventListener('input', (ev) => {
+    const t = ev.target;
+    if (t.id === 'busca') { busca = t.value; $('alL').innerHTML = linhas(); return; }
+    if (t.dataset.ff) { const a = porId(fichaId); if (!a) return; (a.ficha ||= {})[t.dataset.ff] = t.value; save(); }
+  });
+  document.addEventListener('change', (ev) => {
+    if (ev.target.id === 'foto') { const a = porId(fichaId); if (a) poeFoto(ev.target.files[0], a); }
+    if (ev.target.id === 'importar') importar(ev);
+  });
 
   // ---------- assistente ----------
   let cur = null, idx = null, passo = 1, dataManual = false;
@@ -70,7 +415,7 @@
 
   $('fPlano').innerHTML = Object.entries(F.planos).map(([k, p]) => `<optgroup label="${e(p.nome)}">${Object.entries(F.periodos).map(([pk, per]) => `<option value="${k}:${pk}">${e(p.nome)} · ${e(per.nome)} (${Fit.brl(p[pk])}/mês)</option>`).join('')}</optgroup>`).join('');
 
-  function abrir(i) {
+  function abrir(i, p) {
     idx = i;
     const a = i == null ? null : alunos[i];
     const contrato = a?.contrato || 'combo:mensal';
@@ -88,10 +433,10 @@
     $('fNome').value = cur.nome; $('fFone').value = cur.fone; $('fPlano').value = cur.contrato; $('fAte').value = cur.ate;
     $('fAgua').value = String(cur.dieta.agua ?? '').replace('.', ','); $('fObs').value = cur.obs;
     marcaStatus();
-    $('home').hidden = true; $('wiz').hidden = false;
-    ir(a ? 2 : 1);
+    mostra('wiz');
+    ir(p || (a ? 2 : 1));
   }
-  function fechar() { $('wiz').hidden = true; $('home').hidden = false; home(); scrollTo(0, 0); }
+  function fechar() { const a = alunos[idx]; if (a) abreFicha(a.id, fsub === 'ficha' ? 'ficha' : 'resumo'); else irAba(aba); }
 
   function marcaStatus() { $('fStatus').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === cur.status)); }
 
@@ -252,7 +597,9 @@
     const { plano, erros } = montarPlano();
     if (erros.length) { $('err').textContent = erros.join('\n'); return false; }
     const link = `${base}#${await Fit.encode(plano)}`;
-    const a = { id: alunos[idx]?.id || Date.now().toString(36), nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje() };
+    const antes = alunos[idx] || {}, pags = [...(antes.pags || [])];
+    if (cur.status === 'ok' && (!alunos[idx] || antes.status === 'pix')) pags.push({ d: hoje(), v: valorPlano(cur.contrato), ref: nomeContrato(cur.contrato) });
+    const a = { ...antes, pags, id: antes.id || Date.now().toString(36), nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje() };
     if (idx == null || !alunos[idx]) { alunos.unshift(a); idx = 0; } else alunos[idx] = a;
     save(); cur.link = link; $('wzTitulo').textContent = a.nome;
     return true;
@@ -272,7 +619,6 @@
     $('envLink').value = a.link;
     $('envMsg').textContent = `Mensagem: "${mensagem(a).replace(a.link, '[link]')}"`;
   }
-  const foneWa = (f) => (f.length === 10 || f.length === 11 ? '55' + f : f);
   $('enviar').onclick = () => {
     const a = alunos[idx];
     if (!a.fone) { toast('Coloque o WhatsApp do aluno no passo 1'); return; }
@@ -288,7 +634,7 @@
   $('apagar').onclick = () => {
     if (idx == null || !alunos[idx]) return;
     if (!confirm(`Apagar ${alunos[idx].nome} deste navegador? Não dá para desfazer (o link que o aluno já tem continua funcionando).`)) return;
-    alunos.splice(idx, 1); save(); toast('Aluno apagado'); fechar();
+    alunos.splice(idx, 1); idx = null; save(); toast('Aluno apagado'); irAba('alunos');
   };
 
   // ---- navegação do assistente
@@ -313,17 +659,15 @@
     else if (p > passo) $('proximo').click();
   };
   $('fechar').onclick = fechar;
-  $('novo').onclick = () => abrir(null);
-  $('lista').onclick = (ev) => { const b = ev.target.closest('[data-i]'); if (b) abrir(+b.dataset.i); };
 
   // ---------- exportar / importar ----------
-  $('exportar').onclick = () => {
+  const exportar = () => {
     if (!alunos.length) { toast('Nenhum aluno para exportar'); return; }
     const blob = new Blob([JSON.stringify({ app: 'rizer-fit', versao: 1, exportado: new Date().toISOString(), alunos }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `alunos-${hoje()}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  $('importar').onchange = async (ev) => {
+  const importar = async (ev) => {
     const file = ev.target.files[0]; ev.target.value = ''; if (!file) return;
     try {
       const j = JSON.parse(await file.text()), lista = Array.isArray(j) ? j : j.alunos;
@@ -333,11 +677,11 @@
       const ids = new Set(alunos.map((a) => a.id));
       const novos = validos.filter((a) => !a.id || !ids.has(a.id));
       if (!confirm(`Importar ${novos.length} aluno(s)? ${validos.length - novos.length ? `${validos.length - novos.length} já estavam aqui e serão ignorados.` : ''}`)) return;
-      alunos = [...novos, ...alunos]; await migrar(); save(); home(); toast(`${novos.length} aluno(s) importado(s)`);
+      alunos = [...novos, ...alunos]; await migrar(); save(); draw(); toast(`${novos.length} aluno(s) importado(s)`);
     } catch { toast('Arquivo inválido'); }
   };
 
-  migrar().then(home);
+  migrar().then(semear).then(draw);
 })();
 
 // sugestões de exercício (catálogo com desenho): o profissional digita e escolhe; o aluno vê o boneco certo
