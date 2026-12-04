@@ -40,6 +40,13 @@
     } catch { /* sem internet: usa o último plano guardado */ }
   }
   if (tk && !nuvem && st.plano) P = st.plano;
+  // link de verdade: nome e WhatsApp do profissional (guardados para abrir sem internet), sem nada da demonstração
+  if (tk) {
+    if (nuvem) { st.conta = { marca: nuvem.marca, whatsapp: nuvem.whatsapp }; save(); }
+    F.demo = false;
+    if (st.conta?.marca) F.marca = st.conta.marca;
+    if (st.conta?.whatsapp) F.whatsapp = st.conta.whatsapp;
+  }
   if (!P) return vazio('Link incompleto', 'Peça o link de novo para sua equipe.');
 
   const ligado = () => !!(sb && nuvem && (nuvem.aceite || st.aceite) && !st.semNuvem);

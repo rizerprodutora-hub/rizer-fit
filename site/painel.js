@@ -170,7 +170,7 @@
     const v = +localStorage.getItem(VISTO) || 0; let html = '', dia = '';
     eventos().slice(0, 80).forEach((x) => { const q = quando(x.d); if (q !== dia) { dia = q; html += `<h2 class="dia">${q[0].toUpperCase() + q.slice(1)}</h2>`; } html += evItem(x, x.d > v); });
     return (html || '<p class="vz">Nenhum aviso ainda. Quando um aluno treinar, mandar feedback ou comer fora do plano, aparece aqui.</p>')
-      + `<p class="nota">${F.demo ? 'Estes avisos são de exemplo. ' : ''}Na versão com login, cada treino, feedback e refeição fora do plano chega aqui na hora, com notificação no celular.</p>`;
+      + `<p class="nota">${conta ? 'Cada treino, mensagem, peso e refeição fora do plano que o aluno manda pelo app aparece aqui. A lista atualiza quando você volta para esta tela.' : `${F.demo ? 'Estes avisos são de exemplo. ' : ''}Com login, cada treino, mensagem e refeição fora do plano que o aluno manda chega aqui.`}</p>`;
   }
 
   // ---- Financeiro
@@ -372,7 +372,7 @@
   // Sem login, tudo segue como antes (só neste navegador). Com login, os alunos vêm da conta e cada mudança sobe sozinha.
   const NV = window.NUVEM;
   const sb = NV && window.supabase ? supabase.createClient(NV.url, NV.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
-  let conta = null, usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
+  let perfil = null, conta = null, usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
   const ehUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s || '');
   const rowDe = (a) => ({ id: a.id, conta_id: conta, nome: a.nome, fone: a.fone || null, contrato: a.contrato, ate: a.ate, status: a.status === 'ok' ? 'ok' : 'pix', plano: a.plano || {}, ficha: a.ficha || {}, foto: a.foto || null, token: a.token });
 
@@ -380,6 +380,9 @@
     const c = await sb.rpc('criar_conta', { p_marca: F.marca });
     if (c.error) throw c.error;
     conta = c.data;
+    const ct = await sb.from('contas').select('marca,whatsapp').eq('id', conta).single();
+    if (ct.error) throw ct.error;
+    perfil = ct.data; aplicaPerfil();
     const desde = new Date(Date.now() - 120 * 864e5).toISOString();
     const [al, pg, ev, ms] = await Promise.all([
       sb.from('alunos').select('*').order('criado', { ascending: false }),
@@ -467,7 +470,20 @@
   }
   sincroniza = () => { if (!conta) return; clearTimeout(sincTimer); sincTimer = setTimeout(sincronizarAgora, 700); };
   addEventListener('online', () => { if (conta && !sincOk) sincronizarAgora(); });
+  // voltou para o painel: manda o que falta e traz o que os alunos mandaram (só na tela inicial, para não atrapalhar uma edição)
+  addEventListener('visibilitychange', async () => {
+    if (document.hidden || !conta || $('home').hidden || sincRodando) return;
+    clearTimeout(sincTimer); await sincronizarAgora(); if (!sincOk) return;
+    try { await carregar(); draw(); } catch (err) { console.warn('[nuvem]', err); }
+  });
 
+  function aplicaPerfil() {
+    F.demo = false; Fit.semDemo();
+    if (perfil?.marca) F.marca = perfil.marca;
+    if (perfil?.whatsapp) F.whatsapp = perfil.whatsapp;
+    $('titulo').textContent = `Painel · ${F.marca}`;
+  }
+  const foneBR = (d) => (d || '').replace(/^55/, '').replace(/^(\d{2})(\d{4,5})(\d{4})$/, '$1 $2-$3');
   async function entrou(user) {
     if (entrando || conta) return;
     entrando = true; usuario = user;
@@ -475,12 +491,9 @@
     catch (err) { console.warn('[nuvem]', err); conta = null; toast('Não deu para abrir sua conta agora. Tente de novo.'); }
     finally { entrando = false; }
     $('contaBox').hidden = true; marcaConta(); irAba('inicio');
+    if (conta && !perfil?.whatsapp) abreConta(); // primeiro acesso: falta o nome e o WhatsApp que o aluno vê
   }
-  function saiu() {
-    conta = null; usuario = null; ultimo = new Map(); chaveLocal = KEY;
-    try { alunos = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { alunos = []; }
-    marcaConta(); irAba('inicio');
-  }
+  function saiu() { localStorage.removeItem('rf-painel-nuvem'); location.reload(); }
   async function nuvemInicio() {
     if (!sb) return semear();
     let user = null;
@@ -503,7 +516,10 @@
     box.querySelector('.cb__in').innerHTML = !sb
       ? '<h2>Conta</h2><p class="help">Não deu para falar com a nuvem agora. Verifique a internet e tente de novo.</p><button class="btn btn--line btn--block" type="button" data-fecha>Fechar</button>'
       : conta
-        ? `<h2>Sua conta</h2><p class="help">Você entrou como <b>${e(usuario?.email || '')}</b>. Seus alunos ficam salvos na nuvem e aparecem em qualquer celular ou computador em que você entrar.</p>
+        ? `<h2>${perfil?.whatsapp ? 'Sua conta' : 'Falta só isso'}</h2><p class="help">${perfil?.whatsapp ? `Você entrou como <b>${e(usuario?.email || '')}</b>. Seus alunos ficam salvos na nuvem e aparecem em qualquer celular ou computador em que você entrar.` : 'Como seus alunos vão ver você no app. Os botões de WhatsApp do app (renovar, mandar resumo) vão para este número.'}</p>
+          <label>Seu nome ou marca<input id="cbMarca" maxlength="80" value="${e(perfil?.whatsapp ? perfil.marca : '')}" placeholder="Ex.: Daniel Personal"></label>
+          <label>Seu WhatsApp com DDD<input id="cbZap" inputmode="tel" value="${e(foneBR(perfil?.whatsapp))}" placeholder="71 99999-9999"></label>
+          <button class="btn btn--acc btn--block" type="button" data-perfil>Salvar</button>
           <p class="cb__st ${sincOk ? 'is-ok' : 'is-err'}">${sincOk ? 'Tudo salvo na nuvem' : 'Algo ainda não foi enviado. Tentamos de novo sozinhos.'}</p>
           <button class="btn btn--line btn--block" type="button" data-sincro>Sincronizar agora</button>
           <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>`
@@ -529,7 +545,18 @@
       $('cbMsg').innerHTML = `Pronto! Abra o e-mail que mandamos para <b>${e(email)}</b> e toque no link. Pode fechar esta tela.`;
     }
     if (b.dataset.sincro != null) { await sincronizarAgora(); abreConta(); if (sincOk) toast('Tudo salvo na nuvem'); }
-    if (b.dataset.sair != null) { await sb.auth.signOut(); saiu(); $('contaBox').hidden = true; toast('Você saiu da conta'); }
+    if (b.dataset.sair != null) { await sb.auth.signOut(); saiu(); }
+    if (b.dataset.perfil != null) {
+      const marca = $('cbMarca').value.trim(); let zap = $('cbZap').value.replace(/\D/g, '');
+      if (zap.length === 10 || zap.length === 11) zap = '55' + zap;
+      if (!marca) return toast('Escreva seu nome ou marca');
+      if (!/^\d{12,13}$/.test(zap)) return toast('WhatsApp com DDD, ex.: 71 99999-9999');
+      b.disabled = true;
+      const r = await sb.from('contas').update({ marca, whatsapp: zap }).eq('id', conta);
+      b.disabled = false;
+      if (r.error) return toast('Não deu para salvar. Tente de novo.');
+      perfil = { marca, whatsapp: zap }; aplicaPerfil(); $('contaBox').hidden = true; toast('Salvo. Seus alunos já veem seu nome e WhatsApp');
+    }
   });
 
   // ---- cliques e campos do painel e da ficha

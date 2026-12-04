@@ -43,7 +43,8 @@ window.Fit = (() => {
   };
   function dock(atual) {
     if (!window.FIT?.demo || window.self !== window.top) return; // dentro da moldura da LP não aparece
-    if (new URLSearchParams(location.search).has('app')) return; // ?app = só o app, tela cheia, sem nada da demonstração
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('app') || qs.has('t')) return; // ?app = só o app; ?t = link de aluno de verdade: nada da demonstração
     document.body.classList.add('has-dock');
     const t = TELAS[atual], d = document.createElement('div'), ks = Object.keys(TELAS), prox = TELAS[ks[ks.indexOf(atual) + 1]];
     d.className = 'dock';
@@ -91,5 +92,7 @@ window.Fit = (() => {
     if (!a || !window.FIT?.demo || a.hasAttribute("data-rizer")) return;
     ev.preventDefault(); simulaWa(a.href);
   }, true);
-  return { encode, decode, macros, volume, brl, wa, esc, emo, tema, relogio, dock, abreWa };
+  // conta de verdade (profissional logado): tira a barra e o rodapé da demonstração
+  function semDemo() { document.querySelectorAll('.dock,.foot-nav,.dock-tab').forEach((el) => el.remove()); document.body.classList.remove('has-dock'); }
+  return { encode, decode, macros, volume, brl, wa, esc, emo, tema, relogio, dock, abreWa, semDemo };
 })();
