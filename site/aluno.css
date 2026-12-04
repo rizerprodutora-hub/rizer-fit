@@ -273,3 +273,15 @@ html:not(.claro) .pr{color:var(--warn)}
 .tema{position:absolute;right:0;top:22px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surf);border:1px solid var(--line)}
 .tema .ic{width:20px;height:20px}
 .hello{position:relative}
+.water__row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.water__mini{min-height:36px;padding:0 10px;border-radius:99px;background:var(--elev);font:600 12px var(--h);color:var(--fg)}
+.water__mini:disabled{opacity:.4}
+.gcfg{margin-top:10px;padding:14px;border-radius:var(--r);background:var(--surf);border:1px solid var(--line)}
+.gcfg small{color:var(--mut)}
+.gcfg__opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.gcfg__opts button{min-height:44px;border-radius:12px;background:var(--elev);font:700 14px var(--h);border:1.5px solid transparent}
+.gcfg__opts button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+.gcfg__own{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.gcfg__own input{width:80px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--elev);text-align:center}
+.gcfg__own button{min-height:40px;padding:0 14px;border-radius:10px;background:var(--acc);color:var(--on-acc);font-weight:700}
+.water__add{width:100%}

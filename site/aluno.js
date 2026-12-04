@@ -46,7 +46,10 @@
 
   const R = temDieta ? P.dieta.refeicoes : [];
   const totalDia = temDieta ? Fit.macros(R.flatMap((r) => r.itens)) : null;
-  const copos = temDieta ? Math.round((P.dieta.agua || 2) * 4) : 0; // copos de 250 ml
+  const metaMl = Math.round((P.dieta?.agua || 2.5) * 1000); // meta vem do profissional
+  const L = (ml) => (ml / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+  if (st.agua && !st.aguaMl) { st.aguaMl = {}; for (const k in st.agua) st.aguaMl[k] = st.agua[k] * 250; } // formato antigo (copos)
+  st.aguaMl ||= {}; st.goles ||= {}; st.garrafa ||= 500; // tamanho da garrafa: o aluno escolhe
   const litros = (n) => (n * 0.25).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // ---- peças visuais
@@ -64,16 +67,18 @@
 
   // ---- garrafa de água: enche com onda
   function garrafa() {
-    const n = st.agua[hoje] || 0, pct = Math.min(100, (n / copos) * 100);
+    const n = st.aguaMl[hoje] || 0, pct = Math.min(100, (n / metaMl) * 100), g = st.garrafa, falta = Math.max(0, metaMl - n);
     return `<div class="water">
-      <div class="bottle" role="img" aria-label="${litros(n)} de ${litros(copos)} litros">
+      <div class="bottle" role="img" aria-label="${L(n)} de ${L(metaMl)} litros">
         <div class="bottle__fill" id="fill" style="--lvl:${pct}%"><svg class="wave" viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0 10 Q25 0 50 10 T100 10 T150 10 T200 10 V20 H0z"/></svg><svg class="wave wave--2" viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0 10 Q25 0 50 10 T100 10 T150 10 T200 10 V20 H0z"/></svg></div>
         <span class="bottle__marks" aria-hidden="true">${Array.from({ length: 3 }, () => '<i></i>').join('')}</span>
       </div>
-      <div class="water__info"><b class="num"><span id="litros">${litros(n)}</span> L</b><small class="num">de ${litros(copos)} L hoje</small>
-        <button class="btn btn--acc water__add" data-agua="1">${Fit.emo('gota')} Bebi um copo</button>
-        <button class="water__undo" data-agua="-1"${n ? '' : ' disabled'}>Desfazer</button></div>
-    </div>`;
+      <div class="water__info"><b class="num"><span id="litros">${L(n)}</span> L</b><small class="num" id="aguaFalta">${falta ? `faltam ${L(falta)} L de ${L(metaMl)} L` : 'Meta do dia batida'}</small>
+        <button class="btn btn--acc water__add" data-agua="${g}">${Fit.emo('gota')} + ${g >= 1000 ? L(g) + ' L' : g + ' ml'}</button>
+        <div class="water__row"><button class="water__mini" data-agua="250">+ copo 250 ml</button><button class="water__mini" data-agua="-1"${(st.goles[hoje] || []).length ? '' : ' disabled'}>Desfazer</button><button class="water__mini" data-gcfg aria-expanded="false">Minha garrafa</button></div></div>
+    </div>
+    <div class="gcfg" id="gcfg" hidden><small>Quanto cabe na sua garrafa?</small><div class="gcfg__opts">${[300, 500, 750, 1000, 1500, 2000].map((v) => `<button data-gsize="${v}" aria-pressed="${v === g}">${v >= 1000 ? L(v) + ' L' : v + ' ml'}</button>`).join('')}</div>
+      <label class="gcfg__own">Outro tamanho <input inputmode="numeric" id="gOwn" placeholder="ml" value="${[300, 500, 750, 1000, 1500, 2000].includes(g) ? '' : g}"><button data-gsize="own">Salvar</button></label></div>`;
   }
 
   function hojeView() {
@@ -198,7 +203,7 @@
   function resumo() {
     const l = [`Resumo de ${P.nome} · ${new Date().toLocaleDateString('pt-BR')}`];
     if (temDieta) {
-      l.push(`Refeições: ${(st.comi[hoje] || []).length}/${R.length}`, `Água: ${litros(st.agua[hoje] || 0)} L`);
+      l.push(`Refeições: ${(st.comi[hoje] || []).length}/${R.length}`, `Água: ${L(st.aguaMl[hoje] || 0)} de ${L(metaMl)} L`);
       Object.entries(st.troca[hoje] || {}).forEach(([i, ti]) => { const t = R[i]?.trocas?.split(/\s*·\s*/)[ti]; if (t) l.push(`Troca no ${R[i].t}: ${t}`); });
     }
     if (st.treinos[0]) l.push('', resumoTreino(st.treinos[0]));
@@ -250,12 +255,17 @@
     if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); return draw(); }
     if (b.dataset.go) { tab = b.dataset.go; scrollTo(0, 0); return draw(); }
     if (b.dataset.agua) {
-      const n = Math.max(0, (st.agua[hoje] || 0) + +b.dataset.agua); st.agua[hoje] = n; save();
-      $('fill').style.setProperty('--lvl', Math.min(100, (n / copos) * 100) + '%'); $('litros').textContent = litros(n);
-      app.querySelector('.water__undo').disabled = !n;
-      if (+b.dataset.agua > 0) { const d = document.createElement('i'); d.className = 'drop'; app.querySelector('.bottle').appendChild(d); setTimeout(() => d.remove(), 900); if (n === copos) toast('Meta de água batida!'); }
+      const v = +b.dataset.agua, l = (st.goles[hoje] ||= []);
+      if (v < 0) { if (!l.length) return; st.aguaMl[hoje] = Math.max(0, (st.aguaMl[hoje] || 0) - l.pop()); } else { l.push(v); st.aguaMl[hoje] = (st.aguaMl[hoje] || 0) + v; }
+      const n = st.aguaMl[hoje]; save();
+      $('fill').style.setProperty('--lvl', Math.min(100, (n / metaMl) * 100) + '%'); $('litros').textContent = L(n);
+      $('aguaFalta').textContent = n >= metaMl ? 'Meta do dia batida' : `faltam ${L(metaMl - n)} L de ${L(metaMl)} L`;
+      app.querySelector('[data-agua="-1"]').disabled = !l.length;
+      if (v > 0) { const d = document.createElement('i'); d.className = 'drop'; app.querySelector('.bottle').appendChild(d); setTimeout(() => d.remove(), 900); if (n >= metaMl && n - v < metaMl) toast('Meta de água batida!'); }
       return;
     }
+    if (b.dataset.gcfg != null) { const c = $('gcfg'); c.hidden = !c.hidden; b.setAttribute('aria-expanded', !c.hidden); return; }
+    if (b.dataset.gsize) { const v = b.dataset.gsize === 'own' ? Math.round(+$('gOwn').value) : +b.dataset.gsize; if (!(v >= 100 && v <= 5000)) return toast('Digite entre 100 e 5000 ml'); st.garrafa = v; save(); draw(); toast('Garrafa salva'); return; }
     if (b.dataset.open != null) { const m = b.closest('.meal'); m.classList.toggle('open'); m.querySelector('.meal__open').setAttribute('aria-expanded', m.classList.contains('open')); return; }
     if (b.dataset.comi != null) { const i = +b.dataset.comi, l = (st.comi[hoje] ||= []), on = !l.includes(i); on ? l.push(i) : l.splice(l.indexOf(i), 1); save(); draw(); if (on) toast(l.length === R.length ? 'Dieta do dia completa!' : `${R[i].t} feita`); return; }
     if (b.dataset.troca) { const [i, ti] = b.dataset.troca.split(':').map(Number), t = (st.troca[hoje] ||= {}); t[i] === ti ? delete t[i] : (t[i] = ti); save();
