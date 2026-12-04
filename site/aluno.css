@@ -236,3 +236,4 @@
 .exrow__g{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:99px;background:var(--elev);font:600 11px var(--h);font-style:normal;color:var(--mut)}
 .btn--stick{position:sticky;bottom:calc(76px + var(--dockh,0px));z-index:6;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .has-dock{--dockh:64px}
+.next__img{flex:none;width:56px;height:56px;border-radius:14px}.next__img.is-ic{display:grid;place-items:center;background:rgba(0,0,0,.25)}

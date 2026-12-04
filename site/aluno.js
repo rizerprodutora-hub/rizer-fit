@@ -80,7 +80,7 @@
         <p>Plano válido até ${new Date(P.ate + 'T12:00').toLocaleDateString('pt-BR')}</p>
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
-      ${temTreino ? `<button class="next" data-go="treino">${Fit.emo('halter')}<span><small>${st.sess ? 'Treino em andamento' : 'Treino de hoje'}</small><b>${e(P.treino.dias[st.sess ? st.sess.dia : proxDia()].nome)}</b></span><em>${st.sess ? 'Continuar' : 'Começar'}</em></button>` : ''}
+      ${temTreino ? `<button class="next" data-go="treino">${boneco(P.treino.dias[st.sess ? st.sess.dia : proxDia()].ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : 'Treino de hoje'}</small><b>${e(P.treino.dias[st.sess ? st.sess.dia : proxDia()].nome)}</b></span><em>${st.sess ? 'Continuar' : 'Começar'}</em></button>` : ''}
       ${temDieta ? `<button class="next next--light" data-go="dieta">${Fit.emo('tigela')}<span><small>Refeições de hoje</small><b class="num">${comidas} de ${R.length} feitas</b></span><em>Ver dieta</em></button>
       <h2 class="h2">Água</h2>${garrafa()}` : ''}
       ${P.obs ? `<div class="obs"><b>Recado da equipe:</b> ${e(P.obs)}</div>` : ''}
