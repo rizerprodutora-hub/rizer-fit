@@ -81,7 +81,7 @@ A demo pública continua como está (sem login), para qualquer um testar.
 - **04/12 · Etapa 4 feita e testada no ar.**
   - **Tempo real:** treino, peso, refeição fora do plano e mensagem aparecem no painel na hora, sem recarregar, com um aviso na tela.
   - **App do aluno:** procura a resposta da equipe a cada 20 s enquanto está aberto e avisa "Sua equipe respondeu".
-  - **Notificação no celular do profissional:** função  no Supabase (supabase/functions/avisar).
+  - **Notificação no celular do profissional:** função `avisar` no Supabase (supabase/functions/avisar).
     - Ela cria sozinha as chaves de envio, guardadas em push_cfg, que ninguém além dela lê.
     - O app do aluno chama a função depois de enviar. Ela junta os avisos novos e manda para cada aparelho com notificação ligada (push_subs).
     - Verificação de JWT desligada, porque a chave pública nova não é JWT. Chamar de novo não repete o aviso.
