@@ -478,3 +478,12 @@ html:not(.claro) .tile,html:not(.claro) .bibc,html:not(.claro) .subop,html:not(.
 .topo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .has-dock .topo{bottom:calc(150px + env(safe-area-inset-bottom))}
 @keyframes wsUp{from{transform:translateY(20px);opacity:0}}
+/* garrafa de verdade: tampa, gargalo e corpo (a água continua animada dentro) */
+.bottle,html.claro .bottle{width:92px;height:170px;border:0;border-radius:0;overflow:visible;background:none}
+.bottle::before{display:none}
+.bottle__in{position:absolute;inset:0;background:#F3F6FF}
+html:not(.claro) .bottle__in{background:rgba(255,255,255,.05)}
+.bottle__line{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#9DB4FF;stroke-width:3;stroke-linejoin:round;pointer-events:none}
+.bottle__cap{fill:#9DB4FF;stroke:none}
+.bottle__marks{inset:42% 0 12%}
+.bottle__in::after{content:"";position:absolute;left:14px;top:62px;width:6px;height:70px;border-radius:6px;background:rgba(255,255,255,.55);pointer-events:none}

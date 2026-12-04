@@ -73,8 +73,11 @@
     const n = st.aguaMl[hoje] || 0, pct = Math.min(100, (n / metaMl) * 100), g = st.garrafa, falta = Math.max(0, metaMl - n);
     return `<div class="water">
       <div class="bottle" role="img" aria-label="${L(n)} de ${L(metaMl)} litros">
+        <div class="bottle__in" style="clip-path:path('M34 14 H58 V26 C58 34 88 40 88 58 V154 Q88 168 74 168 H18 Q4 168 4 154 V58 C4 40 34 34 34 26 Z')">
         <div class="bottle__fill" id="fill" style="--lvl:${pct}%"><svg class="wave" viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0 10 Q25 0 50 10 T100 10 T150 10 T200 10 V20 H0z"/></svg><svg class="wave wave--2" viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0 10 Q25 0 50 10 T100 10 T150 10 T200 10 V20 H0z"/></svg></div>
         <span class="bottle__marks" aria-hidden="true">${Array.from({ length: 3 }, () => '<i></i>').join('')}</span>
+        </div>
+        <svg class="bottle__line" viewBox="0 0 92 170" aria-hidden="true"><rect class="bottle__cap" x="29" y="1" width="34" height="13" rx="4"/><path d="M34 14 H58 V26 C58 34 88 40 88 58 V154 Q88 168 74 168 H18 Q4 168 4 154 V58 C4 40 34 34 34 26 Z"/></svg>
       </div>
       <div class="water__info"><b class="num"><span id="litros">${L(n)}</span> L</b><small class="num" id="aguaFalta">${falta ? `faltam ${L(falta)} L de ${L(metaMl)} L` : 'Meta do dia batida'}</small>
         <button class="btn btn--acc water__add" data-agua="${g}">${Fit.emo('garrafa')} + ${g >= 1000 ? L(g) + ' L' : g + ' ml'}</button>
