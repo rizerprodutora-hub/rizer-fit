@@ -527,3 +527,45 @@ html:not(.claro) .bottle__in{background:rgba(255,255,255,.05)}
 @media (prefers-reduced-motion:reduce){.bars i,.line__path,.stars--big i.on{animation:none}}
 .hist>span.stars{display:inline-flex;flex:none}
 .btn--ini{margin-top:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 24px color-mix(in srgb,var(--acc) 35%,transparent)}
+/* cada dia de treino com a sua cor (todos parecem clicáveis) */
+.days--big button:nth-child(4n+1){--dc:#EF3B3B}.days--big button:nth-child(4n+2){--dc:#2F5BFF}
+.days--big button:nth-child(4n+3){--dc:#8B5CF6}.days--big button:nth-child(4n+4){--dc:#10B981}
+.days--big button,.days--big button:not([aria-pressed="true"]){background:color-mix(in srgb,var(--dc) 10%,var(--surf));border:1px solid color-mix(in srgb,var(--dc) 25%,transparent);box-shadow:0 2px 6px rgba(20,30,60,.06)}
+.days--big button b{color:var(--dc)}
+.days--big button[aria-pressed="true"]{background:linear-gradient(180deg,color-mix(in srgb,var(--dc) 85%,#fff),var(--dc));border-color:var(--dc);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px color-mix(in srgb,var(--dc) 35%,transparent)}
+.days--big button[aria-pressed="true"] b,.days--big button[aria-pressed="true"] small{color:#fff}
+.days--big{background:none;box-shadow:none;padding:0;gap:8px}
+/* refeição fora do plano */
+.fora__btn{width:100%;margin-top:10px;padding:11px;border:1.5px dashed var(--line);border-radius:12px;background:none;color:var(--fg);font:600 14px inherit;font-family:inherit;cursor:pointer}
+.fora__btn--extra{margin-top:14px;background:var(--surf)}
+.fora{display:grid;gap:10px;margin-top:10px;padding:14px;border-radius:14px;background:var(--elev)}
+.fora[hidden]{display:none}
+.fora__l{display:grid;gap:6px;font-weight:700;font-size:14px}
+.fora__l small{font-weight:400;color:var(--mut)}
+.fora textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--fg);font:15px/1.4 inherit;font-family:inherit;resize:vertical}
+.fora__gpt{display:flex;gap:10px;align-items:center;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surf);color:var(--fg);font:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(20,30,60,.06)}
+.fora__gpt .ic{width:24px;height:24px;color:#10A37F;flex:none}
+.fora__gpt span{display:grid;gap:2px}.fora__gpt small{color:var(--mut);font-size:12px}
+.fora__macros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fora__macros label{display:grid;gap:4px}
+.fora__macros small{font-size:11px;color:var(--mut)}
+.fora__macros input{width:100%;min-width:0;padding:10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--fg);font:600 15px inherit;font-family:inherit;text-align:center}
+.fora__ok{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 10%,var(--surf));border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)}
+.fora__ok b{color:var(--acc);font-size:13px}
+.fora__ok p{margin:4px 0;font-weight:600}
+.fora__ok small{color:var(--mut)}
+.fora__acts{display:flex;gap:8px;margin-top:10px}
+.extra{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surf)}
+.extra>span{flex:1;display:grid;gap:2px}.extra small{color:var(--mut);font-size:12px}
+/* dias do treino: sem cores; todos são botões em relevo, o escolhido fica maior */
+.days--big{display:flex;gap:6px;padding:5px;border-radius:18px;background:var(--elev);box-shadow:inset 0 2px 4px rgba(0,0,0,.08)}
+.days--big button,.days--big button:not([aria-pressed="true"]){flex:1 1 0;min-width:0;background:var(--surf);border:1px solid var(--line);color:var(--mut);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 2px 0 rgba(20,30,60,.05),0 3px 8px rgba(20,30,60,.08);transition:flex-grow .35s var(--spring),transform .2s}
+.days--big button b{color:var(--fg)}
+.days--big button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.days--big button[aria-pressed="true"]{flex-grow:2.2;background:linear-gradient(180deg,#2B2F37,#0E1116);border-color:#0E1116;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 14px rgba(0,0,0,.25)}
+.days--big button[aria-pressed="true"] b,.days--big button[aria-pressed="true"] small{color:#fff}
+.days--big button[aria-pressed="true"] b{font-size:20px}
+html:not(.claro) .days--big button[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#DADFE8);color:#0E1116}
+html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days--big button[aria-pressed="true"] small{color:#0E1116}
+.days--big button[aria-pressed="true"]{flex-grow:3.2}
+.days--big button[aria-pressed="true"] small{white-space:normal;line-height:1.2}
