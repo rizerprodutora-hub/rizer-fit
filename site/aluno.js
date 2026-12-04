@@ -2,6 +2,9 @@
 (async () => {
   const F = window.FIT, $ = (id) => document.getElementById(id), e = Fit.esc, app = $('app');
   Fit.tema(); Fit.dock('aluno');
+  const temaAtual = () => localStorage.getItem('rf-tema') || 'claro'; // claro é o padrão; o aluno pode trocar
+  const aplicaTema = () => { document.documentElement.classList.toggle('claro', temaAtual() === 'claro'); document.querySelector('meta[name=theme-color]')?.setAttribute('content', temaAtual() === 'claro' ? '#F3F5F9' : '#0B0D0F'); };
+  aplicaTema();
   const token = location.hash.slice(1);
   let P;
   if (token) {
@@ -47,7 +50,7 @@
   const litros = (n) => (n * 0.25).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // ---- peças visuais
-  const anel = (pct, valor, sub) => `<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring__bg"/><circle cx="60" cy="60" r="52" class="ring__fg" pathLength="100" style="stroke-dasharray:${pct} 100"/></svg><div><b class="num">${valor}</b><small>${sub}</small></div></div>`;
+  const anel = (pct, valor, sub) => `<div class="ring${pct >= 100 ? ' is-full' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring__bg"/><circle cx="60" cy="60" r="52" class="ring__fg" pathLength="100" style="stroke-dasharray:${pct} 100"/></svg><div><b class="num">${valor}</b><small>${sub}</small></div></div>`;
   function semana(nota, rotulo) { // últimos 7 dias; nota(dia) devolve 0 a 1
     return `<div class="week" aria-label="${rotulo}">${Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const v = Math.min(1, nota(dKey(d)));
       return `<span class="${i === 6 ? 'is-today' : ''}"><small>${d.toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 3)}</small><i style="--v:${v}"></i></span>`; }).join('')}</div>`;
@@ -76,7 +79,7 @@
   function hojeView() {
     const comidas = (st.comi[hoje] || []).length;
     return `
-      <header class="hello"><small>${e(F.marca)}</small><h1>Oi, ${e(primeiro)}</h1>
+      <header class="hello"><button class="tema" data-tema aria-label="Trocar tema claro/escuro">${Fit.emo(temaAtual() === 'claro' ? 'lua' : 'sol')}</button><small>${e(F.marca)}</small><h1>Oi, ${e(primeiro)}</h1>
         <p>Plano válido até ${new Date(P.ate + 'T12:00').toLocaleDateString('pt-BR')}</p>
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
@@ -96,7 +99,7 @@
     const barra = (n, a, t, c) => `<div class="mbar"><span>${n}<b class="num">${Math.round(a)} / ${Math.round(t)} g</b></span><i><em style="width:${Math.min(100, (a / (t || 1)) * 100)}%;background:${c}"></em></i></div>`;
     return `<header class="hello"><small>Dieta de hoje</small><h1>${falta ? `${falta} ${falta > 1 ? 'refeições' : 'refeição'} pela frente` : 'Dia completo'}</h1></header>
       <section class="today">${anel(pct, Math.round(comido.kcal), `de ${Math.round(totalDia.kcal)} kcal`)}
-        <div class="mbars">${barra('Proteína', comido.p, totalDia.p, 'var(--acc)')}${barra('Carboidrato', comido.c, totalDia.c, '#8fb0ff')}${barra('Gordura', comido.g, totalDia.g, '#cfd8ff')}</div></section>
+        <div class="mbars">${barra('Proteína', comido.p, totalDia.p, 'var(--prot)')}${barra('Carboidrato', comido.c, totalDia.c, 'var(--carb)')}${barra('Gordura', comido.g, totalDia.g, 'var(--gord)')}</div></section>
       <p class="week__t">Sua semana na dieta</p>${semana((k) => (st.comi[k] || []).length / R.length, 'Refeições feitas nos últimos 7 dias')}
       ${R.map((r, i) => mealCard(r, i, feitas.includes(i), i === prox)).join('')}
       <button class="btn btn--line btn--block" data-compras style="margin-top:18px">${Fit.emo('plano')} Lista de compras da semana</button>
@@ -244,6 +247,7 @@
 
   app.addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); return draw(); }
     if (b.dataset.go) { tab = b.dataset.go; scrollTo(0, 0); return draw(); }
     if (b.dataset.agua) {
       const n = Math.max(0, (st.agua[hoje] || 0) + +b.dataset.agua); st.agua[hoje] = n; save();

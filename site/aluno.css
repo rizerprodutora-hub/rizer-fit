@@ -237,3 +237,39 @@
 .btn--stick{position:sticky;bottom:calc(76px + var(--dockh,0px));z-index:6;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .has-dock{--dockh:64px}
 .next__img{flex:none;width:56px;height:56px;border-radius:14px}.next__img.is-ic{display:grid;place-items:center;background:rgba(0,0,0,.25)}
+
+/* --- v6: tema claro (padrão) e cores de estado --- */
+:root{--ok:#16A34A;--warn:#F5B700;--err:#E5484D;--prot:#E5484D;--carb:#F5B700;--gord:#16A34A}
+html.claro{--bg:#F3F5F9;--surf:#FFFFFF;--elev:#EEF1F6;--line:#E2E6ED;--fg:#0E1116;--mut:#5F6878;color-scheme:light}
+html.claro body{background:var(--bg)}
+html.claro .tabbar{background:rgba(255,255,255,.94);box-shadow:0 -6px 20px rgba(15,20,30,.06)}
+html.claro .tabbar button[aria-pressed="true"]{color:var(--acc)}
+html.claro .tabbar button[aria-pressed="true"] .ic{filter:none}
+html.claro .clock{background:rgba(255,255,255,.94)}
+html.claro .clock div:first-child b{color:var(--fg)}
+html.claro .card,html.claro .meal,html.claro .ex,html.claro .exrow,html.claro .today,html.claro .water,html.claro .tday,html.claro .hist,html.claro .stat,html.claro .tstats span,html.claro .week span,html.claro .shop,html.claro .done__list{box-shadow:0 1px 2px rgba(15,20,30,.04),0 6px 18px rgba(15,20,30,.05)}
+html.claro .bottle{border-color:#9DB4FF;background:#F6F8FF}
+html.claro .bottle::before{background:#9DB4FF}
+html.claro .bottle__marks i{background:rgba(35,64,245,.25)}
+html.claro .warn{background:#FFF4D6;color:#7A5300}
+html.claro .ex__hero,html.claro .tday__img,html.claro .exrow__img{box-shadow:inset 0 0 0 1px var(--line)}
+html.claro .sets tr:not(:first-child) td{background:var(--elev)}
+html.claro .sets input{background:#fff}
+html.claro .next--light{background:#fff}
+html.claro .toast{background:#0E1116;color:#fff}
+/* estados: feito = verde, progresso = amarelo, alerta = vermelho */
+.check.on{background:var(--ok);border-color:var(--ok)}
+.check.on svg{stroke:#fff}
+.sets tr.done td{border-color:var(--ok)!important}
+.ring__fg{stroke:var(--warn)}
+.ring.is-full .ring__fg{stroke:var(--ok)}
+.meal__badge--ok{background:var(--ok);color:#fff}
+.week i{background:conic-gradient(var(--ok) calc(var(--v)*360deg),var(--elev) 0)}
+.pr{color:#B88700}
+html:not(.claro) .pr{color:var(--warn)}
+.done__badge{background:var(--warn);color:#1a1300}
+.done__pr{border-color:var(--warn)}
+.ex--mini.is-done{border-color:var(--ok)}
+.tema{position:absolute;right:0;top:22px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surf);border:1px solid var(--line)}
+.tema .ic{width:20px;height:20px}
+.hello{position:relative}
