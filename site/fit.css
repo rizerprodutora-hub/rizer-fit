@@ -1,0 +1,35 @@
+/* Rizer Fit · base visual comum. Cor de destaque vem de dados.js (--acc). */
+:root{
+  --bg:#0B0D0F;--surf:#16181C;--elev:#1F2226;--line:#2A2D33;--fg:#F5F5F5;--mut:#A1A1AA;
+  --acc:#C8FA65;--on-acc:#10150A;--ok:#22C55E;--warn:#F59E0B;--err:#EF4444;
+  --r:20px;--r-s:14px;--ease:cubic-bezier(.2,.8,.2,1);
+  --h:'Manrope',system-ui,sans-serif;--b:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:400 16px/1.5 var(--b);min-height:100dvh;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img{display:block;max-width:100%}
+h1,h2,h3{font-family:var(--h);line-height:1.1;letter-spacing:-.02em}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+
+.wrap{width:min(100%,480px);margin:0 auto;padding:0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:16px;font:700 16px var(--h);transition:transform .2s var(--ease),background .2s}
+.btn--acc{background:var(--acc);color:var(--on-acc)}
+.btn--line{border:1.5px solid var(--line);background:var(--surf)}
+.btn--block{width:100%}
+.btn:active{transform:scale(.97)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--elev);font-size:13px;color:var(--mut)}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.demo-bar{position:sticky;top:0;z-index:50;background:#fff;color:#000;text-align:center;font:600 12px var(--b);padding:6px 10px}
+.demo-bar a{text-decoration:underline}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
+.seg button{min-height:44px;border-radius:12px;font:600 14px var(--h);color:var(--mut);transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 20px;opacity:0;background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;transition:.25s var(--ease);z-index:99;pointer-events:none}
+.toast.on{opacity:1;translate:-50% 0}
+.slot{display:grid;place-items:center;background:repeating-linear-gradient(135deg,var(--elev) 0 12px,var(--surf) 12px 24px);color:var(--mut);font:600 12px var(--b);text-align:center;border:1.5px dashed var(--line)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
