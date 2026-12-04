@@ -564,7 +564,7 @@
     if (!sb) return semear();
     let user = null;
     try { user = (await sb.auth.getSession()).data.session?.user || null; } catch { user = null; }
-    if (user) await entrou(user); else await semear();
+    if (user) await entrou(user); else { await semear(); if (!sessionStorage.getItem('rf-entrada')) setTimeout(abreConta, 300); }
     sb.auth.onAuthStateChange((ev, s) => {
       if (ev === 'SIGNED_IN' && s?.user && !conta) entrou(s.user);
       if (ev === 'SIGNED_OUT' && conta) saiu();
@@ -592,10 +592,11 @@
           <button class="btn btn--line btn--block" type="button" data-sincro>Sincronizar agora</button>
           <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>
           <p class="help"><a href="privacidade.html" target="_blank" rel="noopener"><u>Privacidade dos alunos</u></a></p>`
-        : `<h2>Entrar na sua conta</h2><p class="help">Seus alunos ficam salvos na nuvem, em qualquer celular ou computador. Sem senha: mandamos um link de acesso para o seu e-mail.</p>
+        : `<h2>Entrar no seu painel</h2><p class="help">Seus alunos ficam salvos na nuvem, em qualquer celular ou computador. Sem senha: mandamos um link de acesso para o seu e-mail.</p>
           <label>Seu e-mail<input id="cbEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com"></label>
           <button class="btn btn--acc btn--block" type="button" data-entrar>Receber link de acesso</button>
-          <p class="help" id="cbMsg">${F.demo ? 'Os alunos de exemplo desta demonstração não vão para a conta.' : ''}</p>`;
+          <p class="help" id="cbMsg"></p>
+          ${F.demo ? '<button class="btn btn--line btn--block" type="button" data-fecha>Só ver a demonstração</button><p class="help">Na demonstração, os alunos são de exemplo e nada vai para a sua conta.</p>' : ''}`;
     box.hidden = false;
     box.querySelector('input')?.focus();
   }
@@ -613,7 +614,7 @@
   });
   $('contaBox').addEventListener('click', async (ev) => {
     const b = ev.target.closest('button');
-    if (ev.target === ev.currentTarget || b?.dataset.fecha != null) { $('contaBox').hidden = true; return; }
+    if (ev.target === ev.currentTarget || b?.dataset.fecha != null) { $('contaBox').hidden = true; sessionStorage.setItem('rf-entrada', '1'); return; }
     if (!b) return;
     if (b.dataset.entrar != null) {
       const email = $('cbEmail').value.trim();
