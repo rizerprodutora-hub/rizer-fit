@@ -214,3 +214,25 @@
 .credito{color:var(--mut);font-size:11px;text-align:center;margin-top:16px}
 .credito a{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.anim img+img{animation:none}}
+
+/* --- v5: treino com card do dia, dias com nome, exercícios numerados --- */
+.tday{margin-top:18px;border-radius:24px;overflow:hidden;background:var(--surf);border:1px solid var(--line)}
+.tday__img{position:relative;aspect-ratio:16/10;background:#fff}
+.tday__anim{position:absolute;inset:0}
+.tday__anim.is-ic{display:grid;place-items:center;color:var(--acc);background:var(--elev)}.tday__anim.is-ic .ic{width:64px;height:64px}
+.tday__tag{position:absolute;left:12px;top:12px;padding:6px 12px;border-radius:99px;background:var(--acc);color:var(--on-acc);font:700 12px var(--h)}
+.tday__body{padding:16px 16px 18px}
+.tday h1{font-size:24px;line-height:1.15}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tags span{padding:5px 10px;border-radius:99px;background:var(--elev);font:600 12px var(--h);color:var(--fg)}
+.tday__nums{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.tday__nums span{font-size:12px;color:var(--mut)}.tday__nums b{display:block;font:800 22px var(--h);color:var(--fg)}
+.days--big{margin-top:14px}
+.days--big button{display:grid;justify-items:start;gap:2px;min-height:58px;padding:8px 14px;text-align:left}
+.days--big b{font:800 18px var(--h)}.days--big small{font:500 11px var(--b);max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.75}
+.exrow{position:relative}
+.exrow__n{flex:none;width:22px;font:800 15px var(--h);font-style:normal;color:var(--mut);text-align:center}
+.exrow .exrow__img{width:64px;height:64px}
+.exrow__g{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:99px;background:var(--elev);font:600 11px var(--h);font-style:normal;color:var(--mut)}
+.btn--stick{position:sticky;bottom:calc(76px + var(--dockh,0px));z-index:6;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.has-dock{--dockh:64px}

@@ -130,12 +130,21 @@
     const s = st.sess, d = s ? s.dia : diaSel ?? proxDia(), D = P.treino.dias[d];
     if (!s) {
       const nesta = st.treinos.filter((t) => Date.now() - t.data < 7 * 864e5).length;
-      return `<header class="hello"><small>Treino de hoje</small><h1>${e(D.nome)}</h1><p>${D.ex.length} exercícios · cerca de ${Math.round(D.ex.reduce((t, x) => t + x.s * (x.d + 40), 0) / 60)} min</p></header>
+      const grupos = [...new Set(D.ex.map((x) => doCatalogo(x.n)?.g).filter(Boolean))];
+      const series = D.ex.reduce((t, x) => t + x.s, 0), min = Math.round(D.ex.reduce((t, x) => t + x.s * (x.d + (x.tipo === 'tempo' ? +x.r : 40)), 0) / 60);
+      return `<section class="tday">
+        <div class="tday__img">${boneco(D.ex[0].n, 'tday__anim')}<span class="tday__tag">Treino de hoje</span></div>
+        <div class="tday__body"><h1>${e(D.nome)}</h1>
+          <div class="tags">${grupos.map((g) => `<span>${e(g)}</span>`).join('')}</div>
+          <div class="tday__nums num"><span><b>${D.ex.length}</b>exercícios</span><span><b>${series}</b>séries</span><span><b>~${min}</b>min</span></div></div>
+      </section>
+      <div class="days days--big">${P.treino.dias.map((x, i) => { const [l, r] = x.nome.split('·').map((t) => t.trim()); return `<button data-dia="${i}" aria-pressed="${i === d}"><b>${e(l)}</b><small>${e(r || '')}</small></button>`; }).join('')}</div>
+      <h2 class="h2">Exercícios</h2>
+      ${D.ex.map((x, xi) => { const h = st.hist[x.n], c = doCatalogo(x.n); return `<div class="exrow"><em class="exrow__n num">${xi + 1}</em>${boneco(x.n, 'exrow__img')}<span><b>${e(x.n)}</b><small class="num">${x.s} × ${e(quanto(x))} · descanso ${x.d}s${h ? ` · melhor ${x.tipo === 'tempo' ? h.reps + 's' : `${h.kg} kg`}` : ''}</small>${c?.g ? `<i class="exrow__g">${e(c.g)}</i>` : ''}</span>${spark(st.evol[x.n])}</div>`; }).join('')}
+      <h2 class="h2">Sua semana</h2>
       <div class="tstats num"><span><b>${nesta}</b>nesta semana</span><span><b>${st.treinos.length}</b>treinos feitos</span><span><b>${st.treinos[0] ? Fit.relogio(st.treinos[0].ms) : '—'}</b>último</span></div>
       ${semana((k) => (st.treinos.some((t) => dKey(new Date(t.data)) === k) ? 1 : 0), 'Treinos nos últimos 7 dias')}
-      <div class="days">${P.treino.dias.map((x, i) => `<button data-dia="${i}" aria-pressed="${i === d}">${e(x.nome.split('·')[0].trim())}</button>`).join('')}</div>
-      ${D.ex.map((x) => { const h = st.hist[x.n]; return `<div class="exrow">${boneco(x.n, 'exrow__img')}<span><b>${e(x.n)}</b><small class="num">${x.s} × ${e(quanto(x))} · descanso ${x.d}s${h ? ` · melhor ${x.tipo === 'tempo' ? h.reps + 's' : `${h.kg} kg`}` : ''}</small></span>${spark(st.evol[x.n])}</div>`; }).join('')}
-      <button class="btn btn--acc btn--block btn--big" id="ini">${Fit.emo('cronometro')} Começar treino</button><p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
+      <button class="btn btn--acc btn--block btn--big btn--stick" id="ini">${Fit.emo('cronometro')} Começar treino ${e(D.nome.split('·')[0].trim())}</button><p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
     }
     const total = D.ex.reduce((t, x) => t + x.s, 0), feitas = D.ex.reduce((t, _, xi) => t + feitasDe(xi), 0);
     return `<div class="clock" role="timer" aria-live="off">
