@@ -35,22 +35,25 @@
 
   // ---- abas (só o que o profissional liberou)
   let tab = new URLSearchParams(location.search).get('aba') || (st.sess ? 'treino' : 'hoje');
-  if ((tab === 'dieta' && !temDieta) || (tab === 'treino' && !temTreino)) tab = 'hoje';
+  if ((tab === 'dieta' && !temDieta) || ((tab === 'treino' || tab === 'exercicios') && !temTreino)) tab = 'hoje';
   const bar = $('tabbar');
   bar.hidden = false;
-  [['hoje', 'ok', 'Hoje'], ['dieta', 'prato', 'Dieta'], ['treino', 'halter', 'Treino']].forEach(([t, ic, n]) => { bar.querySelector(`[data-tab="${t}"]`).innerHTML = Fit.emo(ic) + n; });
+  [['hoje', 'ok', 'Hoje'], ['dieta', 'prato', 'Dieta'], ['treino', 'halter', 'Treino'], ['exercicios', 'livro', 'Exercícios']].forEach(([t, ic, n]) => { bar.querySelector(`[data-tab="${t}"]`).innerHTML = Fit.emo(ic) + n; });
   bar.querySelector('[data-tab="dieta"]').hidden = !temDieta;
   bar.querySelector('[data-tab="treino"]').hidden = !temTreino;
-  bar.style.gridTemplateColumns = `repeat(${1 + temDieta + temTreino},1fr)`;
+  bar.querySelector('[data-tab="exercicios"]').hidden = !temTreino;
+  bar.style.gridTemplateColumns = `repeat(${1 + temDieta + temTreino * 2},1fr)`;
   bar.onclick = (ev) => { const b = ev.target.closest('button'); if (b) { tab = b.dataset.tab; draw(); scrollTo(0, 0); } };
 
   const R = temDieta ? P.dieta.refeicoes : [];
-  const totalDia = temDieta ? Fit.macros(R.flatMap((r) => r.itens)) : null;
+  st.sub ||= {}; st.supl ||= {};
+  // alimento trocado pelo aluno hoje ("tr" do plano); as contas usam o que ele realmente comeu
+  const itensDe = (r, i) => r.itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`]; return o != null && it.tr?.[o] ? it.tr[o] : it; });
+  const totalHoje = () => Fit.macros(R.flatMap((r, i) => itensDe(r, i)));
   const metaMl = Math.round((P.dieta?.agua || 2.5) * 1000); // meta vem do profissional
   const L = (ml) => (ml / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   if (st.agua && !st.aguaMl) { st.aguaMl = {}; for (const k in st.agua) st.aguaMl[k] = st.agua[k] * 250; } // formato antigo (copos)
   st.aguaMl ||= {}; st.goles ||= {}; st.garrafa ||= 500; // tamanho da garrafa: o aluno escolhe
-  const litros = (n) => (n * 0.25).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // ---- peças visuais
   const anel = (pct, valor, sub) => `<div class="ring${pct >= 100 ? ' is-full' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring__bg"/><circle cx="60" cy="60" r="52" class="ring__fg" pathLength="100" style="stroke-dasharray:${pct} 100"/></svg><div><b class="num">${valor}</b><small>${sub}</small></div></div>`;
@@ -81,52 +84,104 @@
       <label class="gcfg__own">Outro tamanho <input inputmode="numeric" id="gOwn" placeholder="ml" value="${[300, 500, 750, 1000, 1500, 2000].includes(g) ? '' : g}"><button data-gsize="own">Salvar</button></label></div>`;
   }
 
+  // ---- HOME: tudo do dia num lugar só (treino, próxima refeição, água) e o resto descendo
+  const FRASES = ['Constância vence intensidade.', 'Um dia de cada vez, uma série de cada vez.', 'Feito é melhor que perfeito.', 'Seu corpo responde ao que você repete.', 'Hoje é dia de cuidar de você.', 'Pequenas escolhas, grandes resultados.', 'Bora fazer o básico bem feito.'];
+  const frase = FRASES[Math.floor(Date.now() / 864e5) % FRASES.length];
+  const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
   function hojeView() {
-    const comidas = (st.comi[hoje] || []).length;
+    const feitas = st.comi[hoje] || [], prox = R.findIndex((_, i) => !feitas.includes(i)), Dd = temTreino ? P.treino.dias[st.sess ? st.sess.dia : proxDia()] : null;
+    const treinouHoje = st.treinos.some((t) => dKey(new Date(t.data)) === hoje), comido = temDieta ? Fit.macros(R.filter((_, i) => feitas.includes(i)).flatMap((r, i) => itensDe(r, R.indexOf(r)))) : null, meta = temDieta ? totalHoje() : null;
+    const atalho = (go, sub, ic, t, d) => `<button class="tile" data-go="${go}"${sub ? ` data-dsub="${sub}"` : ''}>${Fit.emo(ic)}<b>${t}</b><small>${d}</small></button>`;
     return `
-      <header class="hello"><button class="tema" data-tema aria-label="Trocar tema claro/escuro">${Fit.emo(temaAtual() === 'claro' ? 'lua' : 'sol')}</button><small>${e(F.marca)}</small><h1>Oi, ${e(primeiro)}</h1>
-        <p>Plano válido até ${new Date(P.ate + 'T12:00').toLocaleDateString('pt-BR')}</p>
+      <header class="hello hello--home"><button class="tema" data-tema aria-label="Trocar tema claro/escuro">${Fit.emo(temaAtual() === 'claro' ? 'lua' : 'sol')}</button><small>${e(F.marca)}</small><h1>${saudacao()}, ${e(primeiro)}</h1><p class="frase">${frase}</p>
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
-      ${temTreino ? `<button class="next" data-go="treino">${boneco(P.treino.dias[st.sess ? st.sess.dia : proxDia()].ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : 'Treino de hoje'}</small><b>${e(P.treino.dias[st.sess ? st.sess.dia : proxDia()].nome)}</b></span><em>${st.sess ? 'Continuar' : 'Começar'}</em></button>` : ''}
-      ${temDieta ? `<button class="next next--light" data-go="dieta">${Fit.emo('tigela')}<span><small>Refeições de hoje</small><b class="num">${comidas} de ${R.length} feitas</b></span><em>Ver dieta</em></button>
-      <h2 class="h2">Água</h2>${garrafa()}` : ''}
+      ${Dd ? `<button class="next" data-go="treino">${boneco(Dd.ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : 'Começar'}</em></button>` : ''}
+      ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(R[prox].foto || acha(FOTO, R[prox].t), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição · ${e(R[prox].h)}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
+      ${temDieta ? `<h2 class="h2">Água</h2>${garrafa()}` : ''}
+      <h2 class="h2">Seu dia</h2>
+      <div class="daygrid num">
+        ${temDieta ? `<div class="dg"><small>Calorias</small><b>${Math.round(comido.kcal)}</b><i><em style="width:${Math.min(100, (comido.kcal / (meta.kcal || 1)) * 100)}%;background:var(--warn)"></em></i><small>de ${Math.round(meta.kcal)} kcal</small></div>
+        <div class="dg"><small>Refeições</small><b>${feitas.length}/${R.length}</b><i><em style="width:${(feitas.length / R.length) * 100}%;background:var(--ok)"></em></i><small>feitas</small></div>` : ''}
+        ${temTreino ? `<div class="dg"><small>Treino</small><b>${treinouHoje ? 'Feito' : st.sess ? 'Em curso' : 'A fazer'}</b><i><em style="width:${treinouHoje ? 100 : st.sess ? 50 : 0}%;background:var(--acc)"></em></i><small>${st.treinos.filter((t) => Date.now() - t.data < 7 * 864e5).length} na semana</small></div>` : ''}
+      </div>
+      <h2 class="h2">Explore</h2>
+      <div class="tiles">
+        ${temDieta && P.dieta.receitas?.length ? atalho('dieta', 'receitas', 'tigela', 'Receitas', `${P.dieta.receitas.length} receitas do plano`) : ''}
+        ${temDieta && P.dieta.suplementos?.length ? atalho('dieta', 'suplementos', 'gota', 'Suplementos', 'Como e quando tomar') : ''}
+        ${temDieta ? atalho('dieta', 'compras', 'plano', 'Lista de compras', 'Da semana inteira') : ''}
+        ${temTreino ? atalho('exercicios', '', 'livro', 'Exercícios', 'Como fazer cada um') : ''}
+      </div>
       ${P.obs ? `<div class="obs"><b>Recado da equipe:</b> ${e(P.obs)}</div>` : ''}
       ${st.treinos.length ? `<h2 class="h2">Últimos treinos</h2>${st.treinos.slice(0, 3).map((t) => `<div class="hist"><b>${e(t.nome)}</b><small class="num">${new Date(t.data).toLocaleDateString('pt-BR')} · ${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></div>`).join('')}` : ''}
       <a class="btn btn--line btn--block" style="margin-top:20px" href="${Fit.wa(F.whatsapp, resumo())}" target="_blank" rel="noopener">Mandar meu resumo de hoje</a>`;
   }
 
-  // ---- dieta: o que já comeu hoje, refeição por refeição, trocas e lista de compras
+  // ---- DIETA: refeições (com troca por alimento), receitas, suplementos e lista de compras
+  let dsub = 'refeicoes';
+  const abertas = new Set();
   function dietaView() {
-    const feitas = st.comi[hoje] || [], comido = Fit.macros(R.filter((_, i) => feitas.includes(i)).flatMap((r) => r.itens));
+    const subs = [['refeicoes', 'Refeições'], ...(P.dieta.receitas?.length ? [['receitas', 'Receitas']] : []), ...(P.dieta.suplementos?.length ? [['suplementos', 'Suplementos']] : []), ['compras', 'Compras']];
+    const seg = `<div class="dsub" role="tablist">${subs.map(([k, n]) => `<button role="tab" data-dsub="${k}" aria-selected="${dsub === k}">${n}</button>`).join('')}</div>`;
+    if (dsub === 'receitas') return `<header class="hello"><small>Dieta</small><h1>Receitas do plano</h1></header>${seg}${receitasView()}`;
+    if (dsub === 'suplementos') return `<header class="hello"><small>Dieta</small><h1>Suplementos</h1></header>${seg}${suplView()}`;
+    if (dsub === 'compras') return `<header class="hello"><small>Dieta</small><h1>Lista de compras</h1></header>${seg}${compras()}`;
+    const feitas = st.comi[hoje] || [], meta = totalHoje(), comido = Fit.macros(R.flatMap((r, i) => (feitas.includes(i) ? itensDe(r, i) : [])));
     const prox = R.findIndex((_, i) => !feitas.includes(i)), falta = R.length - feitas.length;
-    const pct = Math.min(100, Math.round((comido.kcal / (totalDia.kcal || 1)) * 100));
+    if (!abertas.size && prox >= 0) abertas.add(prox);
+    const pct = Math.min(100, Math.round((comido.kcal / (meta.kcal || 1)) * 100));
     const barra = (n, a, t, c) => `<div class="mbar"><span>${n}<b class="num">${Math.round(a)} / ${Math.round(t)} g</b></span><i><em style="width:${Math.min(100, (a / (t || 1)) * 100)}%;background:${c}"></em></i></div>`;
-    return `<header class="hello"><small>Dieta de hoje</small><h1>${falta ? `${falta} ${falta > 1 ? 'refeições' : 'refeição'} pela frente` : 'Dia completo'}</h1></header>
-      <section class="today">${anel(pct, Math.round(comido.kcal), `de ${Math.round(totalDia.kcal)} kcal`)}
-        <div class="mbars">${barra('Proteína', comido.p, totalDia.p, 'var(--prot)')}${barra('Carboidrato', comido.c, totalDia.c, 'var(--carb)')}${barra('Gordura', comido.g, totalDia.g, 'var(--gord)')}</div></section>
+    return `<header class="hello"><small>Dieta de hoje</small><h1>${falta ? `${falta} ${falta > 1 ? 'refeições' : 'refeição'} pela frente` : 'Dia completo'}</h1></header>${seg}
+      <section class="today">${anel(pct, Math.round(comido.kcal), `de ${Math.round(meta.kcal)} kcal`)}
+        <div class="mbars">${barra('Proteína', comido.p, meta.p, 'var(--prot)')}${barra('Carboidrato', comido.c, meta.c, 'var(--carb)')}${barra('Gordura', comido.g, meta.g, 'var(--gord)')}</div></section>
       <p class="week__t">Sua semana na dieta</p>${semana((k) => (st.comi[k] || []).length / R.length, 'Refeições feitas nos últimos 7 dias')}
       ${R.map((r, i) => mealCard(r, i, feitas.includes(i), i === prox)).join('')}
-      <button class="btn btn--line btn--block" data-compras style="margin-top:18px">${Fit.emo('plano')} Lista de compras da semana</button>
-      <div id="compras"></div>
-      <p class="mut" style="font-size:12px;margin-top:12px">Valores calculados a partir do que a nutricionista cadastrou.</p>`;
+      <p class="mut" style="font-size:12px;margin-top:12px">Trocou algum alimento? Toque em "Trocar" e as contas do dia mudam sozinhas.</p>`;
   }
   function mealCard(r, i, feita, proxima) {
-    const m = Fit.macros(r.itens), trocas = r.trocas ? r.trocas.split(/\s*·\s*/).filter(Boolean) : [], esc = (st.troca[hoje] || {})[i];
-    return `<article class="meal ${feita ? 'is-done' : ''} ${proxima ? 'is-next open' : ''}">
+    const its = itensDe(r, i), m = Fit.macros(its), aberta = abertas.has(i), velhas = r.trocas ? r.trocas.split(/\s*·\s*/).filter(Boolean) : [];
+    return `<article class="meal ${feita ? 'is-done' : ''} ${proxima ? 'is-next' : ''} ${aberta ? 'open' : ''}">
       <button class="meal__photo" data-open="${i}" aria-label="Ver ${e(r.t)}">${img(r.foto || acha(FOTO, r.t), 'meal__img', 'prato')}<span class="meal__time num">${e(r.h)}</span>${proxima ? '<span class="meal__badge">Próxima</span>' : ''}${feita ? '<span class="meal__badge meal__badge--ok">Feita</span>' : ''}</button>
-      <div class="meal__head"><button class="meal__open" data-open="${i}" aria-expanded="${proxima}"><span class="meal__t">${e(r.t)}<small class="num">${Math.round(m.kcal)} kcal · P ${Math.round(m.p)} · C ${Math.round(m.c)} · G ${Math.round(m.g)}</small></span></button>
+      <div class="meal__head"><button class="meal__open" data-open="${i}" aria-expanded="${aberta}"><span class="meal__t">${e(r.t)}<small class="num">${Math.round(m.kcal)} kcal · P ${Math.round(m.p)} · C ${Math.round(m.c)} · G ${Math.round(m.g)}</small></span></button>
         <button class="check ${feita ? 'on' : ''}" data-comi="${i}" aria-label="Marcar ${e(r.t)} como feita" aria-pressed="${feita}">${tick}</button></div>
-      <div class="meal__body">${r.itens.map((it) => `<div class="item"><span>${e(it.a)}<small>${e(it.q)}</small></span><span class="num">${Math.round(it.kcal || 0)} kcal</span></div>`).join('')}
-        ${trocas.length ? `<div class="swaps"><small>Trocas liberadas · toque na que você fez</small>${trocas.map((t, ti) => `<button class="swapbtn" data-troca="${i}:${ti}" aria-pressed="${esc === ti}">${Fit.emo('troca')}<span>${e(t)}</span></button>`).join('')}</div>` : ''}
+      <div class="meal__body">${r.itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`], cur = its[k];
+        return `<div class="item ${o != null ? 'is-swapped' : ''}"><span>${e(cur.a)}<small>${e(cur.q)}${o != null ? ` · no lugar de ${e(it.a)}` : ''}</small></span><span class="item__r"><span class="num">${Math.round(cur.kcal || 0)} kcal</span>${it.tr?.length ? `<button class="item__tr" data-trocar="${i}.${k}">${Fit.emo('troca')} Trocar</button>` : ''}</span></div>
+        ${it.tr?.length ? `<div class="subs" id="tr-${i}-${k}" hidden>${[it, ...it.tr].map((op, oi) => `<button class="subop" data-sub="${i}.${k}.${oi - 1}" aria-pressed="${(o ?? -1) === oi - 1}"><b>${e(op.a)}</b><small class="num">${e(op.q)} · ${Math.round(op.kcal)} kcal · P ${op.p} C ${op.c} G ${op.g}</small></button>`).join('')}</div>` : ''}`; }).join('')}
+        ${velhas.length ? `<div class="swaps"><small>Trocas liberadas</small>${velhas.map((t) => `<p class="swapbtn">${Fit.emo('troca')}<span>${e(t)}</span></p>`).join('')}</div>` : ''}
       </div></article>`;
+  }
+  function receitasView() {
+    return P.dieta.receitas.map((r, i) => `<article class="rec">
+      ${img(r.foto, 'rec__img', 'tigela')}
+      <div class="rec__body"><b>${e(r.t)}</b><small class="num">${r.min} min · ${e(r.rend)}${r.kcal ? ` · ${r.kcal} kcal · P ${r.p} C ${r.c} G ${r.g} por porção` : ''}</small>
+      <details><summary>Ver receita</summary><p class="rec__h">Ingredientes</p><ul>${r.ing.map((x) => `<li>${e(x)}</li>`).join('')}</ul><p class="rec__h">Modo de preparo</p><ol>${r.modo.map((x) => `<li>${e(x)}</li>`).join('')}</ol></details></div></article>`).join('');
+  }
+  function suplView() {
+    const tomou = st.supl[hoje] || [];
+    return `${P.dieta.suplementos.map((s, i) => `<article class="supl ${tomou.includes(i) ? 'is-done' : ''}">
+      <div><b>${e(s.n)}</b><span class="supl__dose num">${e(s.dose)}</span><small><b>Quando:</b> ${e(s.quando)}</small><small><b>Como:</b> ${e(s.como)}</small></div>
+      <button class="check ${tomou.includes(i) ? 'on' : ''}" data-supl="${i}" aria-label="Marcar ${e(s.n)} como tomado hoje" aria-pressed="${tomou.includes(i)}">${tick}</button></article>`).join('')}
+      <p class="mut" style="font-size:12px;margin-top:12px">Doses definidas pelo seu profissional. Não mude por conta própria.</p>`;
   }
   function compras() {
     const lista = new Map();
-    R.forEach((r) => r.itens.forEach((it) => { if (!/à vontade/i.test(it.q) || !lista.has(it.a)) lista.set(it.a, it.q); }));
+    R.forEach((r, i) => itensDe(r, i).forEach((it) => { if (!/à vontade/i.test(it.q) || !lista.has(it.a)) lista.set(it.a, it.q); }));
     const txt = `Lista de compras · 7 dias\n` + [...lista].map(([a, q]) => `- ${a}: ${q} por dia (x7)`).join('\n');
-    return `<div class="shop"><ul>${[...lista].map(([a, q]) => `<li><b>${e(a)}</b><small>${e(q)} por dia · 7 dias</small></li>`).join('')}</ul>
-      <button class="btn btn--acc btn--block" data-copiar="${e(txt)}">Copiar lista</button></div>`;
+    const ok = st.lista || [];
+    return `<div class="shop"><ul>${[...lista].map(([a, q]) => `<li class="${ok.includes(a) ? 'is-done' : ''}"><button class="shop__ck" data-lista="${e(a)}" aria-pressed="${ok.includes(a)}">${tick}</button><span><b>${e(a)}</b><small>${e(q)} por dia · 7 dias</small></span></li>`).join('')}</ul>
+      <button class="btn btn--acc btn--block" data-copiar="${e(txt)}">Copiar lista</button></div><p class="mut" style="font-size:12px;margin-top:10px">Segue as trocas que você marcou hoje.</p>`;
+  }
+
+  // ---- EXERCÍCIOS: biblioteca com o boneco e a dica de execução
+  let bibG = 'Todos', bibSel = null;
+  function exerciciosView() {
+    const grupos = ['Todos', ...new Set(CAT.map((c) => c.g))], lista = CAT.filter((c) => bibG === 'Todos' || c.g === bibG);
+    const sel = bibSel != null ? CAT[bibSel] : null;
+    return `<header class="hello"><small>Biblioteca</small><h1>Exercícios</h1><p>Veja como fazer cada um. Toque para abrir.</p></header>
+      ${sel ? `<article class="bibsel">${sel.f ? boneco(sel.n, 'bibsel__img') : `<span class="bibsel__img is-ic">${Fit.emo(sel.ic || 'halter')}</span>`}<div class="bibsel__body"><span class="exrow__g">${e(sel.g)}</span><h2>${e(sel.n)}</h2><p>${e(sel.d || '')}</p><button class="btn btn--line btn--block" data-bib="-1">Fechar</button></div></article>` : ''}
+      <div class="days">${grupos.map((g) => `<button data-bibg="${e(g)}" aria-pressed="${g === bibG}">${e(g)}</button>`).join('')}</div>
+      <div class="bib">${lista.map((c) => `<button class="bibc" data-bib="${CAT.indexOf(c)}">${c.f ? boneco(c.n, 'bibc__img') : `<span class="bibc__img is-ic">${Fit.emo(c.ic || 'halter')}</span>`}<b>${e(c.n)}</b><small>${e(c.g)}</small></button>`).join('')}</div>
+      <p class="credito">Desenhos: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
   }
 
   // ---- treino passo a passo, com cronômetro
@@ -204,7 +259,7 @@
     const l = [`Resumo de ${P.nome} · ${new Date().toLocaleDateString('pt-BR')}`];
     if (temDieta) {
       l.push(`Refeições: ${(st.comi[hoje] || []).length}/${R.length}`, `Água: ${L(st.aguaMl[hoje] || 0)} de ${L(metaMl)} L`);
-      Object.entries(st.troca[hoje] || {}).forEach(([i, ti]) => { const t = R[i]?.trocas?.split(/\s*·\s*/)[ti]; if (t) l.push(`Troca no ${R[i].t}: ${t}`); });
+      Object.entries(st.sub[hoje] || {}).forEach(([ik, o]) => { const [i, k] = ik.split('.').map(Number), it = R[i]?.itens[k]; if (it?.tr?.[o]) l.push(`Troca no ${R[i].t}: ${it.tr[o].a} no lugar de ${it.a}`); });
     }
     if (st.treinos[0]) l.push('', resumoTreino(st.treinos[0]));
     return l.join('\n');
@@ -212,7 +267,7 @@
 
   function draw() {
     bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
-    app.innerHTML = tab === 'dieta' ? dietaView() : tab === 'treino' ? treinoView() : hojeView();
+    app.innerHTML = tab === 'dieta' ? dietaView() : tab === 'treino' ? treinoView() : tab === 'exercicios' ? exerciciosView() : hojeView();
   }
 
   // relógio: atualiza só os números, sem redesenhar a tela
@@ -253,7 +308,14 @@
   app.addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); return draw(); }
-    if (b.dataset.go) { tab = b.dataset.go; scrollTo(0, 0); return draw(); }
+    if (b.dataset.go) { tab = b.dataset.go; if (b.dataset.dsub) dsub = b.dataset.dsub; scrollTo(0, 0); return draw(); }
+    if (b.dataset.dsub) { dsub = b.dataset.dsub; return draw(); }
+    if (b.dataset.trocar) { const [i, k] = b.dataset.trocar.split('.'); const el = $(`tr-${i}-${k}`); el.hidden = !el.hidden; return; }
+    if (b.dataset.sub) { const [i, k, o] = b.dataset.sub.split('.').map(Number), t = (st.sub[hoje] ||= {}); o < 0 ? delete t[`${i}.${k}`] : (t[`${i}.${k}`] = o); save(); abertas.add(i); draw(); toast(o < 0 ? 'Voltou para o original' : `Trocado por ${R[i].itens[k].tr[o].a}`); return; }
+    if (b.dataset.supl != null) { const i = +b.dataset.supl, l = (st.supl[hoje] ||= []); l.includes(i) ? l.splice(l.indexOf(i), 1) : l.push(i); save(); return draw(); }
+    if (b.dataset.lista) { const a = b.dataset.lista, l = (st.lista ||= []); l.includes(a) ? l.splice(l.indexOf(a), 1) : l.push(a); save(); return draw(); }
+    if (b.dataset.bibg) { bibG = b.dataset.bibg; return draw(); }
+    if (b.dataset.bib) { bibSel = +b.dataset.bib < 0 ? null : +b.dataset.bib; draw(); scrollTo(0, 0); return; }
     if (b.dataset.agua) {
       const v = +b.dataset.agua, l = (st.goles[hoje] ||= []);
       if (v < 0) { if (!l.length) return; st.aguaMl[hoje] = Math.max(0, (st.aguaMl[hoje] || 0) - l.pop()); } else { l.push(v); st.aguaMl[hoje] = (st.aguaMl[hoje] || 0) + v; }
@@ -266,11 +328,8 @@
     }
     if (b.dataset.gcfg != null) { const c = $('gcfg'); c.hidden = !c.hidden; b.setAttribute('aria-expanded', !c.hidden); return; }
     if (b.dataset.gsize) { const v = b.dataset.gsize === 'own' ? Math.round(+$('gOwn').value) : +b.dataset.gsize; if (!(v >= 100 && v <= 5000)) return toast('Digite entre 100 e 5000 ml'); st.garrafa = v; save(); draw(); toast('Garrafa salva'); return; }
-    if (b.dataset.open != null) { const m = b.closest('.meal'); m.classList.toggle('open'); m.querySelector('.meal__open').setAttribute('aria-expanded', m.classList.contains('open')); return; }
+    if (b.dataset.open != null) { const m = b.closest('.meal'), oi = +b.dataset.open; m.classList.toggle('open'); m.classList.contains('open') ? abertas.add(oi) : abertas.delete(oi); m.querySelector('.meal__open').setAttribute('aria-expanded', m.classList.contains('open')); return; }
     if (b.dataset.comi != null) { const i = +b.dataset.comi, l = (st.comi[hoje] ||= []), on = !l.includes(i); on ? l.push(i) : l.splice(l.indexOf(i), 1); save(); draw(); if (on) toast(l.length === R.length ? 'Dieta do dia completa!' : `${R[i].t} feita`); return; }
-    if (b.dataset.troca) { const [i, ti] = b.dataset.troca.split(':').map(Number), t = (st.troca[hoje] ||= {}); t[i] === ti ? delete t[i] : (t[i] = ti); save();
-      b.closest('.swaps').querySelectorAll('.swapbtn').forEach((x) => x.setAttribute('aria-pressed', x === b && t[i] === ti)); return; }
-    if (b.dataset.compras != null) { const c = $('compras'); c.innerHTML = c.innerHTML ? '' : compras(); return; }
     if (b.dataset.copiar) { navigator.clipboard?.writeText(b.dataset.copiar).then(() => toast('Lista copiada'), () => toast('Não deu para copiar')); return; }
     if (b.dataset.dia != null) { diaSel = +b.dataset.dia; return draw(); }
     if (b.id === 'ini') { st.sess = { dia: diaSel ?? proxDia(), ini: Date.now(), sets: {}, exT: {}, atual: 0, pulados: [], notas: {} }; irPara(0); return draw(); }
