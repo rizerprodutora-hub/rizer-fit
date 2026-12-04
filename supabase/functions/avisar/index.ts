@@ -22,6 +22,7 @@ async function chaves() {
   const k = webpush.generateVAPIDKeys();
   const nova = await db.from('push_cfg').insert({ id: 1, publica: k.publicKey, privada: k.privateKey }).select('publica, privada').single();
   if (nova.data) return nova.data;
+  if (nova.error && nova.error.code !== '23505') throw new Error('chaves: ' + nova.error.message);
   return (await db.from('push_cfg').select('publica, privada').eq('id', 1).single()).data!; // outra chamada criou ao mesmo tempo
 }
 
@@ -36,6 +37,7 @@ function linha(t: string, d: Record<string, unknown>) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
+    if (new URL(req.url).searchParams.has('diag')) return json({ env: Object.keys(Deno.env.toObject()).filter((n) => n.startsWith('SUPABASE')) }); // só os nomes
     const k = await chaves();
     if (req.method === 'GET') return json({ publica: k.publica });
 
