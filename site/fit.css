@@ -34,3 +34,25 @@ h1,h2,h3{font-family:var(--h);line-height:1.1;letter-spacing:-.02em}
 .toast.on{opacity:1;translate:-50% 0}
 .slot{display:grid;place-items:center;background:repeating-linear-gradient(135deg,var(--elev) 0 12px,var(--surf) 12px 24px);color:var(--mut);font:600 12px var(--b);text-align:center;border:1.5px dashed var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* barra da demonstração (vitrine da Rizer): mostra as 3 telas e explica cada uma */
+.dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));translate:-50% 0;z-index:60;width:min(calc(100% - 20px),460px);font-family:'Archivo','Inter',system-ui,sans-serif}
+.dock__bar{display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;background:#fff;color:#000;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.dock__bar a,.dock__bar button{flex:1;min-height:40px;display:grid;place-items:center;border-radius:99px;font:700 13px inherit;font-family:inherit;color:#000}
+.dock__bar a[aria-current="page"]{background:#000;color:#fff}
+.dock__bar .dock__q{flex:0 0 40px;border:1.5px solid #000}
+.dock__info{margin-bottom:8px;padding:16px;border-radius:20px;background:#fff;color:#000;box-shadow:0 12px 34px rgba(0,0,0,.35);font-size:14px;line-height:1.45}
+.dock__info b{display:block;font-size:16px;margin-bottom:4px}
+.dock__info .btn{min-height:46px;margin-top:12px;background:#000;color:#fff;width:100%;font-size:15px}
+.has-dock{padding-bottom:70px}
+.has-dock .tabbar{bottom:64px}
+.emo{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;object-fit:contain}
+.hl__ring .emo,.row__ic .emo{width:56%;height:56%}
+.dock__info .btn--q{background:#fff;color:#000;border:1.5px solid #000;margin-top:8px}
+.dock__bar .dock__home{flex:0 0 auto;padding:0 16px}
+.dock__bar a[aria-current]{flex:1}
+.sticky{translate:0 calc(100% + 90px)}
+.foot-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:28px 16px 96px;font:600 14px var(--b)}
+.foot-nav a{padding:10px 14px;border-radius:99px;border:1.5px solid currentColor;opacity:.85}
+.foot-nav a[aria-current]{background:#fff;color:#000;border-color:#fff;opacity:1}
+.is-bio .foot-nav{font-family:Archivo,sans-serif}

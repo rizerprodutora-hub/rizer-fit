@@ -1,1 +1,173 @@
-<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=site/"><title>Rizer Fit</title><a href="site/">Abrir demo</a>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rizer Fit · site, planos e área do aluno para sua consultoria</title>
+<meta name="description" content="Para nutricionistas e personal trainers: link da bio que vende, área do aluno sem app e painel para acompanhar. Com a sua marca.">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#000;--paper:#fff;--silver:#C9CDD3;--mute:#8B9099;--line:#24262B;--blue:#438FF5;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--paper);font:400 17px/1.55 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+.w{width:min(100% - 36px,1120px);margin:0 auto}
+h1,h2,h3{font-weight:900;letter-spacing:-.035em;line-height:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 24px;border-radius:99px;font-weight:800;font-size:16px;transition:transform .2s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn--w{background:var(--paper);color:var(--ink)}
+.btn--o{border:1.5px solid var(--silver)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.logo{font-weight:900;font-size:20px;letter-spacing:-.03em}
+.logo span{color:var(--blue)}
+
+.hero{display:grid;gap:40px;align-items:center;padding:30px 0 80px}
+@media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr;padding-top:60px}}
+.hero h1{font-size:clamp(44px,7.6vw,88px)}
+.hero p{margin:22px 0 30px;max-width:46ch;color:var(--silver);font-size:19px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+
+/* celular e notebook com a tela real dentro */
+.phone{position:relative;width:min(100%,340px);aspect-ratio:9/19;margin:0 auto;border-radius:48px;padding:12px;background:linear-gradient(145deg,#3a3d44,#0d0e10 40%,#2b2e34);box-shadow:0 40px 80px rgba(67,143,245,.18),inset 0 0 0 1.5px #55595f}
+.phone::before{content:'';position:absolute;top:22px;left:50%;translate:-50% 0;width:90px;height:26px;border-radius:20px;background:#000;z-index:2}
+.phone iframe,.laptop iframe{width:100%;height:100%;border:0;border-radius:38px;background:#111;display:block}
+.laptop{width:100%;max-width:820px;margin:0 auto}
+.laptop__screen{aspect-ratio:16/10;padding:12px;border-radius:18px 18px 0 0;background:#1a1c20;box-shadow:inset 0 0 0 1.5px #3b3e44}
+.laptop__screen iframe{border-radius:8px}
+.laptop__base{height:16px;margin:0 -5%;border-radius:0 0 16px 16px;background:linear-gradient(#c9cdd3,#8b9099)}
+@media(max-width:700px){.laptop{display:none}.only-mobile{display:block!important}}
+.only-mobile{display:none}
+
+.part{display:grid;gap:36px;align-items:center;padding:90px 0;border-top:1px solid var(--line)}
+@media(min-width:900px){.part{grid-template-columns:1fr 1fr}.part--flip .part__media{order:-1}}
+.part h2{font-size:clamp(36px,5.4vw,60px)}
+.part__lead{color:var(--silver);margin:16px 0 22px;max-width:44ch}
+.list{list-style:none;display:grid;gap:12px;margin-bottom:28px}
+.list li{display:flex;gap:12px;align-items:flex-start}
+.list img{flex:none;width:28px;height:28px}
+.list b{display:block}
+.list span{color:var(--mute);font-size:15px}
+.who{font-size:14px;color:var(--blue);font-weight:800;margin-bottom:12px}
+.part--wide{grid-template-columns:1fr!important}
+@media(min-width:900px){#bio .list{grid-template-columns:repeat(3,1fr)}}
+
+.flow{padding:90px 0;border-top:1px solid var(--line)}
+.flow h2{font-size:clamp(34px,5vw,56px);max-width:16ch}
+.flow ol{list-style:none;display:grid;gap:10px;margin-top:34px}
+@media(min-width:900px){.flow ol{grid-template-columns:repeat(5,1fr)}}
+.flow li{padding:20px;border-radius:22px;background:#0f1012;border:1px solid var(--line)}
+.flow li b{display:block;font-size:40px;font-weight:900;color:var(--blue);line-height:1;margin-bottom:12px}
+.flow li span{color:var(--silver);font-size:15px}
+
+.faq{padding:90px 0;border-top:1px solid var(--line);display:grid;gap:30px}
+@media(min-width:900px){.faq{grid-template-columns:.8fr 1.2fr}}
+.faq h2{font-size:clamp(34px,5vw,56px)}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:12px;padding:20px 0;font-weight:800;font-size:18px}
+summary::after{content:'+';font-size:24px;line-height:1;transition:rotate .2s}
+details[open] summary::after{rotate:45deg}
+details p{color:var(--silver);padding-bottom:20px}
+
+.end{padding:100px 0 60px;text-align:center;border-top:1px solid var(--line)}
+.end h2{font-size:clamp(40px,7vw,80px);max-width:14ch;margin:0 auto 26px}
+.lp-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:34px}
+.lp-nav a{padding:10px 16px;border-radius:99px;border:1.5px solid var(--line);font-weight:600;font-size:15px}
+.end small{display:block;margin-top:40px;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="w">
+  <header class="top"><a class="logo" href="./">Rizer <span>Fit</span></a><a class="btn btn--o" style="min-height:44px" id="topWa" target="_blank" rel="noopener">Falar com a Rizer</a></header>
+
+  <section class="hero">
+    <div>
+      <h1>Sua consultoria com site, planos e área do aluno.</h1>
+      <p>Para nutricionistas e personal trainers. O cliente te acha no Instagram, escolhe o plano, paga e recebe dieta e treino num link com a sua marca. Sem app para baixar.</p>
+      <div class="acts"><a class="btn btn--w" href="#bio">Ver como funciona</a><a class="btn btn--o" id="heroWa" target="_blank" rel="noopener">Quero um site assim</a></div>
+    </div>
+    <div class="phone"><iframe src="site/index.html" title="Exemplo da bio do profissional" loading="eager"></iframe></div>
+  </section>
+
+  <section class="part part--wide" id="bio">
+    <div>
+      <p class="who">O que o seu cliente vê</p>
+      <h2>A bio que vende o seu plano</h2>
+      <p class="part__lead">O link do seu Instagram vira uma página com a sua cor, sua foto e seus planos, como a do celular lá em cima. A pessoa escolhe e já chega no seu WhatsApp com o plano escrito.</p>
+      <ul class="list">
+        <li><img src="site/emoji/1f4b3.png" alt=""><div><b>Planos mensal, trimestral e anual</b><span>Dieta, treino ou os dois, com o valor e a economia calculados.</span></div></li>
+        <li><img src="site/emoji/1f4f1.png" alt=""><div><b>Destaques como no Instagram</b><span>Planos, como funciona, equipe e resultados em stories.</span></div></li>
+        <li><img src="site/emoji/1f465.png" alt=""><div><b>Sua equipe com CRN e CREF</b><span>Quem atende aparece com nome e registro.</span></div></li>
+      </ul>
+      <a class="btn btn--w" href="site/index.html">Abrir a bio em tela cheia</a>
+    </div>
+  </section>
+
+  <section class="part part--flip" id="aluno">
+    <div>
+      <p class="who">O que o seu aluno recebe</p>
+      <h2>Dieta e treino num link, sem app</h2>
+      <p class="part__lead">Depois do pagamento, você manda um link só dele no WhatsApp. Ele abre, salva na tela inicial e usa todo dia. Teste aqui do lado: marque uma refeição, encha a garrafa, comece o treino.</p>
+      <ul class="list">
+        <li><img src="site/emoji/1f37d.png" alt=""><div><b>Dieta com trocas liberadas</b><span>Refeições por horário, quantidades e calorias somadas.</span></div></li>
+        <li><img src="site/emoji/23f1.png" alt=""><div><b>Treino com cronômetro</b><span>Tempo total, tempo de cada exercício, descanso automático e a carga da última vez.</span></div></li>
+        <li><img src="site/emoji/1f4a7.png" alt=""><div><b>Meta de água</b><span>A garrafa enche a cada copo.</span></div></li>
+      </ul>
+      <a class="btn btn--w" href="site/aluno.html">Abrir a área do aluno</a>
+    </div>
+    <div class="part__media"><div class="phone"><iframe src="site/aluno.html" title="Área do aluno" loading="lazy"></iframe></div></div>
+  </section>
+
+  <section class="part part--wide" id="painel">
+    <div>
+      <p class="who">O que você usa</p>
+      <h2>Um painel para cuidar dos alunos</h2>
+      <p class="part__lead">Cadastre o aluno, escreva a dieta e o treino (ou cole do seu documento) e gere o link. Veja quem pagou, quem vence esta semana e mande a cobrança de renovação com um toque.</p>
+      <a class="btn btn--w" href="site/painel.html">Abrir o painel</a>
+    </div>
+    <div class="part__media">
+      <div class="laptop"><div class="laptop__screen"><iframe src="site/painel.html" title="Painel do profissional" loading="lazy"></iframe></div><div class="laptop__base"></div></div>
+      <div class="phone only-mobile"><iframe src="site/painel.html" title="Painel do profissional" loading="lazy"></iframe></div>
+    </div>
+  </section>
+
+  <section class="flow">
+    <h2>Do Instagram ao treino feito</h2>
+    <ol>
+      <li><b>1</b><span>A pessoa clica no link da sua bio.</span></li>
+      <li><b>2</b><span>Escolhe o plano e cai no seu WhatsApp.</span></li>
+      <li><b>3</b><span>Paga por Pix e você marca como pago.</span></li>
+      <li><b>4</b><span>Você monta o plano no painel e envia o link.</span></li>
+      <li><b>5</b><span>O aluno usa todo dia e te manda o resumo.</span></li>
+    </ol>
+  </section>
+
+  <section class="faq">
+    <h2>Perguntas de quem atende</h2>
+    <div>
+      <details><summary>Meu aluno precisa baixar aplicativo?</summary><p>Não. Tudo abre no navegador do celular, pelo link que você manda. Dá para salvar na tela inicial como um app.</p></details>
+      <details><summary>Fica com a minha marca?</summary><p>Sim. Sua cor, sua logo, suas fotos, seus planos e seus preços. A Rizer aparece só como uma assinatura pequena no rodapé.</p></details>
+      <details><summary>Preciso entender de tecnologia?</summary><p>Não. A Rizer monta e configura. No painel você só escreve a dieta e o treino como já escreve hoje.</p></details>
+      <details><summary>E os pagamentos?</summary><p>No começo, o Pix cai direto na sua conta e você confirma no painel. Cobrança automática pode entrar depois.</p></details>
+      <details><summary>Posso usar meu próprio domínio?</summary><p>Pode. Ex.: seunome.com.br. O registro do domínio é um custo anual à parte.</p></details>
+    </div>
+  </section>
+
+  <section class="end">
+    <h2>Quer a sua consultoria assim?</h2>
+    <a class="btn btn--w" id="endWa" target="_blank" rel="noopener">Falar com a Rizer no WhatsApp</a>
+    <nav class="lp-nav" aria-label="Partes da demonstração"><a href="site/index.html">Bio do profissional</a><a href="site/aluno.html">Área do aluno</a><a href="site/painel.html">Painel</a></nav>
+    <small>Demonstração com pessoas, registros e preços fictícios. Rizer · Salvador.</small>
+  </section>
+</div>
+<script>
+const wa = 'https://wa.me/5571999016925?text=' + encodeURIComponent('Oi! Vi a demonstração do Rizer Fit e quero um site assim para minha consultoria.');
+['topWa', 'heroWa', 'endWa'].forEach((id) => (document.getElementById(id).href = wa));
+</script>
+</body>
+</html>

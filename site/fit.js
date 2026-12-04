@@ -24,11 +24,40 @@ window.Fit = (() => {
   }
   const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: v % 1 ? 2 : 0 });
   const wa = (num, msg) => `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+  const emo = (c) => `<img class="emo" src="emoji/${c}.png" alt="" width="48" height="48">`; // emoji da Apple (PNG), igual em todo celular
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function tema() {
     const r = document.documentElement.style;
     r.setProperty('--acc', FIT.cor); r.setProperty('--on-acc', FIT.corTexto);
   }
-  return { encode, decode, macros, volume, brl, wa, esc, tema };
+  // tempo em m:ss ou h:mm:ss (cronômetro do treino)
+  const relogio = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`; };
+
+  // barra da demonstração (só quando dados.js tem demo: true): liga as 3 telas e explica cada uma
+  const TELAS = {
+    bio: ['1 Bio', 'index.html', 'a bio do profissional', 'É o link da bio do Instagram. O cliente vê os planos e os destaques e cai no WhatsApp com o plano escolhido.', 'Próximo: teste como aluno'],
+    aluno: ['2 Aluno', 'aluno.html', 'o que o aluno recebe', 'Dieta, treino com cronômetro e meta de água num link só dele. Sem app e sem senha. Pode testar à vontade.', 'Próximo: teste o painel'],
+    painel: ['3 Painel', 'painel.html', 'o painel do profissional', 'Cadastre o aluno, escreva a dieta e o treino e gere o link dele. Veja quem pagou e quem vence.', 'Voltar à apresentação']
+  };
+  function dock(atual) {
+    if (!window.FIT?.demo || window.self !== window.top) return; // dentro da moldura da LP não aparece
+    document.body.classList.add('has-dock');
+    const t = TELAS[atual], d = document.createElement('div'), ks = Object.keys(TELAS), prox = TELAS[ks[ks.indexOf(atual) + 1]];
+    d.className = 'dock';
+    d.innerHTML = `<div class="dock__info" hidden><b>Você está vendo ${t[2]}</b>${t[3]}<br><small>Demonstração da Rizer com pessoas e preços fictícios.</small>
+      <a class="btn btn--q" href="${wa('5571999016925', 'Oi! Vi a demonstração do Rizer Fit e quero um site assim para mim.')}" target="_blank" rel="noopener">Quero um site assim</a></div>
+      <nav class="dock__bar" aria-label="Demonstração"><a href="../" class="dock__home">Voltar</a><a href="${prox ? prox[1] : '../'}" aria-current="page">${t[4]}</a><button class="dock__q" type="button" aria-expanded="false" aria-label="O que é esta tela">?</button></nav>`;
+    // rodapé com o caminho de volta para cada parte
+    const pe = document.createElement('nav');
+    pe.className = 'foot-nav'; pe.setAttribute('aria-label', 'Partes da demonstração');
+    pe.innerHTML = [['../', 'Início'], ['index.html', 'Bio do profissional'], ['aluno.html', 'Área do aluno'], ['painel.html', 'Painel']]
+      .map(([h, n]) => `<a href="${h}"${TELAS[atual][1] === h ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+    document.body.appendChild(pe);
+    document.body.appendChild(d);
+    const info = d.querySelector('.dock__info'), q = d.querySelector('.dock__q');
+    const show = (on) => { info.hidden = !on; q.setAttribute('aria-expanded', on); };
+    q.onclick = () => show(info.hidden);
+  }
+  return { encode, decode, macros, volume, brl, wa, esc, emo, tema, relogio, dock };
 })();

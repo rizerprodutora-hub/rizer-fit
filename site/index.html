@@ -5,74 +5,98 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Equipe Pulso · Nutrição e treino</title>
 <meta name="description" content="Planos de dieta, treino ou os dois, com acompanhamento online.">
-<meta name="theme-color" content="#0B0D0F">
+<meta name="theme-color" content="#2340F5">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="fit.css">
 <link rel="stylesheet" href="bio.css">
 </head>
-<body>
-<div class="demo-bar" id="demoBar" hidden>Demonstração com pessoas e preços fictícios · <a href="painel.html">ver painel do profissional</a></div>
-
-<main class="wrap bio">
-  <header class="top">
-    <div class="top__photo slot" id="fotoEquipe">Foto da equipe<br>(vertical, fundo limpo)</div>
-    <h1 class="top__name" id="marca"></h1>
-    <p class="top__slogan" id="slogan"></p>
-    <div class="top__chips" id="registros"></div>
-    <div class="quick">
-      <a class="quick__i" id="lnkWa" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3Z"/></svg><span>WhatsApp</span></a>
-      <a class="quick__i" id="lnkIg" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M12 7.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4Zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm6-7.9a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0ZM21 8c-.1-1.6-.4-3-1.6-4.2S16.8 2.1 15.2 2c-1.6-.1-6.6-.1-8.3 0-1.6.1-3 .4-4.2 1.6S1.1 6.2 1 7.8c-.1 1.6-.1 6.6 0 8.3.1 1.6.4 3 1.6 4.2s2.6 1.5 4.2 1.6c1.6.1 6.6.1 8.3 0 1.6-.1 3-.4 4.2-1.6s1.5-2.6 1.6-4.2c.1-1.6.1-6.6 0-8.2Z"/></svg><span>Instagram</span></a>
-      <a class="quick__i" href="#ja-sou" aria-label="Já sou aluno"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5Z"/></svg><span>Sou aluno</span></a>
-    </div>
+<body class="is-bio">
+<main class="bio">
+  <header class="cover">
+    <div class="cover__mark" aria-hidden="true" id="mark"></div>
+    <div class="cover__photo" id="fotoEquipe"><span>Foto da equipe<br>recortada, fundo transparente</span></div>
   </header>
 
-  <section class="sec" id="planos">
-    <h2 class="sec__t">Escolha seu plano</h2>
-    <div class="seg" id="segPlano" role="group" aria-label="Tipo de plano"></div>
-    <div class="seg seg--small" id="segPeriodo" role="group" aria-label="Período"></div>
-    <article class="price" id="price" aria-live="polite"></article>
+  <section class="who">
+    <h1 class="who__name" id="marca"></h1>
+    <p class="who__role" id="papel"></p>
+    <p class="who__invite" id="convite"></p>
   </section>
 
-  <section class="sec">
-    <h2 class="sec__t">Como funciona</h2>
-    <ol class="steps" id="passos"></ol>
-  </section>
+  <nav class="hl" id="hl" aria-label="Destaques"></nav>
 
-  <section class="sec">
-    <h2 class="sec__t">Quem cuida de você</h2>
-    <div class="team" id="equipe"></div>
-  </section>
+  <a class="news" id="news" target="_blank" rel="noopener">
+    <span class="news__thumb" aria-hidden="true"></span>
+    <span class="news__text"><small><i class="live"></i><span id="newsTipo"></span></small><b id="newsTitulo"></b></span>
+  </a>
 
-  <section class="sec">
-    <h2 class="sec__t">Resultados de alunos</h2>
-    <div class="slot proof">Depoimentos e antes/depois<br>só com autorização por escrito do aluno</div>
-  </section>
+  <div class="tabs" role="tablist" aria-label="O que você procura">
+    <button role="tab" aria-selected="true" aria-controls="p-planos" id="t-planos">Planos</button>
+    <button role="tab" aria-selected="false" aria-controls="p-dentro" id="t-dentro">Por dentro</button>
+    <button role="tab" aria-selected="false" aria-controls="p-duvidas" id="t-duvidas">Dúvidas</button>
+    <button role="tab" aria-selected="false" aria-controls="p-aluno" id="t-aluno">Sou aluno</button>
+    <span class="tabs__bar" aria-hidden="true"><i></i></span>
+  </div>
 
-  <section class="sec">
-    <h2 class="sec__t">Dúvidas</h2>
-    <div class="faq" id="duvidas"></div>
-  </section>
+  <div class="panels">
+    <section class="panel is-on" role="tabpanel" id="p-planos" aria-labelledby="t-planos">
+      <div class="seg" id="segPlano" role="group" aria-label="Tipo de plano"></div>
+      <div class="seg seg--small" id="segPeriodo" role="group" aria-label="Período"></div>
+      <article class="price" id="price" aria-live="polite"></article>
+    </section>
 
-  <section class="sec card" id="ja-sou">
-    <h2 class="sec__t" style="margin-bottom:6px">Já é aluno?</h2>
-    <p class="mut">Seu plano abre pelo link que mandamos no WhatsApp. Perdeu? Peça de novo.</p>
-    <a class="btn btn--line btn--block" id="lnkPerdi" target="_blank" rel="noopener" style="margin-top:14px">Pedir meu link de novo</a>
-  </section>
+    <section class="panel" role="tabpanel" id="p-dentro" aria-labelledby="t-dentro" hidden>
+      <h2 class="panel__t">O que você recebe</h2>
+      <a class="feat" href="aluno.html"><b>Seu plano num link</b><span>Dieta, treino e água no celular, sem baixar app e sem senha.</span><em>Abrir exemplo</em></a>
+      <a class="row" href="aluno.html?aba=dieta"><span class="row__ic"><img class="emo" src="emoji/1f37d.png" alt=""></span><span><b>Dieta com trocas liberadas</b><small>Marque cada refeição e veja calorias e macros.</small></span></a>
+      <a class="row" href="aluno.html?aba=treino"><span class="row__ic"><img class="emo" src="emoji/1f3cb.png" alt=""></span><span><b>Treino com carga e descanso</b><small>Veja a carga da última vez; o descanso conta sozinho.</small></span></a>
+      <a class="row" href="aluno.html"><span class="row__ic"><img class="emo" src="emoji/1f4a7.png" alt=""></span><span><b>Meta de água</b><small>Toque a cada copo e acompanhe a garrafa encher.</small></span></a>
+      <ol class="steps" id="passos"></ol>
+    </section>
 
-  <footer class="foot">
-    <p id="cidade"></p>
-    <a href="https://rizeroficial.com" target="_blank" rel="noopener">Site feito pela <b>Rizer</b></a>
-  </footer>
+    <section class="panel" role="tabpanel" id="p-duvidas" aria-labelledby="t-duvidas" hidden>
+      <h2 class="panel__t">Dúvidas</h2>
+      <div class="faq" id="duvidas"></div>
+    </section>
+
+    <section class="panel" role="tabpanel" id="p-aluno" aria-labelledby="t-aluno" hidden>
+      <h2 class="panel__t">Já é aluno?</h2>
+      <p class="soft">Seu plano abre pelo link que mandamos no WhatsApp. Perdeu? Peça de novo.</p>
+      <a class="btn btn--ink btn--block" id="lnkPerdi" target="_blank" rel="noopener" style="margin-top:14px">Pedir meu link de novo</a>
+      <a class="btn btn--ghost btn--block" id="lnkRenovar" target="_blank" rel="noopener" style="margin-top:10px">Renovar meu plano</a>
+    </section>
+  </div>
+
+  <section class="team" id="equipe" aria-label="Equipe"></section>
+
+  <details class="social">
+    <summary>Acompanhe nas redes</summary>
+    <div id="redes"></div>
+  </details>
+
+  <footer class="foot"><p id="cidade"></p><a href="https://rizeroficial.com" target="_blank" rel="noopener">Site feito pela <b>Rizer</b></a></footer>
 </main>
 
-<div class="sticky" id="sticky"><a class="btn btn--acc btn--block" id="stickyBtn" target="_blank" rel="noopener" data-magnet></a></div>
+<div class="sticky" id="sticky"><a class="btn btn--ink btn--block" id="stickyBtn" target="_blank" rel="noopener" data-magnet></a></div>
+
+<div class="story" hidden role="dialog" aria-modal="true" aria-label="Destaque">
+  <div class="story__box">
+    <div class="story__bars"></div>
+    <div class="story__head"><span class="story__avatar"><img alt=""></span><b class="story__name"></b><button class="story__close" type="button" aria-label="Fechar">✕</button></div>
+    <div class="story__media"></div>
+    <div class="story__text"><small></small><b></b><p></p><a class="story__cta"></a></div>
+    <button class="story__prev" type="button" aria-label="Anterior"></button>
+    <button class="story__next" type="button" aria-label="Próximo"></button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="dados.js"></script>
 <script src="fit.js"></script>
 <script src="bio.js"></script>
+<script src="stories.js"></script>
 <script src="botoes.js" data-sel="[data-magnet]"></script>
 </body>
 </html>
