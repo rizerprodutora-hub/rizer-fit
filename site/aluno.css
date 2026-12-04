@@ -432,3 +432,9 @@ html .tabbar button[aria-pressed="true"]{color:var(--fg)}
 html .tabbar button[aria-pressed="true"] .ic{filter:none;transform:translateY(-1px) scale(1.08)}
 .tabbar .rip{display:none}
 html.claro .tabbar button[aria-pressed="true"],html:not(.claro) .tabbar button[aria-pressed="true"]{color:var(--fg)}
+/* barra monocromática: ativo = pílula sólida (preta no claro, branca no escuro) */
+.tabbar::before{background:var(--fg);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.tabbar button .ic,.tabbar button:not([aria-pressed="true"]) .ic{color:var(--mut);opacity:1}
+html.claro .tabbar button[aria-pressed="true"],html:not(.claro) .tabbar button[aria-pressed="true"]{color:var(--bg)}
+.tabbar button[aria-pressed="true"] .ic{color:var(--bg)}
+.tabbar button{color:var(--mut)}
