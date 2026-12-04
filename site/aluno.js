@@ -14,6 +14,24 @@
   const KEY = 'rf:' + (token.slice(-24) || 'exemplo');
   const st = Object.assign({ comi: {}, agua: {}, troca: {}, hist: {}, evol: {}, sess: null, treinos: [], fimVer: null }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+  // demonstração: já chega com 3 semanas de treinos feitos, para os gráficos e as estrelas aparecerem
+  function semeia() {
+    if (!F.demo || st.semeado || !P.treino?.dias?.length) return;
+    const BASE = { Peito: 28, Ombro: 10, Costas: 40, 'Bíceps': 12, 'Tríceps': 18, Pernas: 70 }, dias = P.treino.dias, lista = [];
+    const ordem = [0, 1, 2, 3, 0, 1, 2, 0, 1, 3, 2, 0, 1, 2];
+    ordem.forEach((di, k) => {
+      const D = dias[di % dias.length], data = Date.now() - (23 - Math.round(k * 1.6)) * 864e5 - 3600e3 * 2, rodada = ordem.slice(0, k).filter((x) => x === di).length;
+      let vol = 0, feitas = 0, total = 0; const prs = [];
+      D.ex.forEach((x) => { total += x.s; const c = doCatalogo(x.n), kg = x.tipo === 'tempo' || !BASE[c?.g] ? 0 : Math.round(BASE[c.g] * (1 + rodada * 0.05) / 2.5) * 2.5, reps = parseInt(x.r) || 10;
+        const fez = k === 6 && x === D.ex[D.ex.length - 1] ? x.s - 1 : x.s; feitas += fez; vol += fez * kg * reps;
+        if (kg && rodada) prs.push(x.n);
+        if (kg) { st.evol[x.n] = [...(st.evol[x.n] || []), { kg, reps }].slice(-8); st.hist[x.n] = { kg, reps }; } });
+      const t = { nome: D.nome, data, ms: (38 + (k % 4) * 6) * 60e3 + k * 7e3, feitas, total, vol, prs: prs.slice(0, rodada % 2 ? 1 : 0), ex: D.ex.map((x) => ({ n: x.n, ms: 4 * 60e3, parcial: '', nota: '' })), exemplo: true };
+      Object.assign(t, avalia(t, lista.find((x) => x.nome === t.nome)));
+      lista.unshift(t);
+    });
+    st.treinos = [...st.treinos, ...lista].sort((a, b) => b.data - a.data).slice(0, 20); st.semeado = 1; save();
+  }
   const dKey = (d) => d.toLocaleDateString('sv'), hoje = dKey(new Date());
   const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1900); };
   const tick = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
@@ -117,7 +135,7 @@
       ${temDieta ? dobra('compras', 'plano', 'Lista de compras', `${(st.lista || []).length} de ${new Set(R.flatMap((r, i) => itensDe(r, i).map((it) => it.a))).size} no carrinho`, compras()) : ''}
       ${temDieta && P.dieta.suplementos?.length ? dobra('supl', 'gota', 'Suplementos de hoje', `${(st.supl[hoje] || []).length} de ${P.dieta.suplementos.length} tomados`, suplView()) : ''}
       ${P.obs ? `<div class="obs"><b>Recado da equipe:</b> ${e(P.obs)}</div>` : ''}
-      ${st.treinos.length ? `<h2 class="h2">Últimos treinos</h2>${st.treinos.slice(0, 3).map((t) => `<div class="hist"><b>${e(t.nome)}</b><small class="num">${new Date(t.data).toLocaleDateString('pt-BR')} · ${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></div>`).join('')}` : ''}
+      ${st.treinos.length ? `<h2 class="h2">Últimos treinos</h2>${st.treinos.slice(0, 3).map(histItem).join('')}` : ''}
       <a class="btn btn--line btn--block" style="margin-top:20px" href="${Fit.wa(F.whatsapp, resumo())}" target="_blank" rel="noopener">Mandar meu resumo de hoje</a>`;
   }
 
@@ -216,6 +234,8 @@
       <h2 class="h2">Sua semana</h2>
       <div class="tstats num"><span><b>${nesta}</b>nesta semana</span><span><b>${st.treinos.length}</b>treinos feitos</span><span><b>${st.treinos[0] ? Fit.relogio(st.treinos[0].ms) : '—'}</b>último</span></div>
       ${semana((k) => (st.treinos.some((t) => dKey(new Date(t.data)) === k) ? 1 : 0), 'Treinos nos últimos 7 dias')}
+      ${constancia()}${volumes(D.nome)}
+      ${st.treinos.length ? `<h2 class="h2">Histórico</h2>${st.treinos.slice(0, 5).map(histItem).join('')}` : ''}
       <button class="btn btn--acc btn--block btn--big btn--stick" id="ini">${Fit.emo('cronometro')} Começar treino ${e(D.nome.split('·')[0].trim())}</button><p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
     }
     const total = D.ex.reduce((t, x) => t + x.s, 0), feitas = D.ex.reduce((t, _, xi) => t + feitasDe(xi), 0);
@@ -253,12 +273,49 @@
     return `<section class="done">
       <div class="done__badge">${Fit.emo('trofeu')}</div>
       <small>Treino concluído</small><h1>${e(t.nome)}</h1>
+      ${t.estrelas ? `${estrelas(t.estrelas, 'stars--big')}<ul class="done__why">${t.motivos.map((m) => `<li>${e(m)}</li>`).join('')}</ul>` : ''}
       <div class="tstats num"><span><b>${Fit.relogio(t.ms)}</b>tempo total</span><span><b>${t.feitas}/${t.total}</b>séries</span><span><b>${t.vol ? t.vol.toLocaleString('pt-BR') : '—'}</b>kg levantados</span></div>
       ${t.prs?.length ? `<div class="done__pr">${Fit.emo('trofeu')} Recorde em ${t.prs.map(e).join(', ')}</div>` : ''}
       <div class="done__list">${t.ex.map((x) => `<div><span>${e(x.n)}${x.nota ? `<small>“${e(x.nota)}”</small>` : ''}</span><b class="num">${x.ms ? Fit.relogio(x.ms) : 'não feito'}${x.parcial ? `<small>${x.parcial} séries</small>` : ''}</b></div>`).join('')}</div>
       ${F.demo ? `<p class="done__msg">Parabéns, ${e(primeiro)}! Mais um treino na conta. Seu resumo já fica salvo aqui no app e a equipe acompanha a sua evolução.</p>` : `<a class="btn btn--acc btn--block btn--big" href="${Fit.wa(F.whatsapp, resumoTreino(t))}" target="_blank" rel="noopener">Mandar para a equipe</a>`}
       <button class="btn btn--line btn--block" style="margin-top:10px" id="fimOk">Fechar</button></section>`;
   }
+
+  // ---- nota do treino (1 a 5 estrelas), calculada pelo app
+  // completo = base; recorde de carga/repetição e volume maior que o último treino igual sobem a nota
+  function avalia(t, ant) {
+    const motivos = []; let n = 1;
+    const pct = t.total ? t.feitas / t.total : 0;
+    if (pct >= 0.5) n++;
+    if (pct >= 1) { n++; motivos.push('Treino completo'); } else motivos.push(`Faltaram ${t.total - t.feitas} séries`);
+    if (t.prs?.length) { n++; motivos.push(`Recorde em ${t.prs.length > 1 ? t.prs.length + ' exercícios' : t.prs[0]}`); }
+    if (ant?.vol && t.vol) { const d = Math.round(((t.vol - ant.vol) / ant.vol) * 100);
+      if (d > 0) { n++; motivos.push(`Volume ${d}% maior que o último`); } else if (d < -10) motivos.push(`Volume ${Math.abs(d)}% menor que o último`); }
+    return { estrelas: Math.min(5, n), motivos };
+  }
+  const estrelas = (n, cls = '') => `<span class="stars ${cls}" role="img" aria-label="${n} de 5 estrelas">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}" style="--d:${i * 0.08}s"><svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3L12 17.1l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9Z"/></svg></i>`).join('')}</span>`;
+
+  // ---- gráficos: constância (treinos por semana) e volume dos últimos treinos
+  const inicioSemana = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
+  function constancia() {
+    const meta = P.treino.dias.length, agora = inicioSemana(Date.now()), sem = Array.from({ length: 8 }, (_, i) => agora - (7 - i) * 7 * 864e5);
+    const qt = sem.map((w) => st.treinos.filter((t) => inicioSemana(t.data) === w).length), mx = Math.max(meta, ...qt);
+    let seq = 0; for (let i = qt.length - 1; i >= 0; i--) { if (qt[i] >= Math.min(3, meta) || (i === qt.length - 1 && qt[i] > 0)) seq++; else break; }
+    return `<div class="chart"><div class="chart__head"><b>Constância</b><small>${seq ? `${seq} ${seq > 1 ? 'semanas seguidas' : 'semana'} no ritmo` : 'Treinos por semana'}</small></div>
+      <div class="bars" style="--meta:${(meta / mx) * 100}%">${qt.map((q, i) => `<span class="${q >= meta ? 'is-meta' : ''} ${i === 7 ? 'is-now' : ''}"><em class="num">${q || ''}</em><i style="--h:${(q / mx) * 100}%;--d:${i * 0.05}s"></i><small>${i === 7 ? 'esta' : new Date(sem[i]).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span>`).join('')}<b class="bars__meta" aria-hidden="true"></b></div>
+      <p class="chart__leg"><i></i>meta de ${meta} treinos por semana</p></div>`;
+  }
+  function volumes(nome) { // evolução do mesmo treino (A com A), senão a comparação engana
+    const l = st.treinos.filter((t) => t.vol && t.nome === nome).slice(0, 8).reverse(); if (l.length < 2) return '';
+    const mx = Math.max(...l.map((t) => t.vol)), w = 300, h = 90, pts = l.map((t, i) => [(i / (l.length - 1)) * w, h - (t.vol / mx) * (h - 10)]);
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const ult = l[l.length - 1], ant = l[l.length - 2], dif = Math.round(((ult.vol - ant.vol) / ant.vol) * 100);
+    return `<div class="chart"><div class="chart__head"><b>Volume no treino ${e(nome.split('·')[0].trim())}</b><small class="num">${ult.vol.toLocaleString('pt-BR')} kg no último · <span class="${dif >= 0 ? 'up' : 'down'}">${dif >= 0 ? '+' : ''}${dif}%</span></small></div>
+      <svg class="line" viewBox="-6 -6 ${w + 12} ${h + 12}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+        <path class="line__area" d="${d} L${w} ${h} L0 ${h} Z" fill="url(#gv)"/><path class="line__path" d="${d}"/>${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5"/>`).join('')}</svg>
+      <div class="line__x">${l.map((t) => `<small>${new Date(t.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small>`).join('')}</div></div>`;
+  }
+  const histItem = (t) => `<div class="hist"><span><b>${e(t.nome)}</b><small class="num">${new Date(t.data).toLocaleDateString('pt-BR')} · ${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></span>${t.estrelas ? estrelas(t.estrelas, 'stars--sm') : ''}</div>`;
 
   function resumoTreino(t) {
     return [`Treino de ${P.nome} · ${new Date(t.data).toLocaleDateString('pt-BR')}`, `${t.nome} em ${Fit.relogio(t.ms)} (${t.feitas}/${t.total} séries${t.vol ? `, ${t.vol} kg` : ''})`,
@@ -277,6 +334,7 @@
   const COR = { hoje: '--c-hoje', dieta: '--c-dieta', treino: '--c-treino', exercicios: '--c-ex' };
   let secAnt = null;
   function draw() {
+    if (!st.semeado) semeia();
     const vis = [...bar.querySelectorAll('button')].filter((b) => !b.hidden);
     vis.forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
     bar.style.setProperty('--n', vis.length); bar.style.setProperty('--i', Math.max(0, vis.findIndex((b) => b.dataset.tab === tab)));
@@ -402,8 +460,10 @@
         if (ok.some((v) => v.pr)) prs.push(x.n);
         if (!st.hist[x.n] || bateu(m, st.hist[x.n], x.tipo === 'tempo')) st.hist[x.n] = { kg: m.kg, reps: m.reps };
         st.evol[x.n] = [...(st.evol[x.n] || []), { kg: m.kg, reps: m.reps }].slice(-8); });
+      const ant = st.treinos.find((x) => x.nome === D.nome);
       const t = { nome: D.nome, data: Date.now(), ms: Date.now() - s.ini, feitas, total, vol: Fit.volume(todas), prs,
         ex: D.ex.map((x, xi) => ({ n: x.n, ms: feitasDe(xi) ? (s.exT[xi].fim || Date.now()) - s.exT[xi].ini : 0, parcial: feitasDe(xi) && feitasDe(xi) < x.s ? `${feitasDe(xi)}/${x.s}` : '', nota: s.notas?.[xi] || '' })) };
+      Object.assign(t, avalia(t, ant));
       st.treinos = [t, ...st.treinos].slice(0, 20); st.fimVer = t;
       st.ultimoDia = s.dia; st.sess = null; clearInterval(restTimer); $('rest').hidden = true; save();
       draw(); scrollTo(0, 0); confete();

@@ -487,3 +487,42 @@ html:not(.claro) .bottle__in{background:rgba(255,255,255,.05)}
 .bottle__cap{fill:#9DB4FF;stroke:none}
 .bottle__marks{inset:42% 0 12%}
 .bottle__in::after{content:"";position:absolute;left:14px;top:62px;width:6px;height:70px;border-radius:6px;background:rgba(255,255,255,.55);pointer-events:none}
+
+/* v9 · estrelas, constância e volume */
+.stars{display:inline-flex;gap:2px;flex:none}
+.stars i{width:16px;height:16px;display:grid}
+.stars svg{width:100%;height:100%;fill:var(--line);stroke:none}
+.stars i.on svg{fill:#F5B700}
+.stars--sm i{width:14px;height:14px}
+.stars--big{gap:6px;margin:10px 0 4px}
+.stars--big i{width:34px;height:34px}
+.stars--big i.on{animation:star .5s var(--spring) both;animation-delay:var(--d)}
+@keyframes star{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.done__why{list-style:none;margin:6px 0 14px;padding:0;display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.done__why li::before{content:"• ";color:#F5B700}
+.hist{display:flex;align-items:center;gap:10px}
+.hist>span{flex:1;min-width:0;display:grid;gap:2px}
+.chart{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surf);box-shadow:0 1px 2px rgba(20,30,60,.06),0 10px 26px rgba(20,30,60,.08)}
+.chart__head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+.chart__head b{font-size:16px}
+.chart__head small{color:var(--mut);font-size:12px;text-align:right}
+.chart__head .up{color:var(--ok);font-weight:700}.chart__head .down{color:var(--err);font-weight:700}
+.bars{position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:end;height:130px;padding-bottom:20px}
+.bars span{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.bars i{width:100%;max-width:26px;height:var(--h);min-height:4px;border-radius:8px 8px 4px 4px;background:color-mix(in srgb,var(--acc) 35%,var(--elev));transform-origin:bottom;animation:barUp .6s var(--spring) both;animation-delay:var(--d)}
+.bars span.is-meta i{background:var(--acc)}
+.bars span.is-now i{outline:2px solid var(--acc);outline-offset:2px}
+.bars em{font-style:normal;font-size:11px;font-weight:700;color:var(--mut)}
+.bars small{position:absolute;bottom:-20px;font-size:10px;color:var(--mut);white-space:nowrap}
+.bars__meta{position:absolute;left:0;right:0;bottom:calc(20px + (100% - 20px) * var(--meta-r,0));pointer-events:none}
+@keyframes barUp{from{transform:scaleY(0)}}
+.chart__leg{display:flex;align-items:center;gap:6px;margin:14px 0 0;font-size:12px;color:var(--mut)}
+.chart__leg i{width:10px;height:10px;border-radius:3px;background:var(--acc)}
+.line{width:100%;height:110px;color:var(--acc);overflow:visible}
+.line__path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1000;animation:draw 1.2s ease forwards}
+.line circle{fill:var(--surf);stroke:currentColor;stroke-width:2.5;vector-effect:non-scaling-stroke}
+@keyframes draw{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}
+.line__x{display:flex;justify-content:space-between;margin-top:6px}
+.line__x small{font-size:10px;color:var(--mut);width:0;display:flex;justify-content:center}
+@media (prefers-reduced-motion:reduce){.bars i,.line__path,.stars--big i.on{animation:none}}
+.hist>span.stars{display:inline-flex;flex:none}
