@@ -169,6 +169,13 @@ language sql stable security definer set search_path = public as $$
   where a.token = p_token order by m.criado desc limit 50
 $$;
 
+-- acesso às tabelas: só o profissional logado (as regras acima filtram a conta); o aluno (anon) não lê tabela nenhuma
+revoke all on all tables in schema public from anon;
+grant select, insert, update, delete on public.alunos, public.eventos, public.mensagens, public.pagamentos to authenticated;
+grant select, update on public.contas to authenticated;
+grant select on public.membros to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 -- quem pode chamar cada função
 revoke execute on all functions in schema public from public;
 grant execute on function public.minhas_contas(), public.criar_conta(text), public.trocar_token(uuid) to authenticated;
