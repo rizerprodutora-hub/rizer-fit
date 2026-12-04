@@ -46,8 +46,9 @@ h1,h2,h3{font-family:var(--h);line-height:1.1;letter-spacing:-.02em}
 .dock__info .btn{min-height:46px;margin-top:12px;background:#000;color:#fff;width:100%;font-size:15px}
 .has-dock{padding-bottom:70px}
 .has-dock .tabbar{bottom:64px}
-.emo{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;object-fit:contain}
-.hl__ring .emo,.row__ic .emo{width:56%;height:56%}
+.ic{display:inline-grid;place-items:center;width:1.2em;height:1.2em;vertical-align:-.25em;flex:none}.ic svg{width:100%;height:100%}
+.hl__ring .ic,.row__ic .ic{width:50%;height:50%;color:var(--acc)}
+.in-frame{scrollbar-width:none}.in-frame::-webkit-scrollbar{display:none}
 .dock__info .btn--q{background:#fff;color:#000;border:1.5px solid #000;margin-top:8px}
 .dock__bar .dock__home{flex:0 0 auto;padding:0 16px}
 .dock__bar a[aria-current]{flex:1}

@@ -33,9 +33,13 @@ h1,h2,h3{font-weight:900;letter-spacing:-.035em;line-height:1}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 
 /* celular e notebook com a tela real dentro */
-.phone{position:relative;width:min(100%,340px);aspect-ratio:9/19;margin:0 auto;border-radius:48px;padding:12px;background:linear-gradient(145deg,#3a3d44,#0d0e10 40%,#2b2e34);box-shadow:0 40px 80px rgba(67,143,245,.18),inset 0 0 0 1.5px #55595f}
-.phone::before{content:'';position:absolute;top:22px;left:50%;translate:-50% 0;width:90px;height:26px;border-radius:20px;background:#000;z-index:2}
-.phone iframe,.laptop iframe{width:100%;height:100%;border:0;border-radius:38px;background:#111;display:block}
+.phone{position:relative;width:min(100%,340px);aspect-ratio:9/19;margin:0 auto;border-radius:48px;padding:40px 10px 12px;background:linear-gradient(145deg,#3a3d44,#0d0e10 40%,#2b2e34);box-shadow:0 40px 80px rgba(67,143,245,.18),inset 0 0 0 1.5px #55595f}
+.phone::before{content:'';position:absolute;top:10px;left:50%;translate:-50% 0;width:90px;height:26px;border-radius:20px;background:#000;z-index:2}
+.phone iframe,.laptop iframe{width:100%;height:100%;border:0;border-radius:10px 10px 38px 38px;pointer-events:none;background:#111;display:block}
+.frame-live iframe{pointer-events:auto}
+.try{position:absolute;left:50%;bottom:28px;translate:-50% 0;z-index:3;min-height:48px;padding:0 22px;border-radius:99px;border:0;background:#fff;color:#000;font:700 15px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer;white-space:nowrap;transition:opacity .2s}
+.frame-live .try{opacity:0;pointer-events:none}
+.phone,.laptop__screen{position:relative}
 .laptop{width:100%;max-width:820px;margin:0 auto}
 .laptop__screen{aspect-ratio:16/10;padding:12px;border-radius:18px 18px 0 0;background:#1a1c20;box-shadow:inset 0 0 0 1.5px #3b3e44}
 .laptop__screen iframe{border-radius:8px}
@@ -49,7 +53,7 @@ h1,h2,h3{font-weight:900;letter-spacing:-.035em;line-height:1}
 .part__lead{color:var(--silver);margin:16px 0 22px;max-width:44ch}
 .list{list-style:none;display:grid;gap:12px;margin-bottom:28px}
 .list li{display:flex;gap:12px;align-items:flex-start}
-.list img{flex:none;width:28px;height:28px}
+.list .ic{width:28px;height:28px;color:var(--blue)}
 .list b{display:block}
 .list span{color:var(--mute);font-size:15px}
 .who{font-size:14px;color:var(--blue);font-weight:800;margin-bottom:12px}
@@ -100,9 +104,9 @@ details p{color:var(--silver);padding-bottom:20px}
       <h2>A bio que vende o seu plano</h2>
       <p class="part__lead">O link do seu Instagram vira uma página com a sua cor, sua foto e seus planos, como a do celular lá em cima. A pessoa escolhe e já chega no seu WhatsApp com o plano escrito.</p>
       <ul class="list">
-        <li><img src="site/emoji/1f4b3.png" alt=""><div><b>Planos mensal, trimestral e anual</b><span>Dieta, treino ou os dois, com o valor e a economia calculados.</span></div></li>
-        <li><img src="site/emoji/1f4f1.png" alt=""><div><b>Destaques como no Instagram</b><span>Planos, como funciona, equipe e resultados em stories.</span></div></li>
-        <li><img src="site/emoji/1f465.png" alt=""><div><b>Sua equipe com CRN e CREF</b><span>Quem atende aparece com nome e registro.</span></div></li>
+        <li><span data-ic="1f4b3"></span><div><b>Planos mensal, trimestral e anual</b><span>Dieta, treino ou os dois, com o valor e a economia calculados.</span></div></li>
+        <li><span data-ic="1f4f1"></span><div><b>Destaques como no Instagram</b><span>Planos, como funciona, equipe e resultados em stories.</span></div></li>
+        <li><span data-ic="1f465"></span><div><b>Sua equipe com CRN e CREF</b><span>Quem atende aparece com nome e registro.</span></div></li>
       </ul>
       <a class="btn btn--w" href="site/index.html">Abrir a bio em tela cheia</a>
     </div>
@@ -114,9 +118,9 @@ details p{color:var(--silver);padding-bottom:20px}
       <h2>Dieta e treino num link, sem app</h2>
       <p class="part__lead">Depois do pagamento, você manda um link só dele no WhatsApp. Ele abre, salva na tela inicial e usa todo dia. Teste aqui do lado: marque uma refeição, encha a garrafa, comece o treino.</p>
       <ul class="list">
-        <li><img src="site/emoji/1f37d.png" alt=""><div><b>Dieta com trocas liberadas</b><span>Refeições por horário, quantidades e calorias somadas.</span></div></li>
-        <li><img src="site/emoji/23f1.png" alt=""><div><b>Treino com cronômetro</b><span>Tempo total, tempo de cada exercício, descanso automático e a carga da última vez.</span></div></li>
-        <li><img src="site/emoji/1f4a7.png" alt=""><div><b>Meta de água</b><span>A garrafa enche a cada copo.</span></div></li>
+        <li><span data-ic="1f37d"></span><div><b>Dieta com trocas liberadas</b><span>Refeições por horário, quantidades e calorias somadas.</span></div></li>
+        <li><span data-ic="23f1"></span><div><b>Treino com cronômetro</b><span>Tempo total, tempo de cada exercício, descanso automático e a carga da última vez.</span></div></li>
+        <li><span data-ic="1f4a7"></span><div><b>Meta de água</b><span>A garrafa enche a cada copo.</span></div></li>
       </ul>
       <a class="btn btn--w" href="site/aluno.html">Abrir a área do aluno</a>
     </div>
@@ -168,6 +172,13 @@ details p{color:var(--silver);padding-bottom:20px}
 <script>
 const wa = 'https://wa.me/5571999016925?text=' + encodeURIComponent('Oi! Vi a demonstração do Rizer Fit e quero um site assim para minha consultoria.');
 ['topWa', 'heroWa', 'endWa'].forEach((id) => (document.getElementById(id).href = wa));
+// as telas só recebem toque depois do clique: assim a rolagem da página não trava em cima delas
+document.querySelectorAll('.phone,.laptop__screen').forEach((f) => {
+  const b = document.createElement('button'); b.className = 'try'; b.type = 'button'; b.textContent = 'Toque para testar';
+  b.onclick = () => f.classList.add('frame-live'); f.appendChild(b);
+  f.addEventListener('mouseleave', () => f.classList.remove('frame-live'));
+});
 </script>
+<script src="site/icones.js"></script>
 </body>
 </html>

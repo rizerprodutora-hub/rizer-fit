@@ -62,9 +62,10 @@
 /* --- v2: atalhos, água, cronômetro --- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .next{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border-radius:var(--r);background:var(--acc);color:var(--on-acc);text-align:left;margin-top:12px}
-.next .emo{width:40px;height:40px;flex:none}
+.next .ic{width:30px;height:30px}
+.next span{min-width:0}.next b{display:block;font-size:17px;line-height:1.2}
 .next span{flex:1}.next small{display:block;font-size:13px;opacity:.8}.next b{font:800 18px var(--h)}
-.next em{font:700 14px var(--h);font-style:normal;padding:10px 14px;border-radius:99px;background:rgba(0,0,0,.25)}
+.next em{flex:none;font:700 14px var(--h);font-style:normal;padding:10px 14px;border-radius:99px;background:rgba(0,0,0,.25)}
 .next--light{background:var(--surf);color:var(--fg);border:1px solid var(--line)}
 .next--light em{background:var(--elev)}
 .water{display:flex;gap:20px;align-items:center;padding:18px;border-radius:var(--r);background:var(--surf);border:1px solid var(--line)}

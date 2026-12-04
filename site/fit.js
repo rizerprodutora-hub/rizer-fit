@@ -1,6 +1,7 @@
 /* Funções comuns (bio, aluno, painel). Sem biblioteca externa.
    O plano do aluno vai DENTRO do link, depois do #, compactado.
    O que vem depois do # não é enviado para servidor nenhum. */
+if (window.self !== window.top) document.documentElement.classList.add('in-frame'); // dentro da moldura da LP
 window.Fit = (() => {
   const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -24,7 +25,7 @@ window.Fit = (() => {
   }
   const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: v % 1 ? 2 : 0 });
   const wa = (num, msg) => `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
-  const emo = (c) => `<img class="emo" src="emoji/${c}.png" alt="" width="48" height="48">`; // emoji da Apple (PNG), igual em todo celular
+  const emo = (c) => window.ICONE ? ICONE(c) : ''; // ícones próprios (icones.js)
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function tema() {

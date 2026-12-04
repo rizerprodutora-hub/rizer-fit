@@ -1,0 +1,23 @@
+/* Ícones próprios do Rizer Fit (traço único, cantos redondos). Herdam a cor do texto.
+   Uso: Fit.emo('gota') no JS, ou <span data-ic="gota"></span> no HTML.
+   Os códigos antigos de emoji (ex.: '1f4a7') continuam valendo como apelido. */
+(() => {
+  const P = {
+    plano: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/>',
+    celular: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/>',
+    ok: '<circle cx="12" cy="12" r="9.5"/><path d="m7.5 12.5 3 3 6-6.5"/>',
+    equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>',
+    prato: '<circle cx="13" cy="12" r="6"/><circle cx="13" cy="12" r="2.5"/><path d="M3.5 3v5a2 2 0 0 0 2 2M5.5 3v18M7.5 3v5a2 2 0 0 1-2 2M21.5 3c-1.2 1-1.5 3-1.5 6h1.5v12"/>',
+    halter: '<path d="M6.5 6v12M17.5 6v12M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+    gota: '<path d="M12 2.8s6.5 7 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 9.8 12 2.8 12 2.8Z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+    cronometro: '<circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M12 13.5l3-3M18.3 6.7l1.4-1.4"/>',
+    tigela: '<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 11c0-3 2-5 4-5M12 11c.5-3.5 3-5.5 5.5-5.5"/>',
+    troca: '<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/>',
+    trofeu: '<path d="M7 3.5h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5.5H4V7a3 3 0 0 0 3 3M17 5.5h3V7a3 3 0 0 1-3 3M12 13.5v4M8.5 20.5h7"/>'
+  };
+  const APELIDO = { '1f4b3': 'plano', '1f4f1': 'celular', '2705': 'ok', '1f465': 'equipe', '1f37d': 'prato', '1f3cb': 'halter', '1f4a7': 'gota', '23f1': 'cronometro', '1f957': 'tigela', '1f501': 'troca', '1f3c6': 'trofeu', '1f4aa': 'halter' };
+  const svg = (k) => `<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[APELIDO[k] || k] || P.ok}</svg></span>`;
+  window.ICONE = svg;
+  const troca = () => document.querySelectorAll('[data-ic]').forEach((el) => { el.outerHTML = svg(el.dataset.ic); });
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', troca) : troca();
+})();
