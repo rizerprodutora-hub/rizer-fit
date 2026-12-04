@@ -85,7 +85,7 @@ window.Fit = (() => {
     el.onclick = (ev) => { if (ev.target === el || ev.target.closest("[data-wasim-ok]")) el.hidden = true; };
   }
   const abreWa = (url) => (window.FIT?.demo ? simulaWa(url) : open(url, "_blank", "noopener"));
-  document.addEventListener("click", (ev) => {
+  if (typeof document !== "undefined") document.addEventListener("click", (ev) => {
     const a = ev.target.closest?.("a[href^=\"https://wa.me/\"]");
     if (!a || !window.FIT?.demo || a.hasAttribute("data-rizer")) return;
     ev.preventDefault(); simulaWa(a.href);
