@@ -1,0 +1,67 @@
+# Estudo: login e dados na nuvem (Rizer Fit)
+
+04/12/2026 · Claude · estado: **Proposto** (aguardando o Raí)
+
+## O problema que o login resolve
+
+Hoje o Rizer Fit funciona sem servidor. O plano vai dentro do link do aluno e o painel guarda tudo no navegador do profissional. Isso é grátis e simples, mas tem quatro limites:
+
+1. **Avisos e feedback não chegam sozinhos.** O que o aluno faz fica só no celular dele. O painel mostra avisos de exemplo.
+2. **Trocar de aparelho perde tudo** (só dá para levar com Exportar/Importar).
+3. **Mudou a dieta, tem que mandar link novo.**
+4. **A equipe não divide os alunos** (a nutri e o personal veem coisas separadas).
+
+## Recomendação: Supabase, sem trocar o que já funciona
+
+| | Supabase | Firebase | Lovable |
+|---|---|---|---|
+| O que é | Banco + login + tempo real | Banco + login (Google) | Construtor de app com IA (usa Supabase por baixo) |
+| Grátis | 50 mil usuários/mês, banco de 500 MB, 1 GB de arquivos, 2 projetos | 50 mil leituras e 20 mil gravações por dia, 1 GB | 5 créditos por dia, no máximo 30 por mês |
+| Pago | Pro US$ 25/mês (sem pausa, mais espaço) | Por uso | Pro US$ 25/mês (100 créditos) |
+| Ponto fraco | Grátis pausa depois de 1 semana sem uso | Banco sem tabelas, difícil para relatório de faturamento | Refaz o app do zero em React; código fica preso lá; créditos acabam rápido |
+| Rizer já usa? | **Sim** (Rizer OS) | Não | Sim (Influency), travado por falta de crédito |
+
+**Escolha: Supabase.** A Rizer já conhece, tem tabelas de verdade (faturamento, relatórios), tempo real para os avisos e tem região em São Paulo. O site continua no GitHub Pages; só entra a biblioteca do Supabase. **Lovable não**: ele reconstruiria o app inteiro, e a regra é não refazer o que já funciona.
+
+## Como fica (sem mudar a experiência do aluno)
+
+- **Profissional:** entra com o e-mail e recebe um link de acesso (sem senha para lembrar). Pode entrar no celular e no computador.
+- **Aluno:** continua sem login. O link dele ganha um código secreto. Com esse código o app:
+  - busca o plano mais novo (mudou a dieta, o aluno já vê, sem link novo);
+  - manda para o painel cada treino, feedback, refeição fora do plano e peso;
+  - recebe as respostas do profissional dentro do app.
+- **Painel:** os avisos chegam na hora (tempo real). Notificação no celular é possível com o painel instalado na tela inicial (no iPhone, só assim).
+- **Equipe:** os dois profissionais da mesma conta veem os mesmos alunos.
+- **Link vazou?** Botão "gerar link novo", que invalida o código antigo.
+
+### Tabelas (um projeto só para todos os clientes do Rizer Fit)
+
+`profissionais` · `alunos` (plano, ficha, foto, código do link) · `eventos` (treino, fora do plano, peso) · `mensagens` (feedback) · `pagamentos`.
+Cada profissional só enxerga os próprios alunos (regra de segurança no banco). O aluno só grava pelo código dele, sem enxergar nada de ninguém.
+
+**Espaço (estimativa):** um aviso tem menos de 1 KB. 100 alunos com 1 aviso por dia dão cerca de 36 mil linhas por ano, perto de 30 MB. Cabe com folga nos 500 MB. As fotos (240 px, cerca de 20 KB cada) cabem no 1 GB.
+
+## Custos e riscos
+
+- **Para começar: R$ 0.** O grátis cabe. O Rizer OS já usa um dos 2 projetos grátis; o Rizer Fit usaria o outro.
+- **Pausa do grátis:** se ninguém usar por 1 semana, o projeto dorme. Com cliente de verdade isso não acontece; com demo parada, pode acontecer.
+- **Antes de dado de saúde real** (peso, lesões, alergias): Pro US$ 25/mês. Ele não pausa e tem backup. Isso já estava decidido no README.
+- **LGPD:** peso e lesões são dados sensíveis. Precisa de aceite do aluno no primeiro acesso, política de privacidade e projeto na região São Paulo.
+- **Chave secreta** do Supabase nunca vai para arquivo. Só a chave pública, que é segura com as regras do banco.
+
+## Etapas (uma de cada vez, publicando a cada parte)
+
+1. Criar o projeto Supabase (São Paulo), as tabelas e as regras de segurança.
+2. Login do profissional no painel, levando os alunos de hoje para a nuvem (o painel continua funcionando sem internet e sincroniza depois).
+3. App do aluno: plano sempre atualizado, envio de treino/feedback/fora do plano/peso, respostas dentro do app.
+4. Avisos em tempo real no painel e notificação no celular.
+5. Depois, à parte: cobrança automática (Pix/cartão) e domínio próprio.
+
+A demo pública continua como está (sem login), para qualquer um testar.
+
+## O que precisa do Raí
+
+1. Aprovar o Supabase grátis agora, ou esperar os 3 primeiros clientes pagando (o README hoje diz esperar).
+2. Fazer login na conta do Supabase (/mcp) para o Claude criar o projeto. Senha e chave não passam pelo chat.
+
+Fontes: [Supabase preços](https://supabase.com/pricing) · [Supabase cobrança](https://supabase.com/docs/guides/platform/billing-on-supabase) · [Lovable créditos](https://docs.lovable.dev/introduction/plans-and-credits.md) · [Lovable preços](https://lovable.dev/pricing) · [Firestore cotas](https://firebase.google.com/docs/firestore/quotas) · [Firebase preços](https://firebase.google.com/pricing)
