@@ -77,8 +77,8 @@
         <span class="bottle__marks" aria-hidden="true">${Array.from({ length: 3 }, () => '<i></i>').join('')}</span>
       </div>
       <div class="water__info"><b class="num"><span id="litros">${L(n)}</span> L</b><small class="num" id="aguaFalta">${falta ? `faltam ${L(falta)} L de ${L(metaMl)} L` : 'Meta do dia batida'}</small>
-        <button class="btn btn--acc water__add" data-agua="${g}">${Fit.emo('gota')} + ${g >= 1000 ? L(g) + ' L' : g + ' ml'}</button>
-        <div class="water__row"><button class="water__mini" data-agua="250">+ copo 250 ml</button><button class="water__mini" data-agua="-1"${(st.goles[hoje] || []).length ? '' : ' disabled'}>Desfazer</button><button class="water__mini" data-gcfg aria-expanded="false">Minha garrafa</button></div></div>
+        <button class="btn btn--acc water__add" data-agua="${g}">${Fit.emo('garrafa')} + ${g >= 1000 ? L(g) + ' L' : g + ' ml'}</button>
+        <div class="water__row"><button class="water__mini" data-agua="250">+ copo 250 ml</button><button class="water__mini" data-agua="-1"${(st.goles[hoje] || []).length ? '' : ' disabled'}>Desfazer</button><button class="water__mini" data-gcfg aria-expanded="false">Personalizar</button></div></div>
     </div>
     <div class="gcfg" id="gcfg" hidden><small>Quanto cabe na sua garrafa?</small><div class="gcfg__opts">${[300, 500, 750, 1000, 1500, 2000].map((v) => `<button data-gsize="${v}" aria-pressed="${v === g}">${v >= 1000 ? L(v) + ' L' : v + ' ml'}</button>`).join('')}</div>
       <label class="gcfg__own">Outro tamanho <input inputmode="numeric" id="gOwn" placeholder="ml" value="${[300, 500, 750, 1000, 1500, 2000].includes(g) ? '' : g}"><button data-gsize="own">Salvar</button></label></div>`;
@@ -109,14 +109,19 @@
       <h2 class="h2">Explore</h2>
       <div class="tiles">
         ${temDieta && P.dieta.receitas?.length ? atalho('dieta', 'receitas', 'tigela', 'Receitas', `${P.dieta.receitas.length} receitas do plano`) : ''}
-        ${temDieta && P.dieta.suplementos?.length ? atalho('dieta', 'suplementos', 'gota', 'Suplementos', 'Como e quando tomar') : ''}
-        ${temDieta ? atalho('dieta', 'compras', 'plano', 'Lista de compras', 'Da semana inteira') : ''}
         ${temTreino ? atalho('exercicios', '', 'livro', 'Exercícios', 'Como fazer cada um') : ''}
       </div>
+      ${temDieta ? dobra('compras', 'plano', 'Lista de compras', `${(st.lista || []).length} de ${new Set(R.flatMap((r, i) => itensDe(r, i).map((it) => it.a))).size} no carrinho`, compras()) : ''}
+      ${temDieta && P.dieta.suplementos?.length ? dobra('supl', 'gota', 'Suplementos de hoje', `${(st.supl[hoje] || []).length} de ${P.dieta.suplementos.length} tomados`, suplView()) : ''}
       ${P.obs ? `<div class="obs"><b>Recado da equipe:</b> ${e(P.obs)}</div>` : ''}
       ${st.treinos.length ? `<h2 class="h2">Últimos treinos</h2>${st.treinos.slice(0, 3).map((t) => `<div class="hist"><b>${e(t.nome)}</b><small class="num">${new Date(t.data).toLocaleDateString('pt-BR')} · ${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></div>`).join('')}` : ''}
       <a class="btn btn--line btn--block" style="margin-top:20px" href="${Fit.wa(F.whatsapp, resumo())}" target="_blank" rel="noopener">Mandar meu resumo de hoje</a>`;
   }
+
+  // cartão que abre e fecha na home (lembra se estava aberto)
+  const dobras = new Set();
+  const dobra = (k, ic, t, sub, corpo) => `<details class="fold fold--${k}" data-dobra="${k}"${dobras.has(k) ? ' open' : ''}><summary>${Fit.emo(ic)}<span><b>${t}</b><small class="num">${sub}</small></span><i class="fold__seta"></i></summary><div class="fold__body">${corpo}</div></details>`;
+  app.addEventListener('toggle', (ev) => { const d = ev.target.closest?.('[data-dobra]'); if (d) d.open ? dobras.add(d.dataset.dobra) : dobras.delete(d.dataset.dobra); }, true);
 
   // ---- DIETA: refeições (com troca por alimento), receitas, suplementos e lista de compras
   let dsub = 'refeicoes';
@@ -280,6 +285,13 @@
     app.querySelectorAll('.next,.nextmeal,.tile,.bibc,.tday').forEach((el) => el.setAttribute('data-tilt', ''));
     if (secAnt !== tab) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); secAnt = tab; }
   }
+
+  const topo = document.createElement('button');
+  topo.className = 'topo'; topo.type = 'button'; topo.hidden = true; topo.setAttribute('aria-label', 'Voltar ao início da página');
+  topo.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
+  topo.onclick = () => scrollTo({ top: 0, behavior: calmo ? 'auto' : 'smooth' });
+  document.body.appendChild(topo);
+  addEventListener('scroll', () => { topo.hidden = scrollY < 500; }, { passive: true });
 
   // toque: onda no ponto do dedo, inclinação 3D nos cartões e confete nas conquistas
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;

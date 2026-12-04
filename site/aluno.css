@@ -459,3 +459,22 @@ html:not(.claro) .tile,html:not(.claro) .bibc,html:not(.claro) .subop,html:not(.
 .days button[aria-pressed="true"]{border-color:transparent}
 .hoje-data{text-transform:none}
 .tabbar svg,.tabbar button[aria-pressed="true"] svg{filter:none!important;fill:none!important}
+/* cartões que abrem na home */
+.fold{margin-top:12px;border:1px solid var(--line);border-radius:18px;background:var(--surf);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 18px rgba(20,30,60,.08);overflow:hidden}
+.fold summary{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary .ic{width:26px;height:26px;flex:none}
+.fold--compras summary .ic{color:#F5B700}.fold--supl summary .ic{color:#10B981}
+.fold summary span{flex:1;display:grid;gap:2px}
+.fold summary small{color:var(--mut);font-size:12px}
+.fold__seta{width:10px;height:10px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);rotate:45deg;translate:0 -3px;transition:rotate .3s var(--spring)}
+.fold[open] .fold__seta{rotate:225deg;translate:0 2px}
+.fold__body{padding:0 16px 16px;animation:foldIn .3s ease}
+@keyframes foldIn{from{opacity:0;transform:translateY(-6px)}}
+.fold .supl{box-shadow:none;background:var(--elev);border:0}
+/* voltar ao topo */
+.topo{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:31;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--fg);color:var(--bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px rgba(0,0,0,.25);animation:wsUp .3s var(--spring)}
+.topo[hidden]{display:none}
+.topo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.has-dock .topo{bottom:calc(150px + env(safe-area-inset-bottom))}
+@keyframes wsUp{from{transform:translateY(20px);opacity:0}}
