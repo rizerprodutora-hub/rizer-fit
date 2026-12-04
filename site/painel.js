@@ -575,14 +575,14 @@
   function marcaConta() {
     const b = $('conta'); if (!b) return;
     b.classList.toggle('on', !!conta); b.classList.toggle('err', !!conta && !sincOk);
-    b.setAttribute('aria-label', conta ? 'Sua conta: conectada' : 'Entrar na sua conta');
+    b.setAttribute('aria-label', conta ? 'Configurações' : 'Entrar no seu painel');
   }
   function abreConta() {
     const box = $('contaBox');
     box.querySelector('.cb__in').innerHTML = !sb
       ? '<h2>Conta</h2><p class="help">Não deu para falar com a nuvem agora. Verifique a internet e tente de novo.</p><button class="btn btn--line btn--block" type="button" data-fecha>Fechar</button>'
       : conta
-        ? `<h2>${perfil?.whatsapp ? 'Sua conta' : 'Falta só isso'}</h2><p class="help">${perfil?.whatsapp ? `Você entrou como <b>${e(usuario?.email || '')}</b>. Seus alunos ficam salvos na nuvem e aparecem em qualquer celular ou computador em que você entrar.` : 'Como seus alunos vão ver você no app. Os botões de WhatsApp do app (renovar, mandar resumo) vão para este número.'}</p>
+        ? `<h2>${perfil?.whatsapp ? 'Configurações' : 'Falta só isso'}</h2><p class="help">${perfil?.whatsapp ? `Você entrou como <b>${e(usuario?.email || '')}</b>. Seus alunos ficam salvos na nuvem e aparecem em qualquer celular ou computador em que você entrar.` : 'Como seus alunos vão ver você no app. Os botões de WhatsApp do app (renovar, mandar resumo) vão para este número.'}</p>
           <label>Seu nome ou marca<input id="cbMarca" maxlength="80" value="${e(perfil?.whatsapp ? perfil.marca : '')}" placeholder="Ex.: Daniel Personal"></label>
           <label>Seu WhatsApp com DDD<input id="cbZap" inputmode="tel" value="${e(foneBR(perfil?.whatsapp))}" placeholder="71 99999-9999"></label>
           <button class="btn btn--acc btn--block" type="button" data-perfil>Salvar</button>
@@ -775,6 +775,50 @@
     total();
   }
 
+  // ---- biblioteca de exercícios: busca pelo nome, filtra por grupo, escolhe vários e adiciona ao dia
+  const CATX = window.EXERCICIOS || [];
+  const semAc = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let bibDia = 0, bibSel = [], bibG = 'Todos', bibQ = '';
+  function abreBib(di) {
+    bibDia = di; bibSel = []; bibG = 'Todos'; bibQ = '';
+    let box = $('bibBox');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'bibBox'; box.className = 'cb bibx'; document.body.appendChild(box);
+      box.addEventListener('click', cliqueBib);
+      box.addEventListener('input', (ev) => { if (ev.target.id === 'bibQ') { bibQ = ev.target.value; listaBib(); } });
+    }
+    box.innerHTML = `<div class="cb__in bibx__in" role="dialog" aria-modal="true" aria-label="Biblioteca de exercícios">
+      <div class="bibx__top"><h2>Biblioteca de exercícios</h2><button type="button" class="x" data-bibfecha aria-label="Fechar">×</button></div>
+      <input id="bibQ" type="search" placeholder="Buscar: supino, agachamento, prancha…" autocomplete="off">
+      <div class="chips bibx__g">${['Todos', ...new Set(CATX.map((c) => c.g))].map((g) => `<button type="button" data-bibg="${e(g)}" aria-pressed="${g === bibG}">${e(g)}</button>`).join('')}</div>
+      <div class="bibx__lista" id="bibLista"></div>
+      <button class="btn btn--acc btn--block" type="button" data-bibok id="bibOk" disabled>Escolha os exercícios</button></div>`;
+    box.hidden = false; listaBib();
+  }
+  function listaBib() {
+    const q = semAc(bibQ.trim()), l = CATX.filter((c) => (bibG === 'Todos' || c.g === bibG) && (!q || semAc(c.n).includes(q)));
+    $('bibLista').innerHTML = l.map((c) => { const on = bibSel.includes(c.n);
+      return `<button type="button" class="bibx__i ${on ? 'on' : ''}" data-bibex="${e(c.n)}">${c.f ? `<span class="bibx__img anim"><img src="img/ex/${c.f}-1.svg" alt="" loading="lazy"><img src="img/ex/${c.f}-2.svg" alt="" loading="lazy"></span>` : `<span class="bibx__img is-ic">${Fit.emo(c.ic || 'halter')}</span>`}<span><b>${e(c.n)}</b><small>${e(c.g)}</small></span><i>${on ? '✓' : '+'}</i></button>`; }).join('')
+      || '<p class="vz">Nenhum exercício com esse nome. Feche e digite o nome direto no campo do exercício.</p>';
+    const ok = $('bibOk'); ok.disabled = !bibSel.length; ok.textContent = bibSel.length ? `Adicionar ${bibSel.length} ao treino` : 'Escolha os exercícios';
+  }
+  function cliqueBib(ev) {
+    const box = $('bibBox'), b = ev.target.closest('button');
+    if (ev.target === box || b?.dataset.bibfecha != null) { box.hidden = true; return; }
+    if (!b) return;
+    if (b.dataset.bibg) { bibG = b.dataset.bibg; box.querySelectorAll('[data-bibg]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.bibg === bibG)); return listaBib(); }
+    if (b.dataset.bibex) { const n = b.dataset.bibex; bibSel = bibSel.includes(n) ? bibSel.filter((x) => x !== n) : [...bibSel, n]; return listaBib(); }
+    if (b.dataset.bibok != null) {
+      const dia = cur.treino.dias[bibDia]; dia.ex = dia.ex.filter((x) => String(x.n).trim());
+      bibSel.forEach((n) => {
+        const c = CATX.find((x) => x.n === n) || {}, cardio = c.g === 'Cardio';
+        dia.ex.push({ n, s: cardio ? 1 : 3, r: cardio ? '600' : '10', d: cardio ? 0 : 60, tipo: cardio ? 'tempo' : 'reps', o: '',
+          alt: CATX.filter((x) => x.g === c.g && x.n !== n).slice(0, 2).map((x) => x.n).join(', ') }); // troca sugerida: mesmo grupo
+      });
+      if (!dia.ex.length) dia.ex.push(vazioEx());
+      box.hidden = true; desenharTreino(); toast(`${bibSel.length} exercício(s) no treino. Ajuste séries, repetições e descanso.`);
+    }
+  }
   function desenharTreino() {
     $('dias').innerHTML = cur.treino.dias.map((dia, di) => `
       <div class="card bloco">
@@ -795,8 +839,9 @@
               ${campo('Descanso (s)', `d.${di}.ex.${xi}.d`, x.d, 'inputmode="numeric"')}
             </div>
             ${campo('Observação', `d.${di}.ex.${xi}.o`, x.o, 'placeholder="Opcional"')}
+            ${campo('Opções de troca (aparelho ocupado)', `d.${di}.ex.${xi}.alt`, Array.isArray(x.alt) ? x.alt.join(', ') : x.alt || '', 'placeholder="Ex.: Leg press, Agachamento no Smith" list="catalogo-ex" autocomplete="off"')}
           </div>`).join('')}
-        <button class="btn btn--line mini" type="button" data-add="d.${di}">+ exercício</button>
+        <div class="bloco__acts"><button class="btn btn--acc mini" type="button" data-bib="${di}">Biblioteca de exercícios</button><button class="btn btn--line mini" type="button" data-add="d.${di}">+ exercício</button></div>
       </div>`).join('');
   }
 
@@ -819,6 +864,7 @@
   });
   s2.addEventListener('change', (ev) => { if (ev.target.dataset.path?.endsWith('.tipo')) desenharTreino(); });
   s2.addEventListener('click', (ev) => {
+    const bib = ev.target.closest('[data-bib]'); if (bib) return abreBib(+bib.dataset.bib);
     const add = ev.target.closest('[data-add]'), del = ev.target.closest('[data-del]');
     if (add) {
       const [tipo, i] = add.dataset.add.split('.');
@@ -861,6 +907,8 @@
         ex: d.ex.filter((x) => String(x.n).trim()).map((x) => {
           const o = { n: String(x.n).trim(), s: Math.max(1, Math.round(num(x.s)) || 1), r: String(x.r ?? '').trim() || '10', d: Math.round(num(x.d)), tipo: x.tipo === 'tempo' ? 'tempo' : 'reps' };
           if (String(x.o || '').trim()) o.o = String(x.o).trim();
+          const alt = (Array.isArray(x.alt) ? x.alt : String(x.alt || '').split(',')).map((t) => String(t).trim()).filter((t) => t && t !== o.n).slice(0, 4);
+          if (alt.length) o.alt = alt;
           return o;
         })
       })).filter((d) => d.ex.length);

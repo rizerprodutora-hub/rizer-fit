@@ -277,3 +277,22 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .guia li span{flex:1;display:grid;gap:2px;min-width:0}
 .guia li small{color:var(--mut);font-size:13px;line-height:1.4}
 .guia li button{flex:none;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:700 13px var(--h)}
+
+/* biblioteca de exercícios */
+.bloco__acts{display:flex;gap:8px;flex-wrap:wrap}
+.bibx__in{max-height:88vh;grid-template-rows:auto auto auto 1fr auto;overflow:hidden}
+.bibx__top{display:flex;justify-content:space-between;align-items:center}
+.bibx__in input[type=search]{font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.bibx__g{overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+.bibx__lista{overflow:auto;display:grid;gap:8px;min-height:120px;padding:2px}
+.bibx__i{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px 8px 8px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.bibx__i.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+.bibx__i span:nth-child(2){flex:1;display:grid;gap:2px;min-width:0}
+.bibx__i small{color:var(--mut);font-size:12px}
+.bibx__i>i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.bibx__i.on>i{background:var(--fg);color:var(--bg)}
+.bibx__img{flex:none;position:relative;width:56px;height:56px;border-radius:12px;background:#fff;overflow:hidden;display:grid;place-items:center}
+.bibx__img img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain}
+.bibx__img.anim img:last-child{animation:bibAlt 1.2s steps(1) infinite}
+.bibx__img.is-ic svg{width:26px;height:26px}
+@keyframes bibAlt{0%{opacity:0}50%{opacity:1}}

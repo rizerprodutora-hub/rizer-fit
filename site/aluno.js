@@ -227,7 +227,7 @@
   const frase = FRASES[Math.floor(Date.now() / 864e5) % FRASES.length];
   const saudacao = () => { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
   function hojeView() {
-    const feitas = st.comi[hoje] || [], prox = R.findIndex((_, i) => !feitas.includes(i)), Dd = temTreino ? P.treino.dias[st.sess ? st.sess.dia : proxDia()] : null;
+    const feitas = st.comi[hoje] || [], prox = R.findIndex((_, i) => !feitas.includes(i)), Dd = temTreino ? diaDe(st.sess ? st.sess.dia : proxDia()) : null;
     const treinouHoje = st.treinos.some((t) => dKey(new Date(t.data)) === hoje), comido = temDieta ? Fit.macros([...R.filter((_, i) => feitas.includes(i)).flatMap((r) => itensDe(r, R.indexOf(r))), ...extras()]) : null, meta = temDieta ? totalHoje() : null;
     const atalho = (go, sub, ic, t, d) => `<button class="tile" data-go="${go}"${sub ? ` data-dsub="${sub}"` : ''}>${Fit.emo(ic)}<b>${t}</b><small>${d}</small></button>`;
     return `
@@ -334,12 +334,13 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
   }
 
   // ---- treino passo a passo, com cronômetro
+  const diaDe = (d) => { const D = P.treino.dias[d], t = st.sess && st.sess.dia === d ? st.sess.troca : null; return t && Object.keys(t).length ? { ...D, ex: D.ex.map((x, i) => (t[i] ? { ...x, n: t[i] } : x)) } : D; };
   function proxDia() { return st.ultimoDia == null ? 0 : (st.ultimoDia + 1) % P.treino.dias.length; }
   let diaSel = null;
   const feitasDe = (xi) => (st.sess?.sets[xi] || []).filter((s) => s?.feito).length;
   function treinoView() {
     if (!st.sess && st.fimVer) return fimView();
-    const s = st.sess, d = s ? s.dia : diaSel ?? proxDia(), D = P.treino.dias[d];
+    const s = st.sess, d = s ? s.dia : diaSel ?? proxDia(), D = diaDe(d);
     if (!s) {
       const nesta = st.treinos.filter((t) => Date.now() - t.data < 7 * 864e5).length;
       const grupos = [...new Set(D.ex.map((x) => doCatalogo(x.n)?.g).filter(Boolean))];
@@ -381,6 +382,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <p class="ex__name">${e(x.n)}</p><p class="ex__meta num">${x.s} × ${e(quanto(x))} · descanso ${x.d}s</p>
       ${h ? `<p class="ex__best num">${spark(st.evol[x.n])} Melhor marca: <b>${tempo ? `${h.reps}s` : `${h.kg} kg × ${h.reps}`}</b></p>` : ''}
       ${x.o ? `<p class="ex__obs">${e(x.o)}</p>` : ''}
+      ${(() => { const o = P.treino.dias[s.dia].ex[xi], op = [o.n, ...(o.alt || [])].filter((n) => n !== x.n); return o.alt?.length ? `<div class="ex__troca"><small>Aparelho ocupado? Troque por:</small>${op.map((n) => `<button type="button" data-trocaex="${xi}" data-nome="${e(n)}">${e(n)}</button>`).join('')}</div>` : ''; })()}
       <table class="sets"><tr><th>Série</th><th>Última</th>${tempo ? '' : '<th>kg</th>'}<th>${tempo ? 'seg' : 'reps'}</th><th><span class="sr">Feito</span></th></tr>
       ${Array.from({ length: x.s }, (_, si) => { const v = sets[si] || {}; return `<tr class="${v.feito ? 'done' : ''}"><td class="num">${si + 1}${v.pr ? '<span class="pr">recorde</span>' : ''}</td>
         <td class="prev num">${h ? (tempo ? `${h.reps}s` : `${h.kg}×${h.reps}`) : '—'}</td>
@@ -525,7 +527,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const s = st.sess; s.atual = xi; (s.exT[xi] ||= {}).ini ??= Date.now(); save();
   }
   function fechaExercicio(xi) {
-    const s = st.sess, D = P.treino.dias[s.dia];
+    const s = st.sess, D = diaDe(s.dia);
     s.exT[xi].fim = Date.now();
     const prox = D.ex.findIndex((x, i) => i !== xi && feitasDe(i) < x.s && !s.pulados?.includes(i));
     if (prox >= 0) { irPara(prox); toast(`Próximo: ${D.ex[prox].n}`); } else toast('Último exercício feito. Finalize o treino.');
@@ -534,6 +536,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
 
   app.addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.trocaex != null && st.sess) { const xi = +b.dataset.trocaex, n = b.dataset.nome, o = P.treino.dias[st.sess.dia].ex[xi]; st.sess.troca ||= {}; if (n === o.n) delete st.sess.troca[xi]; else st.sess.troca[xi] = n; save(); draw(); return toast(n === o.n ? 'Voltou para o exercício original' : `Trocado por ${n}`); }
     if (b.dataset.msg != null) { const t = $('msgTxt'), txt = t.value.trim(); if (!txt) return toast('Escreva sua mensagem');
       envia('msg', { txt }); st.msgs.push({ de: 'aluno', txt, criado: new Date().toISOString(), pend: 1 }); save(); t.value = ''; $('msgs').innerHTML = conversa(); toast('Mensagem enviada'); setTimeout(buscaMsgs, 1500); return; }
     if (b.dataset.peso != null) { const kg = Math.round(parseFloat(($('pesoKg').value || '').replace(',', '.')) * 10) / 10; if (!(kg >= 25 && kg <= 350)) return toast('Digite seu peso em kg, ex.: 72,4');
@@ -587,7 +590,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.ir != null) { irPara(+b.dataset.ir); return draw(); }
     if (b.dataset.pular != null) { const xi = +b.dataset.pular; st.sess.pulados.push(xi); st.sess.exT[xi].fim = Date.now(); fechaExercicio(xi); save(); return draw(); }
     if (b.dataset.done != null) {
-      const xi = +b.dataset.x, si = +b.dataset.s, x = P.treino.dias[st.sess.dia].ex[xi], tempo = x.tipo === 'tempo';
+      const xi = +b.dataset.x, si = +b.dataset.s, x = diaDe(st.sess.dia).ex[xi], tempo = x.tipo === 'tempo';
       const row = b.closest('tr'), get = (f) => row.querySelector(`[data-f="${f}"]`)?.value.replace(',', '.') ?? '';
       const arr = (st.sess.sets[xi] ||= []), feito = !arr[si]?.feito;
       arr[si] = { kg: get('kg'), reps: get('reps'), tipo: x.tipo, feito };
@@ -599,7 +602,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       return;
     }
     if (b.id === 'fim') {
-      const s = st.sess, D = P.treino.dias[s.dia], todas = Object.values(s.sets).flat().filter(Boolean);
+      const s = st.sess, D = diaDe(s.dia), todas = Object.values(s.sets).flat().filter(Boolean);
       const feitas = todas.filter((v) => v.feito).length, total = D.ex.reduce((t, x) => t + x.s, 0);
       if (feitas < total && !confirm(`Faltam ${total - feitas} séries. Finalizar mesmo assim?`)) return;
       const prs = [];

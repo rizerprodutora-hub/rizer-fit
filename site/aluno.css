@@ -609,3 +609,7 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .apeso small b{color:var(--fg)}
 .apeso input{font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
 .apeso .btn{min-height:46px}
+
+.ex__troca{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 12px}
+.ex__troca small{width:100%;color:var(--mut);font-size:13px}
+.ex__troca button{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--fg);font:600 13px var(--b, inherit)}
