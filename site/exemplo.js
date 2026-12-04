@@ -30,7 +30,7 @@ window.PLANO_EXEMPLO = {
   treino: {
     dias: [
       { nome: 'A · Peito, ombro e tríceps', ex: [
-        { n: 'Supino reto com halteres', s: 4, r: '8–10', d: 90, tipo: 'reps', o: 'Desça em 3 segundos.' },
+        { n: 'Supino reto com barra', s: 4, r: '8–10', d: 90, tipo: 'reps', o: 'Desça em 3 segundos.' },
         { n: 'Desenvolvimento com halteres', s: 3, r: '10–12', d: 75, tipo: 'reps' },
         { n: 'Tríceps na polia', s: 3, r: '12', d: 60, tipo: 'reps' },
         { n: 'Prancha', s: 3, r: '30', d: 45, tipo: 'tempo', o: 'Tempo em segundos.' }] },

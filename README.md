@@ -47,3 +47,8 @@ Copiar `site/` e trocar só `site/dados.js` (nome, cor, WhatsApp, equipe, preço
 2. Painel: exportar/importar alunos, chave Pix no `dados.js`, modelos de dieta/treino reaproveitáveis.
 3. Página de venda da Rizer Fit (para o profissional): o que inclui, setup + mensal.
 4. Só com 3 clientes pagando: Supabase (login, histórico do aluno visível ao profissional, equipe), domínio, LGPD revisada.
+
+## Créditos de imagens (04/12/2026)
+- Desenhos dos exercícios (`site/img/ex/*.svg`, duas posições por exercício, alternadas como GIF): [Everkinetic](https://github.com/everkinetic/data), licença **CC BY-SA 4.0**: grátis, inclusive para uso comercial, desde que o crédito apareça (aparece no rodapé do treino). Se os desenhos forem modificados, a versão modificada precisa ser compartilhada sob a mesma licença.
+- Boneco 3D cinza com músculo em vermelho (estilo Gym visual / ExerciseDB): é **pago**, não usamos.
+- Fotos das refeições e da equipe (`site/img/*.webp`): geradas no ChatGPT, fictícias, só para a demonstração.

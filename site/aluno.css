@@ -192,3 +192,25 @@
 .has-dock .toast{bottom:150px}
 .done__list b{text-align:right;white-space:nowrap}
 .exrow span.exrow__img,.ex--mini span.exrow__img{flex:none}
+
+/* --- v4: boneco do exercício (Everkinetic) e tela do exercício com painel branco --- */
+.anim{position:relative;display:block;background:#fff;overflow:hidden}
+.anim img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
+.anim img+img{animation:rep 2.2s ease-in-out infinite}
+@keyframes rep{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
+.exrow__img.anim{border-radius:12px}
+.ex.is-on{background:var(--surf)}
+.ex__hero{height:auto;aspect-ratio:4/3;margin:12px;border-radius:18px;overflow:hidden;background:#fff}
+.ex__hero .ex__img{position:absolute;inset:0;width:100%;height:100%}
+.ex__n{background:#000;color:#fff}
+.ex.is-on .ex__name,.ex.is-on .ex__meta,.ex.is-on .ex__best{text-align:center;justify-content:center}
+.ex.is-on .ex__name{margin-top:4px}
+.sets{border-collapse:separate;border-spacing:0 8px}
+.sets tr:not(:first-child) td{background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sets tr:not(:first-child) td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px;text-align:center;font-weight:800}
+.sets tr:not(:first-child) td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
+.sets tr.done td{border-color:var(--acc)!important}
+.sets input{background:var(--surf);font:700 17px var(--h)}
+.credito{color:var(--mut);font-size:11px;text-align:center;margin-top:16px}
+.credito a{text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.anim img+img{animation:none}}

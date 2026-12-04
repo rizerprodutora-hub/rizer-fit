@@ -21,9 +21,11 @@
 
   // ---- imagens: foto da refeição e ilustração do exercício (pelo nome; o profissional pode fixar com "foto")
   const FOTO = [['caf', 'cafe'], ['almo', 'almoco'], ['lanch', 'lanche'], ['jant', 'jantar'], ['ceia', 'lanche']];
-  const EXIMG = [['supino', 'ex-supino'], ['agach', 'ex-agachamento'], ['leg', 'ex-agachamento'], ['puxada', 'ex-puxada'], ['remada', 'ex-puxada'], ['prancha', 'ex-prancha']];
+  const EX = [['supino', 'supino'], ['desenvolv', 'desenvolvimento'], ['tríceps', 'triceps'], ['triceps', 'triceps'], ['prancha', 'prancha'], ['agach', 'agachamento'], ['leg press', 'legpress'], ['flexora', 'flexora'], ['puxada', 'puxada'], ['remada', 'remada'], ['rosca', 'rosca']];
   const acha = (lista, nome) => (lista.find(([k]) => nome.toLowerCase().includes(k)) || [])[1];
   const img = (f, cls, ic) => (f ? `<img class="${cls}" src="img/${f}.webp" alt="" loading="lazy">` : `<span class="${cls} is-ic">${Fit.emo(ic)}</span>`);
+  // boneco do exercício: 2 posições (início e fim) alternando, como um GIF. Desenhos Everkinetic, CC BY-SA 4.0
+  const boneco = (n, cls) => { const f = acha(EX, n); return f ? `<span class="${cls} anim"><img src="img/ex/${f}-1.svg" alt=""><img src="img/ex/${f}-2.svg" alt=""></span>` : `<span class="${cls} is-ic">${Fit.emo('halter')}</span>`; };
 
   // ---- abas (só o que o profissional liberou)
   let tab = new URLSearchParams(location.search).get('aba') || (st.sess ? 'treino' : 'hoje');
@@ -129,8 +131,8 @@
       <div class="tstats num"><span><b>${nesta}</b>nesta semana</span><span><b>${st.treinos.length}</b>treinos feitos</span><span><b>${st.treinos[0] ? Fit.relogio(st.treinos[0].ms) : '—'}</b>último</span></div>
       ${semana((k) => (st.treinos.some((t) => dKey(new Date(t.data)) === k) ? 1 : 0), 'Treinos nos últimos 7 dias')}
       <div class="days">${P.treino.dias.map((x, i) => `<button data-dia="${i}" aria-pressed="${i === d}">${e(x.nome.split('·')[0].trim())}</button>`).join('')}</div>
-      ${D.ex.map((x) => { const h = st.hist[x.n]; return `<div class="exrow">${img(acha(EXIMG, x.n), 'exrow__img', 'halter')}<span><b>${e(x.n)}</b><small class="num">${x.s} × ${e(x.r)}${x.tipo === 'tempo' ? ' s' : ''} · descanso ${x.d}s${h ? ` · melhor ${x.tipo === 'tempo' ? h.reps + 's' : `${h.kg} kg`}` : ''}</small></span>${spark(st.evol[x.n])}</div>`; }).join('')}
-      <button class="btn btn--acc btn--block btn--big" id="ini">${Fit.emo('cronometro')} Começar treino</button>`;
+      ${D.ex.map((x) => { const h = st.hist[x.n]; return `<div class="exrow">${boneco(x.n, 'exrow__img')}<span><b>${e(x.n)}</b><small class="num">${x.s} × ${e(x.r)}${x.tipo === 'tempo' ? ' s' : ''} · descanso ${x.d}s${h ? ` · melhor ${x.tipo === 'tempo' ? h.reps + 's' : `${h.kg} kg`}` : ''}</small></span>${spark(st.evol[x.n])}</div>`; }).join('')}
+      <button class="btn btn--acc btn--block btn--big" id="ini">${Fit.emo('cronometro')} Começar treino</button><p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
     }
     const total = D.ex.reduce((t, x) => t + x.s, 0), feitas = D.ex.reduce((t, _, xi) => t + feitasDe(xi), 0);
     return `<div class="clock" role="timer" aria-live="off">
@@ -141,14 +143,14 @@
       </div>
       <h1 class="ex-title">${e(D.nome)}</h1>
       ${D.ex.map((x, xi) => exCard(x, xi, xi === s.atual)).join('')}
-      <button class="btn btn--line btn--block" style="margin-top:20px" id="fim">Finalizar treino</button>`;
+      <button class="btn btn--line btn--block" style="margin-top:20px" id="fim">Finalizar treino</button><p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
   }
   function exCard(x, xi, aberto) {
     const s = st.sess, h = st.hist[x.n], tempo = x.tipo === 'tempo', sets = s.sets[xi] || [], f = feitasDe(xi), T = s.exT[xi];
     const estado = f >= x.s ? `feito em ${Fit.relogio(T.fim - T.ini)}` : s.pulados?.includes(xi) ? 'pulado' : f ? `${f} de ${x.s} séries` : `${x.s} séries`;
-    if (!aberto) return `<button class="ex ex--mini ${f >= x.s ? 'is-done' : ''}" data-ir="${xi}">${img(acha(EXIMG, x.n), 'exrow__img', 'halter')}<b>${e(x.n)}</b><small class="num">${estado}</small></button>`;
+    if (!aberto) return `<button class="ex ex--mini ${f >= x.s ? 'is-done' : ''}" data-ir="${xi}">${boneco(x.n, 'exrow__img')}<b>${e(x.n)}</b><small class="num">${estado}</small></button>`;
     return `<article class="ex is-on">
-      <div class="ex__hero">${img(acha(EXIMG, x.n), 'ex__img', 'halter')}<span class="ex__n num">${xi + 1}/${P.treino.dias[s.dia].ex.length}</span></div>
+      <div class="ex__hero">${boneco(x.n, 'ex__img')}<span class="ex__n num">${xi + 1}/${P.treino.dias[s.dia].ex.length}</span></div>
       <p class="ex__name">${e(x.n)}</p><p class="ex__meta num">${x.s} × ${e(x.r)} ${tempo ? 'segundos' : 'reps'} · descanso ${x.d}s</p>
       ${h ? `<p class="ex__best num">${spark(st.evol[x.n])} Melhor marca: <b>${tempo ? `${h.reps}s` : `${h.kg} kg × ${h.reps}`}</b></p>` : ''}
       ${x.o ? `<p class="ex__obs">${e(x.o)}</p>` : ''}
