@@ -43,6 +43,7 @@ window.Fit = (() => {
   };
   function dock(atual) {
     if (!window.FIT?.demo || window.self !== window.top) return; // dentro da moldura da LP não aparece
+    if (new URLSearchParams(location.search).has('app')) return; // ?app = só o app, tela cheia, sem nada da demonstração
     document.body.classList.add('has-dock');
     const t = TELAS[atual], d = document.createElement('div'), ks = Object.keys(TELAS), prox = TELAS[ks[ks.indexOf(atual) + 1]];
     d.className = 'dock';

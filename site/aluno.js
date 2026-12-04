@@ -96,7 +96,7 @@
       <header class="hello hello--home"><button class="tema" data-tema aria-label="Trocar tema claro/escuro">${Fit.emo(temaAtual() === 'claro' ? 'lua' : 'sol')}</button><small>${e(F.marca)}</small><h1>${saudacao()}, ${e(primeiro)}</h1><p class="frase">${frase}</p>
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
-      ${Dd ? `<button class="next" data-go="treino">${boneco(Dd.ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : 'Começar'}</em></button>` : ''}
+      ${Dd ? `<button class="next ${treinouHoje && !st.sess ? 'is-done' : ''}" data-go="treino">${boneco(Dd.ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : treinouHoje ? 'Ver de novo' : 'Começar'}</em></button>` : ''}
       ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(R[prox].foto || acha(FOTO, R[prox].t), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição · ${e(R[prox].h)}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
       ${temDieta ? `<h2 class="h2">Água</h2>${garrafa()}` : ''}
       <h2 class="h2">Seu dia</h2>
@@ -273,6 +273,8 @@
     bar.style.setProperty('--n', vis.length); bar.style.setProperty('--i', Math.max(0, vis.findIndex((b) => b.dataset.tab === tab)));
     bar.style.setProperty('--sel', `var(${COR[tab]})`);
     app.dataset.sec = tab;
+    app.classList.toggle('feito', tab === 'treino' && !st.sess && (!!st.fimVer || st.treinos.some((t) => dKey(new Date(t.data)) === hoje)));
+    if (app.classList.contains('feito')) bar.style.setProperty('--sel', 'var(--ok)');
     app.innerHTML = tab === 'dieta' ? dietaView() : tab === 'treino' ? treinoView() : tab === 'exercicios' ? exerciciosView() : hojeView();
     app.querySelectorAll('.next,.nextmeal,.tile,.bibc,.tday').forEach((el) => el.setAttribute('data-tilt', ''));
     if (secAnt !== tab) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); secAnt = tab; }

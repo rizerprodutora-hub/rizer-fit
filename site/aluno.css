@@ -420,3 +420,9 @@ html.claro .tile,html.claro .bibc,html.claro .dg,html.claro .supl,html.claro .re
 .bibc__img,.next__img{transition:transform .4s var(--spring)}
 .bibc:hover .bibc__img{transform:scale(1.04)}
 @media (prefers-reduced-motion:reduce){#app.enter,.check.on,.check.on svg,.confete,.rip,.tabbar::before{animation:none!important;transition:none!important}[data-tilt]{transform:none!important}}
+/* treino feito = verde */
+.next.is-done{background:linear-gradient(135deg,#34D399,var(--ok) 50%,#0F7A37);box-shadow:0 14px 30px color-mix(in srgb,var(--ok) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+#app.feito{--acc:var(--ok);--on-acc:#fff}
+.done__badge{color:var(--ok)}
+.dsub button{flex:1 0 auto;padding:9px 7px;font-size:13px;min-width:max-content}
+.dsub::-webkit-scrollbar{display:none}
