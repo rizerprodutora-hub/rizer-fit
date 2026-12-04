@@ -225,7 +225,7 @@
   const dataHoje = ((d) => d[0].toUpperCase() + d.slice(1))(new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
   const FRASES = ['Constância vence intensidade.', 'Um dia de cada vez, uma série de cada vez.', 'Feito é melhor que perfeito.', 'Seu corpo responde ao que você repete.', 'Hoje é dia de cuidar de você.', 'Pequenas escolhas, grandes resultados.', 'Bora fazer o básico bem feito.'];
   const frase = FRASES[Math.floor(Date.now() / 864e5) % FRASES.length];
-  const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+  const saudacao = () => { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
   function hojeView() {
     const feitas = st.comi[hoje] || [], prox = R.findIndex((_, i) => !feitas.includes(i)), Dd = temTreino ? P.treino.dias[st.sess ? st.sess.dia : proxDia()] : null;
     const treinouHoje = st.treinos.some((t) => dKey(new Date(t.data)) === hoje), comido = temDieta ? Fit.macros([...R.filter((_, i) => feitas.includes(i)).flatMap((r) => itensDe(r, R.indexOf(r))), ...extras()]) : null, meta = temDieta ? totalHoje() : null;

@@ -1,6 +1,6 @@
 # Estudo: login e dados na nuvem (Rizer Fit)
 
-04/12/2026 · Claude · estado: **Em execução** (etapas 1 a 3 feitas e testadas)
+04/12/2026 · Claude · estado: **Testado** (etapas 1 a 4 feitas e testadas no ar)
 
 ## O problema que o login resolve
 
@@ -78,7 +78,20 @@ A demo pública continua como está (sem login), para qualquer um testar.
   - Link de aluno (?t=) e painel logado não mostram nada da demonstração, e o WhatsApp abre de verdade.
   - O painel traz os avisos novos quando o profissional volta para a tela inicial.
   - Primeiro teste: Daniel (profissional, amigo do Raí) e a paciente dele, Júlia.
-- **Próximo:** etapa 4, avisos chegando na hora no painel (sem recarregar) e notificação no celular.
+- **04/12 · Etapa 4 feita e testada no ar.**
+  - **Tempo real:** treino, peso, refeição fora do plano e mensagem aparecem no painel na hora, sem recarregar, com um aviso na tela.
+  - **App do aluno:** procura a resposta da equipe a cada 20 s enquanto está aberto e avisa "Sua equipe respondeu".
+  - **Notificação no celular do profissional:** função  no Supabase (supabase/functions/avisar).
+    - Ela cria sozinha as chaves de envio, guardadas em push_cfg, que ninguém além dela lê.
+    - O app do aluno chama a função depois de enviar. Ela junta os avisos novos e manda para cada aparelho com notificação ligada (push_subs).
+    - Verificação de JWT desligada, porque a chave pública nova não é JWT. Chamar de novo não repete o aviso.
+  - **Painel instalável:** manifesto, ícone R, sw.js. No iPhone, a notificação só funciona com o painel adicionado à Tela de Início (exigência da Apple).
+  - **Gerar link novo:** botão na ficha. O link antigo mostra "Este link foi trocado".
+  - **Página de privacidade:** site/privacidade.html, ligada no aceite do aluno e na conta do profissional.
+  - **Banco:** supabase/003 (tabelas de notificação) e 004 (acesso da função às tabelas). Testado que a chave pública não lê nenhuma tabela.
+  - **Falta validar:** a notificação chegando num celular de verdade. Precisa que alguém toque em Permitir no próprio aparelho.
+  - **Limite conhecido:** ao gerar link novo, o histórico guardado só no celular do aluno (gráficos de treino) recomeça. O que está na nuvem fica.
+- **Próximo:** teste real com o Daniel e a Júlia. Antes de clientes pagando: plano Pro (backup, sem pausa).
 
 ## O que precisava do Raí (resolvido)
 
