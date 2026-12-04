@@ -738,6 +738,7 @@
   // ---- passo 2
   const campo = (rot, path, val, extra = '') => `<label>${rot}<input data-path="${path}" value="${e(val ?? '')}" ${extra}></label>`;
   const numAttr = 'inputmode="decimal" autocomplete="off"';
+  const virgN = (v) => (typeof v === 'number' ? String(v).replace('.', ',') : v); // número salvo aparece com vírgula
 
   function desenharPlano() {
     const d = temDieta(cur.contrato), t = temTreino(cur.contrato);
@@ -763,13 +764,14 @@
               <button class="x" type="button" data-del="r.${ri}.itens.${ii}" aria-label="Apagar alimento">×</button>
             </div>
             <div class="item__l2">
-              ${campo('kcal', `r.${ri}.itens.${ii}.kcal`, it.kcal, numAttr)}
-              ${campo('Prot. g', `r.${ri}.itens.${ii}.p`, it.p, numAttr)}
-              ${campo('Carbo g', `r.${ri}.itens.${ii}.c`, it.c, numAttr)}
-              ${campo('Gord. g', `r.${ri}.itens.${ii}.g`, it.g, numAttr)}
+              ${campo('kcal', `r.${ri}.itens.${ii}.kcal`, virgN(it.kcal), numAttr)}
+              ${campo('Prot. g', `r.${ri}.itens.${ii}.p`, virgN(it.p), numAttr)}
+              ${campo('Carbo g', `r.${ri}.itens.${ii}.c`, virgN(it.c), numAttr)}
+              ${campo('Gord. g', `r.${ri}.itens.${ii}.g`, virgN(it.g), numAttr)}
             </div>
+            ${it.ref ? `<small class="item__ref" id="ref-${ri}-${ii}">${refTxt(it.ref)}</small>` : ''}
           </div>`).join('')}
-        <button class="btn btn--line mini" type="button" data-add="r.${ri}">+ alimento</button>
+        <div class="bloco__acts"><button class="btn btn--acc mini" type="button" data-bibal="${ri}">Biblioteca de alimentos</button><button class="btn btn--line mini" type="button" data-add="r.${ri}">+ alimento</button></div>
         ${campo('Trocas liberadas', `r.${ri}.trocas`, r.trocas, 'placeholder="Ex.: Pão ↔ 2 fatias de pão integral"')}
       </div>`).join('');
     total();
@@ -819,6 +821,117 @@
       box.hidden = true; desenharTreino(); toast(`${bibSel.length} exercício(s) no treino. Ajuste séries, repetições e descanso.`);
     }
   }
+  // ---- biblioteca de alimentos (TACO, alimentos.js) + alimentos criados pelo profissional (localStorage 'rf-alimentos')
+  // item vindo da biblioteca guarda ref = valores da porção de referência; mudando a quantidade, as calorias se ajustam
+  const CHAVE_AL = 'rf-alimentos', UNS = { g: 'g', ml: 'ml', un: 'unidade' };
+  const virg = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const porTxt = (por, un) => un === 'un' ? `${virg(por)} ${por === 1 ? 'unidade' : 'unidades'}` : `${virg(por)} ${un}`;
+  const macTxt = (x) => `${porTxt(x.por, x.un)} · ${Math.round(x.kcal)} kcal · P ${virg(x.p)} · C ${virg(x.c)} · G ${virg(x.g)}`;
+  const refTxt = (r) => `Da biblioteca: ${macTxt(r)}. Mude a quantidade (${r.un === 'un' ? 'ex.: 2 unidades' : `ex.: 150 ${r.un}`}) e as calorias se ajustam.`;
+  const meusAl = () => { try { const l = JSON.parse(localStorage.getItem(CHAVE_AL) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
+  const todosAl = () => [...meusAl().map((x) => ({ ...x, seu: true, id: 'u:' + x.n })), ...(window.ALIMENTOS || []).map((x) => ({ ...x, id: 't:' + (x.taco ?? x.n) }))];
+  const catsAl = () => [...new Set([...(window.ALIMENTOS || []).map((x) => x.cat), ...meusAl().map((x) => x.cat)])];
+  // "150 g", "0,2 kg", "200ml", "150" → número na unidade da referência; null se não der para entender (ex.: "2 colheres")
+  function qtdRef(q, un) {
+    const s = String(q || '').trim().toLowerCase().replace(',', '.'), m = s.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+    if (!m) return null;
+    const x = +m[1], u = m[2].replace(/\.$/, '').trim();
+    if (un === 'un') return /^(g|gr|gramas?|kg|ml|l|litros?)$/.test(u) ? null : x;
+    if (!u || /^(g|gr|gramas?|ml)$/.test(u)) return x;
+    if (/^(kg|l|litros?)$/.test(u)) return x * 1000;
+    return null;
+  }
+  const escala = (r, x) => { const f = x / (r.por || 1); return { kcal: Math.round(r.kcal * f), p: Math.round(r.p * f * 10) / 10, c: Math.round(r.c * f * 10) / 10, g: Math.round(r.g * f * 10) / 10 }; };
+  function recalc(it, base) {
+    const x = qtdRef(it.q, it.ref.un), dica = $(`ref-${base.split('.')[1]}-${base.split('.')[3]}`);
+    if (x == null) { if (dica) dica.textContent = `Não entendi a quantidade. ${it.ref.un === 'un' ? 'Escreva o número de unidades, ex.: 2' : `Escreva em ${it.ref.un}, ex.: 150 ${it.ref.un}`}. As calorias ficaram como estavam.`; return; }
+    Object.assign(it, escala(it.ref, x));
+    ['kcal', 'p', 'c', 'g'].forEach((k) => { const el = s2.querySelector(`[data-path="${base}.${k}"]`); if (el) el.value = String(it[k]).replace('.', ','); });
+    if (dica) dica.textContent = refTxt(it.ref);
+  }
+
+  let alRef = 0, alSel = [], alCat = 'Todos', alQ = '';
+  function abreBibAl(ri) {
+    alRef = ri; alSel = []; alCat = 'Todos'; alQ = '';
+    let box = $('alBox');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'alBox'; box.className = 'cb bibx'; document.body.appendChild(box);
+      box.addEventListener('click', cliqueAl);
+      box.addEventListener('input', (ev) => { if (ev.target.id === 'alQ') { alQ = ev.target.value; listaAl(); } });
+      box.addEventListener('submit', salvaNovoAl);
+    }
+    telaAl(); box.hidden = false;
+  }
+  function telaAl() {
+    $('alBox').innerHTML = `<div class="cb__in bibx__in alx__in" role="dialog" aria-modal="true" aria-label="Biblioteca de alimentos">
+      <div class="bibx__top"><h2>Biblioteca de alimentos</h2><button type="button" class="x" data-alfecha aria-label="Fechar">×</button></div>
+      <input id="alQ" type="search" placeholder="Buscar: arroz, frango, banana…" autocomplete="off" value="${e(alQ)}">
+      <div class="chips bibx__g">${['Todos', ...catsAl()].map((c) => `<button type="button" data-alcat="${e(c)}" aria-pressed="${c === alCat}">${e(c)}</button>`).join('')}</div>
+      <div class="bibx__lista" id="alLista"></div>
+      <div class="alx__pe"><button class="btn btn--line" type="button" data-alnovo>Adicionar alimento novo</button><button class="btn btn--acc" type="button" data-alok id="alOk" disabled>Escolha os alimentos</button></div>
+      <small class="alx__fonte">Valores por 100 g da Tabela TACO (Unicamp). Confira o rótulo quando for marca específica.</small></div>`;
+    listaAl();
+  }
+  function listaAl() {
+    const q = semAc(alQ.trim()), l = todosAl().filter((x) => (alCat === 'Todos' || x.cat === alCat) && (!q || semAc(x.n).includes(q)));
+    $('alLista').innerHTML = l.map((x) => { const on = alSel.includes(x.id);
+      return `<button type="button" class="bibx__i ${on ? 'on' : ''}" data-alid="${e(x.id)}">${x.f ? `<span class="bibx__img alx__img"><img src="img/alimentos/${e(x.f)}.webp" alt="" loading="lazy"></span>` : `<span class="bibx__img is-ic">${Fit.emo('maca')}</span>`}<span><b>${e(x.n)}${x.seu ? '<em class="alx__seu">seu</em>' : ''}</b><small class="num">${macTxt(x)}</small></span><i>${on ? '✓' : '+'}</i></button>`; }).join('')
+      || '<p class="vz">Nenhum alimento com esse nome. Toque em "Adicionar alimento novo" para cadastrar.</p>';
+    const ok = $('alOk'); ok.disabled = !alSel.length; ok.textContent = alSel.length ? `Adicionar ${alSel.length} à refeição` : 'Escolha os alimentos';
+  }
+  function formAl() {
+    const cats = catsAl();
+    $('alBox').innerHTML = `<form class="cb__in bibx__in alx__in alx__form" role="dialog" aria-modal="true" aria-label="Alimento novo" novalidate>
+      <div class="bibx__top"><h2>Alimento novo</h2><button type="button" class="x" data-alvolta aria-label="Voltar">×</button></div>
+      <div class="alx__campos">
+        <label>Nome<input name="n" placeholder="Ex.: Whey da marca X" autocomplete="off" required></label>
+        <label>Categoria<select name="cat">${cats.map((c) => `<option>${e(c)}</option>`).join('')}</select></label>
+        <div class="alx__2"><label>Porção<input name="por" inputmode="decimal" value="100" autocomplete="off"></label>
+          <label>Medida<select name="un">${Object.entries(UNS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label></div>
+        <p class="help">Valores dessa porção, como estão no rótulo ou na tabela.</p>
+        <div class="alx__2"><label>Calorias (kcal)<input name="kcal" inputmode="decimal" autocomplete="off"></label><label>Proteína (g)<input name="p" inputmode="decimal" autocomplete="off"></label></div>
+        <div class="alx__2"><label>Carboidrato (g)<input name="c" inputmode="decimal" autocomplete="off"></label><label>Gordura (g)<input name="g" inputmode="decimal" autocomplete="off"></label></div>
+        <p class="err" id="alErr" role="alert"></p>
+      </div>
+      <div class="alx__pe"><button class="btn btn--line" type="button" data-alvolta>Voltar</button><button class="btn btn--acc" type="submit">Salvar alimento</button></div></form>`;
+    $('alBox').querySelector('[name=n]').focus();
+  }
+  function salvaNovoAl(ev) {
+    ev.preventDefault();
+    const f = ev.target.elements, v = (k) => String(f[k].value).trim(), err = [];
+    const nb = (k, rot, obr) => { const t = v(k).replace(',', '.'); if (!t) { if (obr) err.push(`Preencha ${rot.toLowerCase()}.`); return 0; } const x = Number(t); if (!Number.isFinite(x) || x < 0) { err.push(`${rot}: use só número (ex.: 12,5).`); return 0; } return x; };
+    const n = v('n'); if (!n) err.push('Dê um nome ao alimento.');
+    const por = nb('por', 'Porção', true); if (!err.length && por <= 0) err.push('A porção precisa ser maior que zero.');
+    const kcal = nb('kcal', 'Calorias', true), p = nb('p', 'Proteína'), c = nb('c', 'Carboidrato'), g = nb('g', 'Gordura');
+    const lista = meusAl();
+    if (n && lista.some((x) => semAc(x.n) === semAc(n))) err.push('Você já tem um alimento com esse nome.');
+    if (err.length) { $('alErr').textContent = err.join(' '); return; }
+    const novo = { n, cat: v('cat') || 'Outros', por, un: UNS[v('un')] ? v('un') : 'g', kcal, p, c, g };
+    lista.unshift(novo); localStorage.setItem(CHAVE_AL, JSON.stringify(lista));
+    alSel = [...alSel, 'u:' + n]; alQ = ''; alCat = 'Todos';
+    telaAl(); toast('Alimento salvo. Ele fica na sua biblioteca.');
+  }
+  function cliqueAl(ev) {
+    const box = $('alBox'), b = ev.target.closest('button');
+    if (ev.target === box || b?.dataset.alfecha != null) { box.hidden = true; return; }
+    if (!b) return;
+    if (b.dataset.alvolta != null) return telaAl();
+    if (b.dataset.alnovo != null) return formAl();
+    if (b.dataset.alcat) { alCat = b.dataset.alcat; box.querySelectorAll('[data-alcat]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.alcat === alCat)); return listaAl(); }
+    if (b.dataset.alid) { const id = b.dataset.alid; alSel = alSel.includes(id) ? alSel.filter((x) => x !== id) : [...alSel, id]; return listaAl(); }
+    if (b.dataset.alok != null) {
+      const ref = cur.dieta.refeicoes[alRef], todos = todosAl();
+      ref.itens = ref.itens.filter((x) => String(x.a).trim());
+      alSel.forEach((id) => {
+        const x = todos.find((y) => y.id === id); if (!x) return;
+        const r = { por: x.por, un: x.un, kcal: x.kcal, p: x.p, c: x.c, g: x.g };
+        ref.itens.push({ a: x.n, q: porTxt(x.por, x.un), ...escala(r, x.por), ref: r });
+      });
+      if (!ref.itens.length) ref.itens.push(vazioItem());
+      box.hidden = true; desenharDieta(); toast(`${alSel.length} alimento(s) na refeição. Ajuste as quantidades.`);
+    }
+  }
+
   function desenharTreino() {
     $('dias').innerHTML = cur.treino.dias.map((dia, di) => `
       <div class="card bloco">
@@ -860,11 +973,14 @@
   s2.addEventListener('input', (ev) => {
     const path = ev.target.dataset.path; if (!path) return;
     const [o, k] = alvo(path); o[k] = ev.target.value;
+    if (o.ref && /^r\.\d+\.itens\.\d+\.q$/.test(path)) recalc(o, path.slice(0, -2));
+    else if (o.ref && /^r\.\d+\.itens\.\d+\.(kcal|p|c|g)$/.test(path)) { delete o.ref; const [, ri, , ii] = path.split('.'); $(`ref-${ri}-${ii}`)?.remove(); } // valor digitado à mão: vira item manual
     if (path.startsWith('r.')) total();
   });
   s2.addEventListener('change', (ev) => { if (ev.target.dataset.path?.endsWith('.tipo')) desenharTreino(); });
   s2.addEventListener('click', (ev) => {
     const bib = ev.target.closest('[data-bib]'); if (bib) return abreBib(+bib.dataset.bib);
+    const bal = ev.target.closest('[data-bibal]'); if (bal) return abreBibAl(+bal.dataset.bibal);
     const add = ev.target.closest('[data-add]'), del = ev.target.closest('[data-del]');
     if (add) {
       const [tipo, i] = add.dataset.add.split('.');
@@ -896,7 +1012,7 @@
     if (temDieta(cur.contrato)) {
       const refeicoes = cur.dieta.refeicoes.map((r) => ({
         h: r.h, t: r.t.trim() || 'Refeição', trocas: (r.trocas || '').trim(),
-        itens: r.itens.filter((i) => String(i.a).trim()).map((i) => ({ a: String(i.a).trim(), q: String(i.q || '').trim(), kcal: num(i.kcal), p: num(i.p), c: num(i.c), g: num(i.g) }))
+        itens: r.itens.filter((i) => String(i.a).trim()).map((i) => ({ a: String(i.a).trim(), q: String(i.q || '').trim(), kcal: num(i.kcal), p: num(i.p), c: num(i.c), g: num(i.g), ...(i.ref ? { ref: i.ref } : {}) }))
       })).filter((r) => r.itens.length);
       if (!refeicoes.length) erros.push('Coloque pelo menos um alimento na dieta (ou toque em "Usar exemplo").');
       plano.dieta = { agua: num(cur.dieta.agua) || 2, refeicoes };

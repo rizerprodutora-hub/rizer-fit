@@ -296,3 +296,15 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .bibx__img.anim img:last-child{animation:bibAlt 1.2s steps(1) infinite}
 .bibx__img.is-ic svg{width:26px;height:26px}
 @keyframes bibAlt{0%{opacity:0}50%{opacity:1}}
+
+/* biblioteca de alimentos (mesma base da biblioteca de exercícios) */
+.alx__img img{inset:0;width:100%;height:100%;object-fit:cover}
+.alx__seu{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font:700 11px var(--h);font-style:normal;vertical-align:2px;background:var(--acc);color:var(--on-acc)}
+.alx__pe{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.alx__pe .btn{min-height:50px;font-size:14px;padding-left:10px;padding-right:10px}
+.alx__fonte{color:var(--mut);font-size:11.5px;line-height:1.4;text-align:center}
+.alx__form{grid-template-rows:auto 1fr auto}
+.alx__campos{display:grid;gap:12px;overflow:auto;padding:2px}
+.alx__2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.alx__campos .err{margin:0}
+.item__ref{color:var(--mut);font-size:12px;line-height:1.4}
