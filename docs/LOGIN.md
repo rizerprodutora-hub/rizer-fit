@@ -1,6 +1,6 @@
 # Estudo: login e dados na nuvem (Rizer Fit)
 
-04/12/2026 · Claude · estado: **Proposto** (aguardando o Raí)
+04/12/2026 · Claude · estado: **Em execução** (etapa 1 feita)
 
 ## O problema que o login resolve
 
@@ -59,7 +59,13 @@ Cada profissional só enxerga os próprios alunos (regra de segurança no banco)
 
 A demo pública continua como está (sem login), para qualquer um testar.
 
-## O que precisa do Raí
+## Andamento
+
+- **04/12 · Etapa 1 feita.** O Raí aprovou o grátis. Projeto `rizer-fit` criado na organização `rizer` (a mesma do Rizer OS), região São Paulo, plano grátis. O banco foi aplicado com `supabase/001_rizer_fit.sql`: 6 tabelas, todas com regra de segurança. O endereço e a chave pública estão em `site/nuvem.js`.
+  Testado com a chave pública: ler a tabela de alunos é negado; código falso devolve "link inválido"; criar conta sem login é negado.
+- **Próximo:** etapa 2, login do profissional no painel. Antes, configurar no Supabase o endereço do site para o link de acesso por e-mail.
+
+## O que precisava do Raí (resolvido)
 
 1. Aprovar o Supabase grátis agora, ou esperar os 3 primeiros clientes pagando (o README hoje diz esperar).
 2. Fazer login na conta do Supabase (/mcp) para o Claude criar o projeto. Senha e chave não passam pelo chat.
