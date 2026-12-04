@@ -569,3 +569,19 @@ html:not(.claro) .days--big button[aria-pressed="true"]{background:linear-gradie
 html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days--big button[aria-pressed="true"] small{color:#0E1116}
 .days--big button[aria-pressed="true"]{flex-grow:3.2}
 .days--big button[aria-pressed="true"] small{white-space:normal;line-height:1.2}
+/* água: anotar quanto bebeu e ver/apagar os registros */
+.alog{display:grid;gap:10px;margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surf)}
+.alog[hidden]{display:none}
+.alog__add{display:grid;gap:6px;font-weight:700;font-size:14px}
+.alog__in{display:flex;gap:8px}
+.alog__in input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--elev);color:var(--fg);font:600 16px inherit;font-family:inherit}
+.alog__in .btn{min-height:44px;padding:0 16px;background:var(--c-agua);color:#fff}
+.alog__chips{display:flex;gap:6px;flex-wrap:wrap}
+.alog__chips button{padding:8px 12px;border:1px solid var(--line);border-radius:99px;background:var(--elev);color:var(--fg);font:600 13px inherit;font-family:inherit;cursor:pointer}
+.alog__t{color:var(--mut);font-size:12px}
+.alog__lista{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.alog__lista li{display:flex;align-items:center;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.alog__lista li span{color:var(--mut);font-size:13px;width:44px}
+.alog__lista li b{flex:1}
+.alog__lista li button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mut);font-size:18px;line-height:1;cursor:pointer}
+.alog__zera{justify-self:start;border:0;background:none;color:var(--err);font:600 13px inherit;font-family:inherit;padding:4px 0;cursor:pointer}

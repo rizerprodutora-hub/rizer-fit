@@ -84,6 +84,14 @@
   const L = (ml) => (ml / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   if (st.agua && !st.aguaMl) { st.aguaMl = {}; for (const k in st.agua) st.aguaMl[k] = st.agua[k] * 250; } // formato antigo (copos)
   st.aguaMl ||= {}; st.goles ||= {}; st.garrafa ||= 500; // tamanho da garrafa: o aluno escolhe
+  // cada gole vira { ml, h }; o que estava somado sem registro (versão antiga) vira um registro "antes"
+  for (const d of new Set([...Object.keys(st.goles), ...Object.keys(st.aguaMl)])) {
+    const l = (st.goles[d] || []).map((x) => (typeof x === 'number' ? { ml: x } : x)), soma = l.reduce((t, x) => t + x.ml, 0);
+    if ((st.aguaMl[d] || 0) > soma) l.unshift({ ml: st.aguaMl[d] - soma });
+    st.goles[d] = l; st.aguaMl[d] = Math.max(soma, st.aguaMl[d] || 0);
+  }
+  let alogAberto = false;
+  const hora = (t) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'antes');
 
   // ---- peças visuais
   const anel = (pct, valor, sub) => `<div class="ring${pct >= 100 ? ' is-full' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring__bg"/><circle cx="60" cy="60" r="52" class="ring__fg" pathLength="100" style="stroke-dasharray:${pct} 100"/></svg><div><b class="num">${valor}</b><small>${sub}</small></div></div>`;
@@ -111,7 +119,12 @@
       </div>
       <div class="water__info"><b class="num"><span id="litros">${L(n)}</span> L</b><small class="num" id="aguaFalta">${falta ? `faltam ${L(falta)} L de ${L(metaMl)} L` : 'Meta do dia batida'}</small>
         <button class="btn btn--acc water__add" data-agua="${g}">${Fit.emo('garrafa')} + ${g >= 1000 ? L(g) + ' L' : g + ' ml'}</button>
-        <div class="water__row"><button class="water__mini" data-agua="250">+ copo 250 ml</button><button class="water__mini" data-agua="-1"${(st.goles[hoje] || []).length ? '' : ' disabled'}>Desfazer</button><button class="water__mini" data-gcfg aria-expanded="false">Personalizar</button></div></div>
+        <div class="water__row"><button class="water__mini" data-agua="250">+ copo 250 ml</button><button class="water__mini" data-agua="-1"${n ? '' : ' disabled'}>Desfazer</button><button class="water__mini" data-alog aria-expanded="${alogAberto}">Anotar</button><button class="water__mini" data-gcfg aria-expanded="false">Personalizar</button></div></div>
+    </div>
+    <div class="alog" id="alog"${alogAberto ? '' : ' hidden'}>
+      <label class="alog__add"><span>Quanto você bebeu?</span><span class="alog__in"><input inputmode="numeric" id="alogMl" placeholder="ml"><button class="btn btn--acc" data-alogadd>Adicionar</button></span></label>
+      <div class="alog__chips">${[100, 200, 300, 500].map((v) => `<button data-agua="${v}">+${v} ml</button>`).join('')}</div>
+      ${(st.goles[hoje] || []).length ? `<small class="alog__t">Registros de hoje</small><ul class="alog__lista">${(st.goles[hoje] || []).map((x, i) => `<li><span class="num">${hora(x.h)}</span><b class="num">${x.ml >= 1000 ? L(x.ml) + ' L' : x.ml + ' ml'}</b><button data-agdel="${i}" aria-label="Apagar ${x.ml} ml">×</button></li>`).reverse().join('')}</ul><button class="alog__zera" data-agzera>Zerar a água de hoje</button>` : '<small class="alog__t">Nenhum registro hoje.</small>'}
     </div>
     <div class="gcfg" id="gcfg" hidden><small>Quanto cabe na sua garrafa?</small><div class="gcfg__opts">${[300, 500, 750, 1000, 1500, 2000].map((v) => `<button data-gsize="${v}" aria-pressed="${v === g}">${v >= 1000 ? L(v) + ' L' : v + ' ml'}</button>`).join('')}</div>
       <label class="gcfg__own">Outro tamanho <input inputmode="numeric" id="gOwn" placeholder="ml" value="${[300, 500, 750, 1000, 1500, 2000].includes(g) ? '' : g}"><button data-gsize="own">Salvar</button></label></div>`;
@@ -447,13 +460,19 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.lista) { const a = b.dataset.lista, l = (st.lista ||= []); l.includes(a) ? l.splice(l.indexOf(a), 1) : l.push(a); save(); return draw(); }
     if (b.dataset.bibg) { bibG = b.dataset.bibg; return draw(); }
     if (b.dataset.bib) { bibSel = +b.dataset.bib < 0 ? null : +b.dataset.bib; draw(); scrollTo(0, 0); return; }
+    if (b.dataset.alog != null) { alogAberto = !alogAberto; return draw(); }
+    if (b.dataset.alogadd != null) { const v = Math.round(+$('alogMl').value); if (!(v > 0 && v <= 5000)) return toast('Digite entre 1 e 5000 ml'); (st.goles[hoje] ||= []).push({ ml: v, h: Date.now() }); st.aguaMl[hoje] = st.goles[hoje].reduce((t, x) => t + x.ml, 0); save(); draw(); return toast(`+${v} ml anotado`); }
+    if (b.dataset.agdel != null) { const l = st.goles[hoje] || []; l.splice(+b.dataset.agdel, 1); st.aguaMl[hoje] = l.reduce((t, x) => t + x.ml, 0); save(); return draw(); }
+    if (b.dataset.agzera != null) { if (!confirm('Zerar a água de hoje?')) return; st.goles[hoje] = []; st.aguaMl[hoje] = 0; save(); draw(); return toast('Água de hoje zerada'); }
     if (b.dataset.agua) {
       const v = +b.dataset.agua, l = (st.goles[hoje] ||= []);
-      if (v < 0) { if (!l.length) return; st.aguaMl[hoje] = Math.max(0, (st.aguaMl[hoje] || 0) - l.pop()); } else { l.push(v); st.aguaMl[hoje] = (st.aguaMl[hoje] || 0) + v; }
+      if (v < 0) { if (!l.length) return; l.pop(); } else l.push({ ml: v, h: Date.now() });
+      st.aguaMl[hoje] = l.reduce((t, x) => t + x.ml, 0);
+      if (alogAberto) { save(); return draw(); }
       const n = st.aguaMl[hoje]; save();
       $('fill').style.setProperty('--lvl', Math.min(100, (n / metaMl) * 100) + '%'); $('litros').textContent = L(n);
       $('aguaFalta').textContent = n >= metaMl ? 'Meta do dia batida' : `faltam ${L(metaMl - n)} L de ${L(metaMl)} L`;
-      app.querySelector('[data-agua="-1"]').disabled = !l.length;
+      app.querySelector('[data-agua="-1"]').disabled = !n;
       if (v > 0) { const d = document.createElement('i'); d.className = 'drop'; app.querySelector('.bottle').appendChild(d); setTimeout(() => d.remove(), 900); if (n >= metaMl && n - v < metaMl) { toast('Meta de água batida!'); confete(['#1E9BFF', '#7CC4FF', '#FFFFFF']); } }
       return;
     }
