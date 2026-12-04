@@ -13,6 +13,7 @@
     cronometro: '<circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M12 13.5l3-3M18.3 6.7l1.4-1.4"/>',
     tigela: '<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 11c0-3 2-5 4-5M12 11c.5-3.5 3-5.5 5.5-5.5"/>',
     troca: '<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/>',
+    cardio: '<path d="M12 20.5s-8.5-5-8.5-11A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.9c0 6-8.5 11-8.5 11Z"/><path d="M3.5 12.5h4l1.5-3 3 6 1.5-3h7"/>',
     trofeu: '<path d="M7 3.5h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5.5H4V7a3 3 0 0 0 3 3M17 5.5h3V7a3 3 0 0 1-3 3M12 13.5v4M8.5 20.5h7"/>'
   };
   const APELIDO = { '1f4b3': 'plano', '1f4f1': 'celular', '2705': 'ok', '1f465': 'equipe', '1f37d': 'prato', '1f3cb': 'halter', '1f4a7': 'gota', '23f1': 'cronometro', '1f957': 'tigela', '1f501': 'troca', '1f3c6': 'trofeu', '1f4aa': 'halter' };

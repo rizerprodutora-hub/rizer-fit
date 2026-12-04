@@ -163,7 +163,7 @@
         ${dia.ex.map((x, xi) => `
           <div class="item">
             <div class="item__l1">
-              ${campo('Exercício', `d.${di}.ex.${xi}.n`, x.n, 'placeholder="Ex.: Supino reto"')}
+              ${campo('Exercício', `d.${di}.ex.${xi}.n`, x.n, 'placeholder="Comece a digitar: supino, agachamento…" list="catalogo-ex" autocomplete="off"')}
               <button class="x" type="button" data-del="d.${di}.ex.${xi}" aria-label="Apagar exercício">×</button>
             </div>
             <div class="item__l2 item__l2--ex">
@@ -338,4 +338,11 @@
   };
 
   migrar().then(home);
+})();
+
+// sugestões de exercício (catálogo com desenho): o profissional digita e escolhe; o aluno vê o boneco certo
+(() => {
+  const dl = document.createElement('datalist'); dl.id = 'catalogo-ex';
+  dl.innerHTML = (window.EXERCICIOS || []).map((c) => `<option value="${c.n}">${c.g}</option>`).join('');
+  document.body.appendChild(dl);
 })();

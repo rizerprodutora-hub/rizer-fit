@@ -31,17 +31,27 @@ window.PLANO_EXEMPLO = {
     dias: [
       { nome: 'A · Peito, ombro e tríceps', ex: [
         { n: 'Supino reto com barra', s: 4, r: '8–10', d: 90, tipo: 'reps', o: 'Desça em 3 segundos.' },
+        { n: 'Supino inclinado com halteres', s: 3, r: '10–12', d: 75, tipo: 'reps' },
         { n: 'Desenvolvimento com halteres', s: 3, r: '10–12', d: 75, tipo: 'reps' },
-        { n: 'Tríceps na polia', s: 3, r: '12', d: 60, tipo: 'reps' },
-        { n: 'Prancha', s: 3, r: '30', d: 45, tipo: 'tempo', o: 'Tempo em segundos.' }] },
+        { n: 'Elevação lateral', s: 3, r: '12–15', d: 60, tipo: 'reps' },
+        { n: 'Tríceps corda', s: 3, r: '12', d: 60, tipo: 'reps' }] },
       { nome: 'B · Pernas', ex: [
         { n: 'Agachamento livre', s: 4, r: '8–10', d: 120, tipo: 'reps', o: 'Primeira série é aquecimento.' },
         { n: 'Leg press 45°', s: 3, r: '12', d: 90, tipo: 'reps' },
-        { n: 'Cadeira flexora', s: 3, r: '12', d: 60, tipo: 'reps' }] },
+        { n: 'Cadeira extensora', s: 3, r: '12–15', d: 60, tipo: 'reps' },
+        { n: 'Cadeira flexora', s: 3, r: '12', d: 60, tipo: 'reps' },
+        { n: 'Panturrilha em pé', s: 4, r: '15', d: 45, tipo: 'reps' }] },
       { nome: 'C · Costas e bíceps', ex: [
         { n: 'Puxada na frente', s: 4, r: '10', d: 90, tipo: 'reps' },
         { n: 'Remada baixa', s: 3, r: '10–12', d: 75, tipo: 'reps' },
-        { n: 'Rosca direta', s: 3, r: '12', d: 60, tipo: 'reps' }] }
+        { n: 'Remada curvada', s: 3, r: '10', d: 75, tipo: 'reps' },
+        { n: 'Rosca direta', s: 3, r: '12', d: 60, tipo: 'reps' },
+        { n: 'Rosca martelo', s: 3, r: '12', d: 60, tipo: 'reps' }] },
+      { nome: 'D · Cardio e abdômen', ex: [
+        { n: 'Esteira', s: 1, r: '1200', d: 60, tipo: 'tempo', o: '20 minutos em ritmo de conversa.' },
+        { n: 'Abdominal', s: 3, r: '15', d: 45, tipo: 'reps' },
+        { n: 'Elevação de pernas', s: 3, r: '12', d: 45, tipo: 'reps' },
+        { n: 'Prancha lateral', s: 3, r: '30', d: 45, tipo: 'tempo', o: 'Tempo em segundos, cada lado.' }] }
     ]
   }
 };
