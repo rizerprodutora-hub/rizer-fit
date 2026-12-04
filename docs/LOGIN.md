@@ -1,6 +1,6 @@
 # Estudo: login e dados na nuvem (Rizer Fit)
 
-04/12/2026 · Claude · estado: **Em execução** (etapas 1 e 2 feitas e testadas)
+04/12/2026 · Claude · estado: **Em execução** (etapas 1 a 3 feitas e testadas)
 
 ## O problema que o login resolve
 
@@ -65,7 +65,15 @@ A demo pública continua como está (sem login), para qualquer um testar.
   Testado com a chave pública: ler a tabela de alunos é negado; código falso devolve "link inválido"; criar conta sem login é negado.
 - **04/12 · Etapa 2 feita (commit 54588ac).** O endereço do site está configurado no login do Supabase. O painel tem um botão de nuvem: sem senha, o profissional recebe um link no e-mail. Quando entra, os alunos vêm da conta e cada mudança sobe sozinha (alunos, pagamentos, respostas). Sem internet, salva no aparelho e envia depois. No primeiro acesso, o painel oferece levar os alunos daquele aparelho; os de exemplo da demo ficam de fora. Sem login, a demo funciona como antes.
   Testado no ar com o e-mail do Raí: o link chegou e o painel entrou. Um aluno de teste e o pagamento dele subiram para a nuvem e voltaram depois de apagar a cópia do aparelho (como se fosse outro celular). Apagar o aluno também apagou na nuvem.
-- **Próximo:** etapa 3, o app do aluno pelo código do link.
+- **04/12 · Etapa 3 feita.**
+  - O link do aluno tem um código (?t=). Com ele, o app busca o plano mais novo na nuvem; sem internet, usa o último guardado.
+  - Primeiro acesso: tela de aceite (LGPD) que diz o que vai para a equipe. Com "Agora não", tudo fica só no celular, e dá para ligar depois.
+  - Vão para o painel: treino concluído (estrelas, séries, tempo, recorde), peso, refeição fora do plano e mensagens. Tudo passa por uma fila: sem internet, sobe depois, com a hora certa.
+  - Na Home, o cartão "Fale com a equipe" mostra as respostas do profissional. O cartão "Meu peso" registra o peso.
+  - Link trocado (botão gerar link novo) mostra "Este link foi trocado".
+  - Testado com aluno de teste na conta do Raí: aceite, mensagem, peso e treino chegaram no painel; a resposta do painel apareceu no app. O aluno de teste foi apagado e a nuvem ficou vazia.
+  - Links antigos sem código continuam funcionando só no celular.
+- **Próximo:** etapa 4, avisos chegando na hora no painel (sem recarregar) e notificação no celular.
 
 ## O que precisava do Raí (resolvido)
 

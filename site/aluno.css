@@ -585,3 +585,27 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .alog__lista li b{flex:1}
 .alog__lista li button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mut);font-size:18px;line-height:1;cursor:pointer}
 .alog__zera{justify-self:start;border:0;background:none;color:var(--err);font:600 13px inherit;font-family:inherit;padding:4px 0;cursor:pointer}
+
+/* nuvem: aceite, conversa com a equipe e peso */
+.lgpd{display:grid;gap:14px;padding:48px 0 24px}
+.lgpd h1{font:800 28px var(--h)}
+.lgpd p{color:var(--mut);line-height:1.55}
+.lgpd p b{color:var(--fg)}
+.achat{border:1px solid var(--line);border-radius:18px;background:var(--surf);overflow:hidden}
+.achat__msgs{display:flex;flex-direction:column;gap:8px;padding:14px;max-height:340px;overflow:auto}
+.am{max-width:82%;display:grid;gap:3px}
+.am p{padding:10px 12px;border-radius:16px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.am small{font-size:11px;color:var(--mut)}
+.am--aluno{align-self:flex-end;text-align:right}
+.am--aluno p{background:var(--fg);color:var(--bg);border-bottom-right-radius:5px}
+.am--pro p{background:color-mix(in srgb,var(--fg) 8%,transparent);border-bottom-left-radius:5px}
+.am__vazio{color:var(--mut);font-size:14px;text-align:center;padding:8px 4px}
+.achat__in{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--line)}
+.achat__in textarea{flex:1;min-height:46px;resize:none;font:inherit;font-size:16px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.achat__in .btn{min-height:46px;padding:0 16px}
+.apeso{display:flex;gap:10px;align-items:flex-end;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surf)}
+.apeso label{flex:1;display:grid;gap:6px}
+.apeso small{color:var(--mut);font-size:13px}
+.apeso small b{color:var(--fg)}
+.apeso input{font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.apeso .btn{min-height:46px}

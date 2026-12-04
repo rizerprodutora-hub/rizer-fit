@@ -1,4 +1,6 @@
-/* Página do aluno. O plano vem do link (#...). O que o aluno marca fica só no celular dele. */
+/* Página do aluno. O plano vem do link (#...).
+   Link com código (?t=): o app busca o plano mais novo na nuvem e manda treino, peso, refeição fora do plano e mensagens para a equipe.
+   Sem código (demo ou link antigo), tudo fica só no celular, como antes. */
 (async () => {
   const F = window.FIT, $ = (id) => document.getElementById(id), e = Fit.esc, app = $('app');
   Fit.tema(); Fit.dock('aluno');
@@ -6,14 +8,91 @@
   const aplicaTema = () => { document.documentElement.classList.toggle('claro', temaAtual() === 'claro'); document.querySelector('meta[name=theme-color]')?.setAttribute('content', temaAtual() === 'claro' ? '#F3F5F9' : '#0B0D0F'); };
   aplicaTema();
   const token = location.hash.slice(1);
+  const tkRaw = new URLSearchParams(location.search).get('t') || '', tk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tkRaw) ? tkRaw : '';
+  const vazio = (t, d) => { app.innerHTML = `<div class="empty"><h1>${t}</h1><p>${d}</p></div>`; };
   let P;
-  if (token) {
-    try { P = await Fit.decode(token); } catch { app.innerHTML = '<div class="empty"><h1>Link incompleto</h1><p>Peça o link de novo para sua equipe.</p></div>'; return; }
-  } else P = window.PLANO_EXEMPLO;
+  if (token) { try { P = await Fit.decode(token); } catch { P = null; } } else if (!tk) P = window.PLANO_EXEMPLO;
 
-  const KEY = 'rf:' + (token.slice(-24) || 'exemplo');
+  // o que o aluno marca fica no celular; com código, a chave é o código (assim o link novo não perde o histórico)
+  const KEY = tk ? 'rf:t:' + tk : 'rf:' + (token.slice(-24) || 'exemplo');
+  const velho = 'rf:' + token.slice(-24);
+  if (tk && token && !localStorage.getItem(KEY) && localStorage.getItem(velho)) localStorage.setItem(KEY, localStorage.getItem(velho));
   const st = Object.assign({ comi: {}, agua: {}, troca: {}, hist: {}, evol: {}, sess: null, treinos: [], fimVer: null }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+  st.fila ||= []; st.msgs ||= []; st.pesos ||= [];
+
+  // ---- nuvem: plano mais novo, aceite (LGPD) e envio para a equipe
+  const carrega = (src) => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
+  let sb = null, nuvem = null;
+  if (tk && window.NUVEM) {
+    try {
+      if (!window.supabase) await carrega('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+      sb = supabase.createClient(NUVEM.url, NUVEM.chave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+    } catch { sb = null; }
+  }
+  if (sb) {
+    try {
+      const r = await Promise.race([sb.rpc('aluno_plano', { p_token: tk }), new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), 6000))]);
+      if (r.error) throw r.error;
+      if (!r.data) return vazio('Este link foi trocado', 'Sua equipe gerou um link novo. Peça para mandarem de novo.');
+      nuvem = r.data;
+      if (nuvem.plano && Object.keys(nuvem.plano).length) { P = { ...nuvem.plano, ate: nuvem.ate }; st.plano = P; save(); }
+    } catch { /* sem internet: usa o último plano guardado */ }
+  }
+  if (tk && !nuvem && st.plano) P = st.plano;
+  if (!P) return vazio('Link incompleto', 'Peça o link de novo para sua equipe.');
+
+  const ligado = () => !!(sb && nuvem && (nuvem.aceite || st.aceite) && !st.semNuvem);
+  function aceite() {
+    return new Promise((pronto) => {
+      app.innerHTML = `<section class="lgpd"><h1>Antes de começar</h1>
+        <p>Para <b>${e(nuvem.marca || 'sua equipe')}</b> acompanhar sua evolução, este app envia para ela os treinos que você fizer, seu peso, as refeições fora do plano e as mensagens que você escrever.</p>
+        <p>Só a sua equipe vê esses dados. Você pode pedir para apagar quando quiser.</p>
+        <button class="btn btn--acc btn--block btn--big" data-aceito>Concordo e continuar</button>
+        <button class="btn btn--line btn--block" data-agoranao>Agora não (fica só no meu celular)</button></section>`;
+      app.onclick = async (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        if (b.dataset.aceito != null) { b.disabled = true; try { await sb.rpc('aluno_aceitar', { p_token: tk }); } catch { /* manda depois */ } st.aceite = Date.now(); st.semNuvem = false; }
+        else if (b.dataset.agoranao != null) st.semNuvem = true; else return;
+        save(); app.onclick = null; pronto();
+      };
+    });
+  }
+  if (sb && nuvem && !nuvem.aceite && !st.aceite && !st.semNuvem) await aceite();
+  if (sb && nuvem && !nuvem.aceite && st.aceite) sb.rpc('aluno_aceitar', { p_token: tk }).then(() => {}, () => {});
+
+  // fila: o que o aluno faz entra aqui e sobe quando tiver internet (com a hora em que aconteceu)
+  let mandando = false;
+  function envia(tipo, dados) { if (!ligado()) return; st.fila.push({ tipo, dados: { ...dados, quando: Date.now() } }); save(); manda(); }
+  async function manda() {
+    if (!ligado() || mandando || !st.fila.length) return;
+    mandando = true;
+    try {
+      while (st.fila.length) {
+        const x = st.fila[0];
+        const r = x.tipo === 'msg' ? await sb.rpc('aluno_mensagem', { p_token: tk, p_txt: x.dados.txt }) : await sb.rpc('aluno_registrar', { p_token: tk, p_tipo: x.tipo, p_dados: x.dados });
+        if (r.error && !/inválid|grandes/.test(r.error.message)) throw r.error; // erro de conexão ou limite: tenta depois
+        st.fila.shift(); save();
+      }
+    } catch (err) { console.warn('[nuvem]', err.message || err); } finally { mandando = false; }
+  }
+  addEventListener('online', manda);
+  // mensagens com a equipe (as respostas aparecem aqui)
+  async function buscaMsgs() {
+    if (!ligado()) return;
+    try {
+      const r = await sb.rpc('aluno_mensagens', { p_token: tk });
+      if (r.error) throw r.error;
+      const pend = st.fila.filter((x) => x.tipo === 'msg').map((x) => ({ de: 'aluno', txt: x.dados.txt, criado: new Date(x.dados.quando).toISOString(), pend: 1 }));
+      st.msgs = [...r.data.reverse(), ...pend].slice(-30); save();
+      const el = $('msgs'); if (el) el.innerHTML = conversa();
+    } catch { /* sem internet: mostra as guardadas */ }
+  }
+  const horaMsg = (iso) => { const d = new Date(iso); return d.toLocaleDateString('sv') === new Date().toLocaleDateString('sv') ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
+  const conversa = () => st.msgs.length
+    ? st.msgs.slice(-8).map((m) => `<div class="am am--${m.de}"><p>${e(m.txt)}</p><small class="num">${m.de === 'pro' ? e(nuvem?.marca || 'Equipe') + ' · ' : ''}${m.pend ? 'enviando…' : horaMsg(m.criado)}</small></div>`).join('')
+    : '<p class="am__vazio">Mande sua dúvida ou conte como foi o dia. A resposta da equipe aparece aqui.</p>';
+  addEventListener('visibilitychange', () => { if (!document.hidden) { manda(); buscaMsgs(); } });
   // demonstração: já chega com 3 semanas de treinos feitos, para os gráficos e as estrelas aparecerem
   function semeia() {
     if (!F.demo || st.semeado || !P.treino?.dias?.length) return;
@@ -160,6 +239,9 @@
       ${temDieta ? dobra('compras', 'plano', 'Lista de compras', `${(st.lista || []).length} de ${new Set(R.flatMap((r, i) => itensDe(r, i).map((it) => it.a))).size} no carrinho`, compras()) : ''}
       ${temDieta && P.dieta.suplementos?.length ? dobra('supl', 'gota', 'Suplementos de hoje', `${(st.supl[hoje] || []).length} de ${P.dieta.suplementos.length} tomados`, suplView()) : ''}
       ${P.obs ? `<div class="obs"><b>Recado da equipe:</b> ${e(P.obs)}</div>` : ''}
+      ${ligado() ? `<h2 class="h2">Fale com a equipe</h2><div class="achat"><div class="achat__msgs" id="msgs">${conversa()}</div><div class="achat__in"><textarea id="msgTxt" rows="2" maxlength="2000" placeholder="Dúvida, como foi o treino, como está se sentindo…"></textarea><button class="btn btn--acc" data-msg>Enviar</button></div></div>`
+        : sb && nuvem && st.semNuvem ? '<button class="btn btn--line btn--block" style="margin-top:20px" data-ligar>Ligar o envio para a minha equipe</button>' : ''}
+      <h2 class="h2">Meu peso</h2><div class="apeso"><label><small>${st.pesos.length ? `Último: <b class="num">${String(st.pesos.at(-1).kg).replace('.', ',')} kg</b> em ${new Date(st.pesos.at(-1).d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : 'Pese-se em jejum, de manhã'}</small><input id="pesoKg" inputmode="decimal" placeholder="Ex.: 72,4"></label><button class="btn btn--line" data-peso>Salvar</button></div>
       ${st.treinos.length ? `<h2 class="h2">Últimos treinos</h2>${st.treinos.slice(0, 3).map(histItem).join('')}` : ''}
       <a class="btn btn--line btn--block" style="margin-top:20px" href="${Fit.wa(F.whatsapp, resumo())}" target="_blank" rel="noopener">Mandar meu resumo de hoje</a>`;
   }
@@ -306,7 +388,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <div class="tstats num"><span><b>${Fit.relogio(t.ms)}</b>tempo total</span><span><b>${t.feitas}/${t.total}</b>séries</span><span><b>${t.vol ? t.vol.toLocaleString('pt-BR') : '—'}</b>kg levantados</span></div>
       ${t.prs?.length ? `<div class="done__pr">${Fit.emo('trofeu')} Recorde em ${t.prs.map(e).join(', ')}</div>` : ''}
       <div class="done__list">${t.ex.map((x) => `<div><span>${e(x.n)}${x.nota ? `<small>“${e(x.nota)}”</small>` : ''}</span><b class="num">${x.ms ? Fit.relogio(x.ms) : 'não feito'}${x.parcial ? `<small>${x.parcial} séries</small>` : ''}</b></div>`).join('')}</div>
-      ${F.demo ? `<p class="done__msg">Parabéns, ${e(primeiro)}! Mais um treino na conta. Seu resumo já fica salvo aqui no app e a equipe acompanha a sua evolução.</p>` : `<a class="btn btn--acc btn--block btn--big" href="${Fit.wa(F.whatsapp, resumoTreino(t))}" target="_blank" rel="noopener">Mandar para a equipe</a>`}
+      ${ligado() ? '<p class="done__msg">Este treino já vai direto para a sua equipe.</p>' : F.demo ? `<p class="done__msg">Parabéns, ${e(primeiro)}! Mais um treino na conta. Seu resumo já fica salvo aqui no app e a equipe acompanha a sua evolução.</p>` : `<a class="btn btn--acc btn--block btn--big" href="${Fit.wa(F.whatsapp, resumoTreino(t))}" target="_blank" rel="noopener">Mandar para a equipe</a>`}
       <button class="btn btn--line btn--block" style="margin-top:10px" id="fimOk">Fechar</button></section>`;
   }
 
@@ -440,6 +522,11 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
 
   app.addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.msg != null) { const t = $('msgTxt'), txt = t.value.trim(); if (!txt) return toast('Escreva sua mensagem');
+      envia('msg', { txt }); st.msgs.push({ de: 'aluno', txt, criado: new Date().toISOString(), pend: 1 }); save(); t.value = ''; $('msgs').innerHTML = conversa(); toast('Mensagem enviada'); setTimeout(buscaMsgs, 1500); return; }
+    if (b.dataset.peso != null) { const kg = Math.round(parseFloat(($('pesoKg').value || '').replace(',', '.')) * 10) / 10; if (!(kg >= 25 && kg <= 350)) return toast('Digite seu peso em kg, ex.: 72,4');
+      st.pesos.push({ kg, d: Date.now() }); st.pesos = st.pesos.slice(-60); save(); envia('peso', { kg }); draw(); return toast(ligado() ? 'Peso salvo e enviado' : 'Peso salvo'); }
+    if (b.dataset.ligar != null) { st.semNuvem = false; save(); aceite().then(() => { draw(); manda(); buscaMsgs(); }); return; }
     if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); return draw(); }
     if (b.dataset.go) { tab = b.dataset.go; if (b.dataset.dsub) dsub = b.dataset.dsub; scrollTo(0, 0); return draw(); }
     if (b.dataset.dsub) { dsub = b.dataset.dsub; return draw(); }
@@ -453,6 +540,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       if (!f.txt) return toast('Escreva o que você comeu');
       if (k === 'x') (st.extra[hoje] ||= []).push(f);
       else { (st.fora[hoje] ||= {})[k] = f; const l = (st.comi[hoje] ||= []); if (!l.includes(+k)) l.push(+k); abertas.add(+k); }
+      envia('fora', { ...f, ref: k === 'x' ? 'Extra' : R[k]?.t || '' });
       save(); draw(); toast(f.kcal ? 'Lançado nas contas do dia' : 'Salvo. Coloque as calorias quando souber'); return; }
     if (b.dataset.tirafora != null) { delete (st.fora[hoje] || {})[b.dataset.tirafora]; save(); draw(); toast('Voltou para o plano'); return; }
     if (b.dataset.tiraextra != null) { (st.extra[hoje] || []).splice(+b.dataset.tiraextra, 1); save(); return draw(); }
@@ -513,6 +601,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
         ex: D.ex.map((x, xi) => ({ n: x.n, ms: feitasDe(xi) ? (s.exT[xi].fim || Date.now()) - s.exT[xi].ini : 0, parcial: feitasDe(xi) && feitasDe(xi) < x.s ? `${feitasDe(xi)}/${x.s}` : '', nota: s.notas?.[xi] || '' })) };
       Object.assign(t, avalia(t, ant));
       st.treinos = [t, ...st.treinos].slice(0, 20); st.fimVer = t;
+      envia('treino', { nome: t.nome, estrelas: t.estrelas, feitas, total, ms: t.ms, vol: t.vol, pr: prs.join(', ') });
       st.ultimoDia = s.dia; st.sess = null; clearInterval(restTimer); $('rest').hidden = true; save();
       draw(); scrollTo(0, 0); confete();
     }
@@ -525,4 +614,5 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     v[i.dataset.f] = i.value.replace(',', '.'); save();
   });
   draw();
+  manda(); buscaMsgs();
 })();

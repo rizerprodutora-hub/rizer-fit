@@ -394,7 +394,7 @@
         id: r.id, nome: r.nome, fone: r.fone || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token,
         criado: r.criado.slice(0, 10), editado: r.editado.slice(0, 10),
         pags: pg.data.filter((p) => p.aluno_id === r.id).map((p) => ({ id: p.id, d: p.pago_em, v: +p.valor, ref: p.ref || '' })),
-        ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, t: x.tipo, d: Date.parse(x.criado) })),
+        ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, t: x.tipo, d: x.dados?.quando || Date.parse(x.criado) })),
         fb: ms.data.filter((m) => m.aluno_id === r.id).map((m) => ({ id: m.id, de: m.de, txt: m.txt, d: Date.parse(m.criado) }))
       };
       a.link = linkDe(a.token, await Fit.encode(a.plano));
