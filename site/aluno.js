@@ -229,6 +229,7 @@
           <div class="tday__nums num"><span><b>${D.ex.length}</b>exercícios</span><span><b>${series}</b>séries</span><span><b>~${min}</b>min</span></div></div>
       </section>
       <div class="days days--big">${P.treino.dias.map((x, i) => { const [l, r] = x.nome.split('·').map((t) => t.trim()); return `<button data-dia="${i}" aria-pressed="${i === d}"><b>${e(l)}</b><small>${e(r || '')}</small></button>`; }).join('')}</div>
+      <button class="btn btn--acc btn--block btn--big btn--ini" id="ini">${Fit.emo('cronometro')} Começar treino ${e(D.nome.split('·')[0].trim())}</button>
       <h2 class="h2">Exercícios</h2>
       ${D.ex.map((x, xi) => { const h = st.hist[x.n], c = doCatalogo(x.n); return `<div class="exrow"><em class="exrow__n num">${xi + 1}</em>${boneco(x.n, 'exrow__img')}<span><b>${e(x.n)}</b><small class="num">${x.s} × ${e(quanto(x))} · descanso ${x.d}s${h ? ` · melhor ${x.tipo === 'tempo' ? h.reps + 's' : `${h.kg} kg`}` : ''}</small>${c?.g ? `<i class="exrow__g">${e(c.g)}</i>` : ''}</span>${spark(st.evol[x.n])}</div>`; }).join('')}
       <h2 class="h2">Sua semana</h2>
@@ -236,7 +237,7 @@
       ${semana((k) => (st.treinos.some((t) => dKey(new Date(t.data)) === k) ? 1 : 0), 'Treinos nos últimos 7 dias')}
       ${constancia()}${volumes(D.nome)}
       ${st.treinos.length ? `<h2 class="h2">Histórico</h2>${st.treinos.slice(0, 5).map(histItem).join('')}` : ''}
-      <button class="btn btn--acc btn--block btn--big btn--stick" id="ini">${Fit.emo('cronometro')} Começar treino ${e(D.nome.split('·')[0].trim())}</button><p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
+     <p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
     }
     const total = D.ex.reduce((t, x) => t + x.s, 0), feitas = D.ex.reduce((t, _, xi) => t + feitasDe(xi), 0);
     return `<div class="clock" role="timer" aria-live="off">
