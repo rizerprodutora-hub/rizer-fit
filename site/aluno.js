@@ -265,9 +265,35 @@
     return l.join('\n');
   }
 
+  const COR = { hoje: '--c-hoje', dieta: '--c-dieta', treino: '--c-treino', exercicios: '--c-ex' };
+  let secAnt = null;
   function draw() {
-    bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+    const vis = [...bar.querySelectorAll('button')].filter((b) => !b.hidden);
+    vis.forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+    bar.style.setProperty('--n', vis.length); bar.style.setProperty('--i', Math.max(0, vis.findIndex((b) => b.dataset.tab === tab)));
+    bar.style.setProperty('--sel', `var(${COR[tab]})`);
+    app.dataset.sec = tab;
     app.innerHTML = tab === 'dieta' ? dietaView() : tab === 'treino' ? treinoView() : tab === 'exercicios' ? exerciciosView() : hojeView();
+    app.querySelectorAll('.next,.nextmeal,.tile,.bibc,.tday').forEach((el) => el.setAttribute('data-tilt', ''));
+    if (secAnt !== tab) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); secAnt = tab; }
+  }
+
+  // toque: onda no ponto do dedo, inclinação 3D nos cartões e confete nas conquistas
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.addEventListener('pointerdown', (ev) => {
+    const b = ev.target.closest('.btn,.tile,.bibc,.subop,.item__tr,.dsub button,.days button,.next,.tabbar button,.water__row button');
+    if (b && !calmo) { const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2, s = document.createElement('span'); s.className = 'rip'; s.style.cssText = `width:${d}px;height:${d}px;left:${ev.clientX - r.left - d / 2}px;top:${ev.clientY - r.top - d / 2}px`; b.appendChild(s); setTimeout(() => s.remove(), 650); }
+    const t = ev.target.closest('[data-tilt]');
+    if (t && !calmo) { const r = t.getBoundingClientRect(); t.style.setProperty('--rx', `${((ev.clientY - r.top) / r.height - .5) * -10}deg`); t.style.setProperty('--ry', `${((ev.clientX - r.left) / r.width - .5) * 12}deg`); t.classList.add('is-press'); }
+  });
+  const solta = () => app.querySelectorAll('.is-press').forEach((t) => { t.classList.remove('is-press'); t.style.removeProperty('--rx'); t.style.removeProperty('--ry'); });
+  addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
+  function confete(cores = ['#FF8A00', '#EF3B3B', '#1E9BFF', '#16A34A', '#F5B700', '#8B5CF6']) {
+    if (calmo) return;
+    const c = document.createElement('div'); c.className = 'confete';
+    c.innerHTML = Array.from({ length: 44 }, (_, i) => { const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 220;
+      return `<i style="--x:50%;--y:42%;--dx:${Math.cos(a) * v}px;--dy:${Math.sin(a) * v + 260}px;--r:${Math.random() * 720}deg;background:${cores[i % cores.length]};animation-delay:${Math.random() * .08}s"></i>`; }).join('');
+    document.body.appendChild(c); setTimeout(() => c.remove(), 1400);
   }
 
   // relógio: atualiza só os números, sem redesenhar a tela
@@ -323,13 +349,13 @@
       $('fill').style.setProperty('--lvl', Math.min(100, (n / metaMl) * 100) + '%'); $('litros').textContent = L(n);
       $('aguaFalta').textContent = n >= metaMl ? 'Meta do dia batida' : `faltam ${L(metaMl - n)} L de ${L(metaMl)} L`;
       app.querySelector('[data-agua="-1"]').disabled = !l.length;
-      if (v > 0) { const d = document.createElement('i'); d.className = 'drop'; app.querySelector('.bottle').appendChild(d); setTimeout(() => d.remove(), 900); if (n >= metaMl && n - v < metaMl) toast('Meta de água batida!'); }
+      if (v > 0) { const d = document.createElement('i'); d.className = 'drop'; app.querySelector('.bottle').appendChild(d); setTimeout(() => d.remove(), 900); if (n >= metaMl && n - v < metaMl) { toast('Meta de água batida!'); confete(['#1E9BFF', '#7CC4FF', '#FFFFFF']); } }
       return;
     }
     if (b.dataset.gcfg != null) { const c = $('gcfg'); c.hidden = !c.hidden; b.setAttribute('aria-expanded', !c.hidden); return; }
     if (b.dataset.gsize) { const v = b.dataset.gsize === 'own' ? Math.round(+$('gOwn').value) : +b.dataset.gsize; if (!(v >= 100 && v <= 5000)) return toast('Digite entre 100 e 5000 ml'); st.garrafa = v; save(); draw(); toast('Garrafa salva'); return; }
     if (b.dataset.open != null) { const m = b.closest('.meal'), oi = +b.dataset.open; m.classList.toggle('open'); m.classList.contains('open') ? abertas.add(oi) : abertas.delete(oi); m.querySelector('.meal__open').setAttribute('aria-expanded', m.classList.contains('open')); return; }
-    if (b.dataset.comi != null) { const i = +b.dataset.comi, l = (st.comi[hoje] ||= []), on = !l.includes(i); on ? l.push(i) : l.splice(l.indexOf(i), 1); save(); draw(); if (on) toast(l.length === R.length ? 'Dieta do dia completa!' : `${R[i].t} feita`); return; }
+    if (b.dataset.comi != null) { const i = +b.dataset.comi, l = (st.comi[hoje] ||= []), on = !l.includes(i); on ? l.push(i) : l.splice(l.indexOf(i), 1); save(); draw(); if (on) { toast(l.length === R.length ? 'Dieta do dia completa!' : `${R[i].t} feita`); if (l.length === R.length) confete(['#FF8A00', '#F5B700', '#16A34A']); } return; }
     if (b.dataset.copiar) { navigator.clipboard?.writeText(b.dataset.copiar).then(() => toast('Lista copiada'), () => toast('Não deu para copiar')); return; }
     if (b.dataset.dia != null) { diaSel = +b.dataset.dia; return draw(); }
     if (b.id === 'ini') { st.sess = { dia: diaSel ?? proxDia(), ini: Date.now(), sets: {}, exT: {}, atual: 0, pulados: [], notas: {} }; irPara(0); return draw(); }
@@ -362,7 +388,7 @@
         ex: D.ex.map((x, xi) => ({ n: x.n, ms: feitasDe(xi) ? (s.exT[xi].fim || Date.now()) - s.exT[xi].ini : 0, parcial: feitasDe(xi) && feitasDe(xi) < x.s ? `${feitasDe(xi)}/${x.s}` : '', nota: s.notas?.[xi] || '' })) };
       st.treinos = [t, ...st.treinos].slice(0, 20); st.fimVer = t;
       st.ultimoDia = s.dia; st.sess = null; clearInterval(restTimer); $('rest').hidden = true; save();
-      draw(); scrollTo(0, 0);
+      draw(); scrollTo(0, 0); confete();
     }
   });
   app.addEventListener('change', (ev) => {
