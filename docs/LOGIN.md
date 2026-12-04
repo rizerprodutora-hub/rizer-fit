@@ -73,6 +73,11 @@ A demo pública continua como está (sem login), para qualquer um testar.
   - Link trocado (botão gerar link novo) mostra "Este link foi trocado".
   - Testado com aluno de teste na conta do Raí: aceite, mensagem, peso e treino chegaram no painel; a resposta do painel apareceu no app. O aluno de teste foi apagado e a nuvem ficou vazia.
   - Links antigos sem código continuam funcionando só no celular.
+- **04/12 · Pronto para teste real (commit 0ee9ca5 + supabase/002).**
+  - Cada conta tem nome e WhatsApp próprios, pedidos no primeiro login. O app do aluno mostra esse nome, e os botões de WhatsApp vão para esse número.
+  - Link de aluno (?t=) e painel logado não mostram nada da demonstração, e o WhatsApp abre de verdade.
+  - O painel traz os avisos novos quando o profissional volta para a tela inicial.
+  - Primeiro teste: Daniel (profissional, amigo do Raí) e a paciente dele, Júlia.
 - **Próximo:** etapa 4, avisos chegando na hora no painel (sem recarregar) e notificação no celular.
 
 ## O que precisava do Raí (resolvido)
