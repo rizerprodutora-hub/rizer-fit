@@ -276,7 +276,7 @@
   $('enviar').onclick = () => {
     const a = alunos[idx];
     if (!a.fone) { toast('Coloque o WhatsApp do aluno no passo 1'); return; }
-    open(Fit.wa(foneWa(a.fone), mensagem(a)), '_blank', 'noopener');
+    Fit.abreWa(Fit.wa(foneWa(a.fone), mensagem(a)));
   };
   $('copiar').onclick = async () => {
     const l = alunos[idx].link;

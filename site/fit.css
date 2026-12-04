@@ -57,3 +57,19 @@ h1,h2,h3{font-family:var(--h);line-height:1.1;letter-spacing:-.02em}
 .foot-nav a{padding:10px 14px;border-radius:99px;border:1.5px solid currentColor;opacity:.85}
 .foot-nav a[aria-current]{background:#fff;color:#000;border-color:#fff;opacity:1}
 .is-bio .foot-nav{font-family:Archivo,sans-serif}
+/* prévia do WhatsApp na demonstração */
+.wasim{position:fixed;inset:0;z-index:99;display:grid;align-items:end;justify-items:center;padding:16px;background:rgba(10,12,16,.45);animation:wsIn .2s ease}
+.wasim[hidden]{display:none}
+.wasim__card{width:100%;max-width:420px;display:grid;gap:10px;padding:20px;border-radius:22px;background:var(--surf,#fff);color:var(--fg,#0E1116);box-shadow:0 20px 50px rgba(0,0,0,.3);animation:wsUp .28s cubic-bezier(.2,.9,.3,1.2)}
+.wasim__card b{font-size:17px}
+.wasim__card p{margin:0;font-size:14px;color:var(--mut,#5F6878)}
+.wasim__msg{margin:0;max-height:40vh;overflow:auto;padding:12px 14px;border-radius:14px 14px 14px 4px;background:#DCF8C6;color:#0E1116;font:14px/1.45 inherit;font-family:inherit;white-space:pre-wrap}
+@keyframes wsIn{from{opacity:0}}
+@keyframes wsUp{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.wasim,.wasim__card{animation:none}}
+/* barra da demo: arrasta para o lado para esconder */
+.dock{transition:transform .3s cubic-bezier(.2,.9,.3,1),opacity .3s;touch-action:pan-y;user-select:none}
+.dock.dock--off{transform:translateX(calc(var(--lado,1) * 120vw));opacity:0;pointer-events:none}
+.dock-tab{position:fixed;right:0;bottom:calc(90px + env(safe-area-inset-bottom));z-index:60;padding:10px 10px 10px 14px;border:0;border-radius:14px 0 0 14px;background:#000;color:#fff;font:700 12px 'Inter',system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer;animation:tabIn .3s ease}
+.dock-tab[hidden]{display:none}
+@keyframes tabIn{from{transform:translateX(100%)}}

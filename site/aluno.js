@@ -247,7 +247,7 @@
       <div class="tstats num"><span><b>${Fit.relogio(t.ms)}</b>tempo total</span><span><b>${t.feitas}/${t.total}</b>séries</span><span><b>${t.vol ? t.vol.toLocaleString('pt-BR') : '—'}</b>kg levantados</span></div>
       ${t.prs?.length ? `<div class="done__pr">${Fit.emo('trofeu')} Recorde em ${t.prs.map(e).join(', ')}</div>` : ''}
       <div class="done__list">${t.ex.map((x) => `<div><span>${e(x.n)}${x.nota ? `<small>“${e(x.nota)}”</small>` : ''}</span><b class="num">${x.ms ? Fit.relogio(x.ms) : 'não feito'}${x.parcial ? `<small>${x.parcial} séries</small>` : ''}</b></div>`).join('')}</div>
-      <a class="btn btn--acc btn--block btn--big" href="${Fit.wa(F.whatsapp, resumoTreino(t))}" target="_blank" rel="noopener">Mandar para a equipe</a>
+      ${F.demo ? `<p class="done__msg">Parabéns, ${e(primeiro)}! Mais um treino na conta. Seu resumo já fica salvo aqui no app e a equipe acompanha a sua evolução.</p>` : `<a class="btn btn--acc btn--block btn--big" href="${Fit.wa(F.whatsapp, resumoTreino(t))}" target="_blank" rel="noopener">Mandar para a equipe</a>`}
       <button class="btn btn--line btn--block" style="margin-top:10px" id="fimOk">Fechar</button></section>`;
   }
 

@@ -47,7 +47,7 @@ window.Fit = (() => {
     const t = TELAS[atual], d = document.createElement('div'), ks = Object.keys(TELAS), prox = TELAS[ks[ks.indexOf(atual) + 1]];
     d.className = 'dock';
     d.innerHTML = `<div class="dock__info" hidden><b>Você está vendo ${t[2]}</b>${t[3]}<br><small>Demonstração da Rizer com pessoas e preços fictícios.</small>
-      <a class="btn btn--q" href="${wa('5571999016925', 'Oi! Vi a demonstração do Rizer Fit e quero um site assim para mim.')}" target="_blank" rel="noopener">Quero um site assim</a></div>
+      <a class="btn btn--q" data-rizer href="${wa('5571999016925', 'Oi! Vi a demonstração do Rizer Fit e quero um site assim para mim.')}" target="_blank" rel="noopener">Quero um site assim</a></div>
       <nav class="dock__bar" aria-label="Demonstração"><a href="../" class="dock__home">Voltar</a><a href="${prox ? prox[1] : '../'}" aria-current="page">${t[4]}</a><button class="dock__q" type="button" aria-expanded="false" aria-label="O que é esta tela">?</button></nav>`;
     // rodapé com o caminho de volta para cada parte
     const pe = document.createElement('nav');
@@ -59,6 +59,36 @@ window.Fit = (() => {
     const info = d.querySelector('.dock__info'), q = d.querySelector('.dock__q');
     const show = (on) => { info.hidden = !on; q.setAttribute('aria-expanded', on); };
     q.onclick = () => show(info.hidden);
+    // arrastar a barra para o lado esconde a demonstração (fica só o app); a aba na borda traz de volta
+    const aba = document.createElement("button");
+    aba.className = "dock-tab"; aba.type = "button"; aba.setAttribute("aria-label", "Mostrar a barra da demonstração"); aba.textContent = "Demo";
+    document.body.appendChild(aba);
+    const some = (off, lado = 1) => { d.classList.toggle("dock--off", off); d.style.setProperty("--lado", lado); d.style.transform = ""; aba.hidden = !off; document.body.classList.toggle("has-dock", !off); show(false); try { sessionStorage.setItem("rf-dock", off ? "off" : ""); } catch {} };
+    aba.onclick = () => some(false);
+    some(sessionStorage.getItem("rf-dock") === "off");
+    const bar = d.querySelector(".dock__bar"); let x0 = null, dx = 0;
+    bar.addEventListener("pointerdown", (ev) => { x0 = ev.clientX; dx = 0; });
+    bar.addEventListener("pointermove", (ev) => { if (x0 == null) return; dx = ev.clientX - x0; if (Math.abs(dx) > 8) { if (!bar.hasPointerCapture(ev.pointerId)) bar.setPointerCapture(ev.pointerId); d.style.transition = "none"; d.style.transform = `translateX(${dx}px)`; d.style.opacity = 1 - Math.min(.7, Math.abs(dx) / 300); } });
+    const solta = () => { if (x0 == null) return; x0 = null; d.style.transition = d.style.opacity = ""; if (Math.abs(dx) > 60) some(true, Math.sign(dx)); else d.style.transform = ""; };
+    bar.addEventListener("pointerup", solta); bar.addEventListener("pointercancel", solta); bar.addEventListener("lostpointercapture", solta);
+    bar.addEventListener("click", (ev) => { if (Math.abs(dx) > 8) { ev.preventDefault(); ev.stopPropagation(); } }, true);
   }
-  return { encode, decode, macros, volume, brl, wa, esc, emo, tema, relogio, dock };
+  // Na demonstração, os botões de WhatsApp do app e da bio não saem da página: mostram a mensagem que o profissional receberia.
+  // Só "Quero um site assim" (data-rizer) vai para o WhatsApp da Rizer.
+  function simulaWa(url, titulo) {
+    const msg = decodeURIComponent((url.split("text=")[1] || "").replace(/\+/g, " "));
+    let el = document.getElementById("waSim");
+    if (!el) { el = document.createElement("div"); el.id = "waSim"; el.className = "wasim"; document.body.appendChild(el); }
+    el.innerHTML = `<div class="wasim__card" role="dialog" aria-modal="true" aria-labelledby="waSimT"><b id="waSimT">${esc(titulo || "No site real, isso abre o WhatsApp do profissional")}</b>
+      <p>Esta é a mensagem que chega pronta para ele:</p><pre class="wasim__msg">${esc(msg)}</pre><button class="btn btn--acc btn--block" data-wasim-ok>Entendi</button></div>`;
+    el.hidden = false; el.querySelector("[data-wasim-ok]").focus();
+    el.onclick = (ev) => { if (ev.target === el || ev.target.closest("[data-wasim-ok]")) el.hidden = true; };
+  }
+  const abreWa = (url) => (window.FIT?.demo ? simulaWa(url) : open(url, "_blank", "noopener"));
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest?.("a[href^=\"https://wa.me/\"]");
+    if (!a || !window.FIT?.demo || a.hasAttribute("data-rizer")) return;
+    ev.preventDefault(); simulaWa(a.href);
+  }, true);
+  return { encode, decode, macros, volume, brl, wa, esc, emo, tema, relogio, dock, abreWa };
 })();

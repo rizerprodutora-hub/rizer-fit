@@ -358,3 +358,4 @@ html:not(.claro) .pr{color:var(--warn)}
 .shop li{justify-content:flex-start;text-align:left}
 .shop li>span{flex:1;text-align:left;justify-items:start}
 .shop li small{text-align:left}
+.done__msg{margin:18px 0 6px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--fg);font-size:15px;line-height:1.5;text-align:center}
