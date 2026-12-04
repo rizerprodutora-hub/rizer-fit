@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel · Rizer Fit</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fit.css">
+<style>
+.pn{width:min(100%,1100px);margin:0 auto;padding:20px 18px 60px}
+.pn h1{font-size:26px;font-weight:800}
+.pn__top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+.kpi{padding:14px;border-radius:14px;background:var(--surf);border:1px solid var(--line)}
+.kpi small{color:var(--mut);font-size:13px}.kpi b{display:block;font:800 26px var(--h)}
+.cols{display:grid;gap:16px}
+@media(min-width:900px){.cols{grid-template-columns:340px 1fr}}
+.list{display:grid;gap:8px;align-content:start}
+.al{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--surf);border:1px solid var(--line);text-align:left;width:100%}
+.al.sel{border-color:var(--fg)}
+.al small{display:block;color:var(--mut);font-size:12px}
+.st{font:700 11px var(--h);padding:4px 8px;border-radius:99px;white-space:nowrap}
+.st--pix{background:#3a2a06;color:#fcd68a}.st--ok{background:#0f2e1a;color:#86efac}.st--venc{background:#3b0d0d;color:#fca5a5}.st--quase{background:#1e2a3b;color:#93c5fd}
+.form{display:grid;gap:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:4px;font:600 13px var(--h);color:var(--mut)}
+input,select,textarea{min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--elev);color:var(--fg);font:400 15px var(--b)}
+textarea{min-height:200px;font:400 14px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+.help{font:400 12px var(--b);color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts .btn{min-height:46px;font-size:14px}
+.err{color:#fca5a5;font-size:13px;white-space:pre-line}
+</style>
+</head>
+<body>
+<div class="demo-bar">Painel de demonstração · os alunos ficam salvos só neste navegador</div>
+<main class="pn">
+  <div class="pn__top"><h1 id="titulo">Painel</h1>
+    <div class="acts"><button class="btn btn--acc" id="novo">+ Novo aluno</button><a class="btn btn--line" href="index.html">Ver minha bio</a></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="cols">
+    <div class="list" id="lista"></div>
+    <form class="card form" id="form" autocomplete="off">
+      <div class="row2"><label>Nome do aluno<input name="nome" required></label><label>WhatsApp (com DDD)<input name="fone" inputmode="tel" placeholder="71 99999-9999"></label></div>
+      <div class="row2"><label>Status<select name="status"><option value="pix">Aguardando Pix</option><option value="ok">Pago</option></select></label><label>Válido até<input type="date" name="ate" required></label></div>
+      <label>Plano<select name="plano"></select></label>
+      <label>Recado para o aluno<input name="obs"></label>
+      <label>Dieta <span class="help">horário + nome da refeição; depois "- alimento | quantidade | kcal | proteína | carbo | gordura"; "troca: ..."</span><textarea name="dieta"></textarea></label>
+      <label>Treino <span class="help">nome do dia; depois "- exercício | séries | reps (ou 30s) | descanso em s | observação"</span><textarea name="treino"></textarea></label>
+      <label>Água por dia (litros)<input name="agua" inputmode="decimal" value="2,5"></label>
+      <p class="err" id="err"></p>
+      <div class="acts">
+        <button class="btn btn--acc" type="submit">Salvar e gerar link</button>
+        <button class="btn btn--line" type="button" id="copiar">Copiar link</button>
+        <button class="btn btn--line" type="button" id="abrir">Ver como aluno</button>
+        <button class="btn btn--line" type="button" id="enviar">Enviar no WhatsApp</button>
+        <button class="btn btn--line" type="button" id="exemplo">Preencher exemplo</button>
+        <button class="btn btn--line" type="button" id="apagar">Apagar</button>
+      </div>
+    </form>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="dados.js"></script>
+<script src="fit.js"></script>
+<script src="exemplo.js"></script>
+<script src="formato.js"></script>
+<script src="painel.js"></script>
+</body>
+</html>
