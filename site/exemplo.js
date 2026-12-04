@@ -53,7 +53,11 @@ window.PLANO_EXEMPLO = {
     suplementos: [
       { n: 'Creatina', dose: '3 g', quando: 'Todo dia, no horário que preferir', como: 'Misture em água ou suco. Não precisa ciclar.' },
       { n: 'Whey protein', dose: '1 scoop (30 g)', quando: 'No lanche ou depois do treino', como: 'Bata com água ou leite. Conta como a proteína do lanche.' },
-      { n: 'Vitamina D', dose: '1 cápsula', quando: 'No almoço', como: 'Tome junto com a refeição.' }
+      { n: 'Vitamina D', dose: '1 cápsula', quando: 'No almoço', como: 'Tome junto com a refeição.' },
+      { n: 'Ômega 3', dose: '2 cápsulas', quando: 'No almoço ou no jantar', como: 'Tome junto com a refeição para evitar refluxo.' },
+      { n: 'Magnésio', dose: '1 cápsula', quando: 'À noite', como: 'Tome depois do jantar. Ajuda no descanso.' },
+      { n: 'Cafeína', dose: '200 mg', quando: '30 min antes do treino', como: 'Só em dia de treino e nunca depois das 17h.' },
+      { n: 'Multivitamínico', dose: '1 cápsula', quando: 'No café da manhã', como: 'Tome junto com a refeição.' }
     ]
   },
   treino: {

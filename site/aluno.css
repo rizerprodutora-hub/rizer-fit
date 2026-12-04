@@ -458,3 +458,4 @@ html:not(.claro) .tile,html:not(.claro) .bibc,html:not(.claro) .subop,html:not(.
 .days button:not([aria-pressed="true"]){background:transparent;border-color:transparent}
 .days button[aria-pressed="true"]{border-color:transparent}
 .hoje-data{text-transform:none}
+.tabbar svg,.tabbar button[aria-pressed="true"] svg{filter:none!important;fill:none!important}
