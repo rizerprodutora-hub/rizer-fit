@@ -16,7 +16,7 @@
 <main class="pv" id="home">
   <header class="pv__top">
     <span class="pv__marca"><small id="hojeTxt"></small><b id="titulo">Painel</b></span>
-    <button class="pv__ic" id="tema" type="button" aria-label="Trocar tema claro ou escuro"></button>
+    <span class="pv__acts"><button class="pv__ic pv__conta" id="conta" type="button" aria-label="Entrar na sua conta"><span data-ic="nuvem"></span></button><button class="pv__ic" id="tema" type="button" aria-label="Trocar tema claro ou escuro"></button></span>
   </header>
   <div id="vista"></div>
 </main>
@@ -86,7 +86,10 @@
   </nav>
 </main>
 
+<div class="cb" id="contaBox" hidden><div class="cb__in" role="dialog" aria-modal="true" aria-label="Sua conta"></div></div>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="nuvem.js"></script>
 <script src="dados.js"></script>
 <script src="icones.js"></script>
 <script src="fit.js"></script>

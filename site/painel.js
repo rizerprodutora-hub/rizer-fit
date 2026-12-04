@@ -17,7 +17,11 @@
   // ---------- dados ----------
   let alunos = [];
   try { alunos = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { alunos = []; }
-  const save = () => localStorage.setItem(KEY, JSON.stringify(alunos));
+  let chaveLocal = KEY, sincroniza = () => {}; // com login, chaveLocal vira o cache da nuvem e sincroniza() sobe as mudanças
+  const save = () => { localStorage.setItem(chaveLocal, JSON.stringify(alunos)); sincroniza(); };
+  const novoId = () => crypto.randomUUID();
+  // com login, o link leva o código do aluno (?t=) para o app buscar o plano mais novo; o plano continua depois do # para abrir sem internet
+  const linkDe = (token, hash) => `${base}${conta && token ? `?t=${token}` : ''}#${hash}`;
 
   // versão antiga guardava o plano contratado em "plano" (texto) e a dieta/treino em texto: recupera do link
   async function migrar() {
@@ -286,7 +290,7 @@
     if (k !== 'pix') {
       const d = k === 'venc' ? new Date() : new Date(a.ate + 'T12:00'); d.setMonth(d.getMonth() + m);
       a.ate = d.toLocaleDateString('sv');
-      if (a.plano) { a.plano.ate = a.ate; try { a.link = `${base}#${await Fit.encode(a.plano)}`; } catch { /* mantém o link */ } }
+      if (a.plano) { a.plano.ate = a.ate; try { a.link = linkDe(a.token, await Fit.encode(a.plano)); } catch { /* mantém o link */ } }
     }
     a.status = 'ok'; (a.pags ||= []).push({ d: hoje(), v, ref: nomeContrato(a.contrato) }); save();
     toast(k === 'pix' ? 'Pagamento registrado' : `Renovado até ${dataBR(a.ate)}`);
@@ -363,6 +367,170 @@
     localStorage.setItem(VISTO, String(agora - 40 * 6e4)); // o que aconteceu nos últimos 40 min chega como novo
     save();
   }
+
+  // ---------- nuvem (Supabase): login do profissional por link no e-mail + sincronização ----------
+  // Sem login, tudo segue como antes (só neste navegador). Com login, os alunos vêm da conta e cada mudança sobe sozinha.
+  const NV = window.NUVEM;
+  const sb = NV && window.supabase ? supabase.createClient(NV.url, NV.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
+  let conta = null, usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
+  const ehUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s || '');
+  const rowDe = (a) => ({ id: a.id, conta_id: conta, nome: a.nome, fone: a.fone || null, contrato: a.contrato, ate: a.ate, status: a.status === 'ok' ? 'ok' : 'pix', plano: a.plano || {}, ficha: a.ficha || {}, foto: a.foto || null, token: a.token });
+
+  async function carregar() {
+    const c = await sb.rpc('criar_conta', { p_marca: F.marca });
+    if (c.error) throw c.error;
+    conta = c.data;
+    const desde = new Date(Date.now() - 120 * 864e5).toISOString();
+    const [al, pg, ev, ms] = await Promise.all([
+      sb.from('alunos').select('*').order('criado', { ascending: false }),
+      sb.from('pagamentos').select('*').order('pago_em'),
+      sb.from('eventos').select('*').gte('criado', desde),
+      sb.from('mensagens').select('*').order('criado')
+    ]);
+    for (const r of [al, pg, ev, ms]) if (r.error) throw r.error;
+    const lista = [];
+    for (const r of al.data) {
+      const a = {
+        id: r.id, nome: r.nome, fone: r.fone || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token,
+        criado: r.criado.slice(0, 10), editado: r.editado.slice(0, 10),
+        pags: pg.data.filter((p) => p.aluno_id === r.id).map((p) => ({ id: p.id, d: p.pago_em, v: +p.valor, ref: p.ref || '' })),
+        ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, t: x.tipo, d: Date.parse(x.criado) })),
+        fb: ms.data.filter((m) => m.aluno_id === r.id).map((m) => ({ id: m.id, de: m.de, txt: m.txt, d: Date.parse(m.criado) }))
+      };
+      a.link = linkDe(a.token, await Fit.encode(a.plano));
+      lista.push(a);
+    }
+    alunos = lista; chaveLocal = 'rf-painel-nuvem';
+    ultimo = new Map(alunos.map((a) => [a.id, JSON.stringify(rowDe(a))]));
+    localStorage.setItem(chaveLocal, JSON.stringify(alunos));
+  }
+
+  // primeiro login: oferece levar os alunos que já estavam neste navegador (os de exemplo da demo ficam de fora)
+  async function levarLocais() {
+    let locais = [];
+    try { locais = JSON.parse(localStorage.getItem(KEY) || '[]').filter((a) => !a.exemplo); } catch { locais = []; }
+    const ja = new Set(alunos.map((a) => a.token).filter(Boolean));
+    locais = locais.filter((a) => !a.token || !ja.has(a.token));
+    if (!locais.length || !confirm(`Levar ${locais.length} aluno(s) deste aparelho para a sua conta?`)) return;
+    for (const a of locais) {
+      if (!ehUuid(a.id)) a.id = novoId();
+      a.token ||= novoId();
+      a.link = linkDe(a.token, await Fit.encode(a.plano || {}));
+      alunos.push(a);
+    }
+    await sincronizarAgora();
+    toast(`${locais.length} aluno(s) levado(s) para a conta`);
+  }
+
+  // manda para a nuvem só o que mudou desde a última vez
+  async function sincronizarAgora() {
+    if (!sb || !conta) return;
+    if (sincRodando) { sincDeNovo = true; return; }
+    sincRodando = true;
+    try {
+      alunos.forEach((a) => { if (!ehUuid(a.id)) { const velho = a.id; a.id = novoId(); if (fichaId === velho) fichaId = a.id; } a.token ||= novoId(); });
+      const mudou = alunos.filter((a) => ultimo.get(a.id) !== JSON.stringify(rowDe(a)));
+      if (mudou.length) {
+        const r = await sb.from('alunos').upsert(mudou.map(rowDe));
+        if (r.error) throw r.error;
+        mudou.forEach((a) => ultimo.set(a.id, JSON.stringify(rowDe(a))));
+      }
+      const ids = new Set(alunos.map((a) => a.id)), sairam = [...ultimo.keys()].filter((id) => !ids.has(id));
+      if (sairam.length) {
+        const r = await sb.from('alunos').delete().in('id', sairam);
+        if (r.error) throw r.error;
+        sairam.forEach((id) => ultimo.delete(id));
+      }
+      const pg = alunos.flatMap((a) => (a.pags || []).filter((p) => !p.id).map((p) => [a, p]));
+      if (pg.length) {
+        const r = await sb.from('pagamentos').insert(pg.map(([a, p]) => ({ aluno_id: a.id, conta_id: conta, valor: p.v, ref: p.ref || null, pago_em: p.d }))).select('id');
+        if (r.error) throw r.error;
+        r.data.forEach((x, i) => (pg[i][1].id = x.id));
+      }
+      const ms = alunos.flatMap((a) => (a.fb || []).filter((m) => !m.id && m.de === 'pro').map((m) => [a, m]));
+      if (ms.length) {
+        const r = await sb.from('mensagens').insert(ms.map(([a, m]) => ({ aluno_id: a.id, conta_id: conta, de: 'pro', txt: m.txt }))).select('id');
+        if (r.error) throw r.error;
+        r.data.forEach((x, i) => (ms[i][1].id = x.id));
+      }
+      localStorage.setItem(chaveLocal, JSON.stringify(alunos));
+      sincOk = true;
+    } catch (err) {
+      console.warn('[nuvem]', err);
+      if (sincOk) toast('Sem conexão com a nuvem: ficou salvo neste aparelho e enviamos depois');
+      sincOk = false;
+    } finally {
+      sincRodando = false;
+      marcaConta();
+      if (sincDeNovo) { sincDeNovo = false; sincronizarAgora(); }
+    }
+  }
+  sincroniza = () => { if (!conta) return; clearTimeout(sincTimer); sincTimer = setTimeout(sincronizarAgora, 700); };
+  addEventListener('online', () => { if (conta && !sincOk) sincronizarAgora(); });
+
+  async function entrou(user) {
+    if (entrando || conta) return;
+    entrando = true; usuario = user;
+    try { await carregar(); await levarLocais(); toast('Você entrou na sua conta'); }
+    catch (err) { console.warn('[nuvem]', err); conta = null; toast('Não deu para abrir sua conta agora. Tente de novo.'); }
+    finally { entrando = false; }
+    $('contaBox').hidden = true; marcaConta(); irAba('inicio');
+  }
+  function saiu() {
+    conta = null; usuario = null; ultimo = new Map(); chaveLocal = KEY;
+    try { alunos = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { alunos = []; }
+    marcaConta(); irAba('inicio');
+  }
+  async function nuvemInicio() {
+    if (!sb) return semear();
+    let user = null;
+    try { user = (await sb.auth.getSession()).data.session?.user || null; } catch { user = null; }
+    if (user) await entrou(user); else await semear();
+    sb.auth.onAuthStateChange((ev, s) => {
+      if (ev === 'SIGNED_IN' && s?.user && !conta) entrou(s.user);
+      if (ev === 'SIGNED_OUT' && conta) saiu();
+    });
+    marcaConta();
+  }
+
+  function marcaConta() {
+    const b = $('conta'); if (!b) return;
+    b.classList.toggle('on', !!conta); b.classList.toggle('err', !!conta && !sincOk);
+    b.setAttribute('aria-label', conta ? 'Sua conta: conectada' : 'Entrar na sua conta');
+  }
+  function abreConta() {
+    const box = $('contaBox');
+    box.querySelector('.cb__in').innerHTML = !sb
+      ? '<h2>Conta</h2><p class="help">Não deu para falar com a nuvem agora. Verifique a internet e tente de novo.</p><button class="btn btn--line btn--block" type="button" data-fecha>Fechar</button>'
+      : conta
+        ? `<h2>Sua conta</h2><p class="help">Você entrou como <b>${e(usuario?.email || '')}</b>. Seus alunos ficam salvos na nuvem e aparecem em qualquer celular ou computador em que você entrar.</p>
+          <p class="cb__st ${sincOk ? 'is-ok' : 'is-err'}">${sincOk ? 'Tudo salvo na nuvem' : 'Algo ainda não foi enviado. Tentamos de novo sozinhos.'}</p>
+          <button class="btn btn--line btn--block" type="button" data-sincro>Sincronizar agora</button>
+          <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>`
+        : `<h2>Entrar na sua conta</h2><p class="help">Seus alunos ficam salvos na nuvem, em qualquer celular ou computador. Sem senha: mandamos um link de acesso para o seu e-mail.</p>
+          <label>Seu e-mail<input id="cbEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com"></label>
+          <button class="btn btn--acc btn--block" type="button" data-entrar>Receber link de acesso</button>
+          <p class="help" id="cbMsg">${F.demo ? 'Os alunos de exemplo desta demonstração não vão para a conta.' : ''}</p>`;
+    box.hidden = false;
+    box.querySelector('input')?.focus();
+  }
+  $('conta').onclick = abreConta;
+  $('contaBox').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button');
+    if (ev.target === ev.currentTarget || b?.dataset.fecha != null) { $('contaBox').hidden = true; return; }
+    if (!b) return;
+    if (b.dataset.entrar != null) {
+      const email = $('cbEmail').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Digite um e-mail válido'); return; }
+      b.disabled = true;
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+      b.disabled = false;
+      if (error) { $('cbMsg').textContent = /rate|seconds|limit/i.test(error.message) ? 'Muitos pedidos seguidos. Espere um pouco e tente de novo.' : 'Não deu para mandar o link: ' + error.message; return; }
+      $('cbMsg').innerHTML = `Pronto! Abra o e-mail que mandamos para <b>${e(email)}</b> e toque no link. Pode fechar esta tela.`;
+    }
+    if (b.dataset.sincro != null) { await sincronizarAgora(); abreConta(); if (sincOk) toast('Tudo salvo na nuvem'); }
+    if (b.dataset.sair != null) { await sb.auth.signOut(); saiu(); $('contaBox').hidden = true; toast('Você saiu da conta'); }
+  });
 
   // ---- cliques e campos do painel e da ficha
   document.addEventListener('click', (ev) => {
@@ -596,10 +764,10 @@
   async function salvar() {
     const { plano, erros } = montarPlano();
     if (erros.length) { $('err').textContent = erros.join('\n'); return false; }
-    const link = `${base}#${await Fit.encode(plano)}`;
+    const tk = alunos[idx]?.token || novoId(), link = linkDe(tk, await Fit.encode(plano));
     const antes = alunos[idx] || {}, pags = [...(antes.pags || [])];
     if (cur.status === 'ok' && (!alunos[idx] || antes.status === 'pix')) pags.push({ d: hoje(), v: valorPlano(cur.contrato), ref: nomeContrato(cur.contrato) });
-    const a = { ...antes, pags, id: antes.id || Date.now().toString(36), nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje() };
+    const a = { ...antes, pags, id: antes.id || novoId(), token: tk, nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje() };
     if (idx == null || !alunos[idx]) { alunos.unshift(a); idx = 0; } else alunos[idx] = a;
     save(); cur.link = link; $('wzTitulo').textContent = a.nome;
     return true;
@@ -681,7 +849,7 @@
     } catch { toast('Arquivo inválido'); }
   };
 
-  migrar().then(semear).then(draw);
+  migrar().then(nuvemInicio).then(draw);
 })();
 
 // sugestões de exercício (catálogo com desenho): o profissional digita e escolhe; o aluno vê o boneco certo

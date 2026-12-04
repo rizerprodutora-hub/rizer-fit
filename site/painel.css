@@ -247,3 +247,19 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .toast{bottom:96px}
 .has-dock .toast{bottom:156px}
 @media (prefers-reduced-motion:reduce){.mbars i,.pv__tabs::before{animation:none;transition:none}}
+
+/* conta na nuvem */
+.pv__acts{display:flex;gap:8px}
+.pv__conta{position:relative}
+.pv__conta.on::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 2px var(--surf)}
+.pv__conta.err::after{background:#F59E0B}
+.cb{position:fixed;inset:0;z-index:80;display:grid;align-items:end;justify-items:center;background:rgba(10,12,16,.45);padding:12px}
+.cb[hidden]{display:none}
+.cb__in{width:min(100%,460px);display:grid;gap:12px;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px;background:var(--surf);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.3);animation:cbSobe .3s var(--ease)}
+.cb__in h2{font:800 21px var(--h)}
+.cb__in .btn{min-height:50px;font-size:15px}
+.cb__st{padding:10px 12px;border-radius:12px;font:700 14px var(--h)}
+.cb__st.is-ok{background:color-mix(in srgb,#22C55E 14%,var(--surf));color:#15803D}
+.cb__st.is-err{background:color-mix(in srgb,#F59E0B 16%,var(--surf));color:#B45309}
+@keyframes cbSobe{from{transform:translateY(30px);opacity:0}}
+.cb~.toast,.toast{z-index:95}
