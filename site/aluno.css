@@ -438,3 +438,23 @@ html.claro .tabbar button[aria-pressed="true"],html:not(.claro) .tabbar button[a
 html.claro .tabbar button[aria-pressed="true"],html:not(.claro) .tabbar button[aria-pressed="true"]{color:var(--bg)}
 .tabbar button[aria-pressed="true"] .ic{color:var(--bg)}
 .tabbar button{color:var(--mut)}
+/* pílula ativa com relevo (3D sutil), sem borrão */
+.tabbar::before{background:linear-gradient(180deg,#2B2F37,#0E1116);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.22)}
+html:not(.claro) .tabbar::before{background:linear-gradient(180deg,#FFFFFF,#DADFE8);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.12),0 4px 10px rgba(0,0,0,.35)}
+.tabbar{backdrop-filter:none;-webkit-backdrop-filter:none}
+html.claro .tabbar{background:#fff;border:1px solid var(--line);box-shadow:0 10px 28px rgba(20,30,60,.12)}
+html:not(.claro) .tabbar{background:#16191F;border:1px solid var(--line)}
+.tabbar .ic{filter:none!important}
+/* data de hoje */
+.hoje-data{text-transform:capitalize;font-weight:600}
+/* volume nos controles clicáveis: trilho afundado, opção escolhida em relevo */
+.dsub,.days{background:var(--elev);box-shadow:inset 0 2px 4px rgba(0,0,0,.08),inset 0 -1px 0 rgba(255,255,255,.5)}
+.days{padding:4px;border-radius:16px;gap:4px}
+.dsub button[aria-selected="true"],.days button[aria-pressed="true"]{background:linear-gradient(180deg,var(--surf),color-mix(in srgb,var(--surf) 92%,#000));color:var(--fg);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 0 rgba(0,0,0,.06),0 4px 10px rgba(20,30,60,.14)}
+html:not(.claro) .dsub button[aria-selected="true"],html:not(.claro) .days button[aria-pressed="true"]{background:linear-gradient(180deg,#2A2F38,#1C2027);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 10px rgba(0,0,0,.4)}
+.tile,.bibc,.subop,.item__tr{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 0 rgba(20,30,60,.05),0 8px 18px rgba(20,30,60,.08)}
+html:not(.claro) .tile,html:not(.claro) .bibc,html:not(.claro) .subop,html:not(.claro) .item__tr{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 18px rgba(0,0,0,.3)}
+.tile:active,.bibc:active,.subop:active,.item__tr:active{box-shadow:inset 0 2px 4px rgba(0,0,0,.1)}
+.days button:not([aria-pressed="true"]){background:transparent;border-color:transparent}
+.days button[aria-pressed="true"]{border-color:transparent}
+.hoje-data{text-transform:none}

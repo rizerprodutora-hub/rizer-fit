@@ -38,7 +38,7 @@
   if ((tab === 'dieta' && !temDieta) || ((tab === 'treino' || tab === 'exercicios') && !temTreino)) tab = 'hoje';
   const bar = $('tabbar');
   bar.hidden = false;
-  [['hoje', 'ok', 'Hoje'], ['dieta', 'prato', 'Dieta'], ['treino', 'halter', 'Treino'], ['exercicios', 'livro', 'Exercícios']].forEach(([t, ic, n]) => { bar.querySelector(`[data-tab="${t}"]`).innerHTML = Fit.emo(ic) + n; });
+  [['hoje', 'casa', 'Hoje'], ['dieta', 'maca', 'Dieta'], ['treino', 'halter', 'Treino'], ['exercicios', 'livro', 'Exercícios']].forEach(([t, ic, n]) => { bar.querySelector(`[data-tab="${t}"]`).innerHTML = Fit.emo(ic) + n; });
   bar.querySelector('[data-tab="dieta"]').hidden = !temDieta;
   bar.querySelector('[data-tab="treino"]').hidden = !temTreino;
   bar.querySelector('[data-tab="exercicios"]').hidden = !temTreino;
@@ -85,6 +85,7 @@
   }
 
   // ---- HOME: tudo do dia num lugar só (treino, próxima refeição, água) e o resto descendo
+  const dataHoje = ((d) => d[0].toUpperCase() + d.slice(1))(new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
   const FRASES = ['Constância vence intensidade.', 'Um dia de cada vez, uma série de cada vez.', 'Feito é melhor que perfeito.', 'Seu corpo responde ao que você repete.', 'Hoje é dia de cuidar de você.', 'Pequenas escolhas, grandes resultados.', 'Bora fazer o básico bem feito.'];
   const frase = FRASES[Math.floor(Date.now() / 864e5) % FRASES.length];
   const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
@@ -93,7 +94,7 @@
     const treinouHoje = st.treinos.some((t) => dKey(new Date(t.data)) === hoje), comido = temDieta ? Fit.macros(R.filter((_, i) => feitas.includes(i)).flatMap((r, i) => itensDe(r, R.indexOf(r)))) : null, meta = temDieta ? totalHoje() : null;
     const atalho = (go, sub, ic, t, d) => `<button class="tile" data-go="${go}"${sub ? ` data-dsub="${sub}"` : ''}>${Fit.emo(ic)}<b>${t}</b><small>${d}</small></button>`;
     return `
-      <header class="hello hello--home"><button class="tema" data-tema aria-label="Trocar tema claro/escuro">${Fit.emo(temaAtual() === 'claro' ? 'lua' : 'sol')}</button><small>${e(F.marca)}</small><h1>${saudacao()}, ${e(primeiro)}</h1><p class="frase">${frase}</p>
+      <header class="hello hello--home"><button class="tema" data-tema aria-label="Trocar tema claro/escuro">${Fit.emo(temaAtual() === 'claro' ? 'lua' : 'sol')}</button><small class="hoje-data">${dataHoje}</small><h1>${saudacao()}, ${e(primeiro)}</h1><p class="frase">${frase}</p>
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
       ${Dd ? `<button class="next ${treinouHoje && !st.sess ? 'is-done' : ''}" data-go="treino">${boneco(Dd.ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : treinouHoje ? 'Ver de novo' : 'Começar'}</em></button>` : ''}
@@ -131,7 +132,7 @@
     if (!abertas.size && prox >= 0) abertas.add(prox);
     const pct = Math.min(100, Math.round((comido.kcal / (meta.kcal || 1)) * 100));
     const barra = (n, a, t, c) => `<div class="mbar"><span>${n}<b class="num">${Math.round(a)} / ${Math.round(t)} g</b></span><i><em style="width:${Math.min(100, (a / (t || 1)) * 100)}%;background:${c}"></em></i></div>`;
-    return `<header class="hello"><small>Dieta de hoje</small><h1>${falta ? `${falta} ${falta > 1 ? 'refeições' : 'refeição'} pela frente` : 'Dia completo'}</h1></header>${seg}
+    return `<header class="hello"><small class="hoje-data">${dataHoje}</small><h1>${falta ? `${falta} ${falta > 1 ? 'refeições' : 'refeição'} pela frente` : 'Dia completo'}</h1></header>${seg}
       <section class="today">${anel(pct, Math.round(comido.kcal), `de ${Math.round(meta.kcal)} kcal`)}
         <div class="mbars">${barra('Proteína', comido.p, meta.p, 'var(--prot)')}${barra('Carboidrato', comido.c, meta.c, 'var(--carb)')}${barra('Gordura', comido.g, meta.g, 'var(--gord)')}</div></section>
       <p class="week__t">Sua semana na dieta</p>${semana((k) => (st.comi[k] || []).length / R.length, 'Refeições feitas nos últimos 7 dias')}
