@@ -426,3 +426,9 @@ html.claro .tile,html.claro .bibc,html.claro .dg,html.claro .supl,html.claro .re
 .done__badge{color:var(--ok)}
 .dsub button{flex:1 0 auto;padding:9px 7px;font-size:13px;min-width:max-content}
 .dsub::-webkit-scrollbar{display:none}
+/* lente da barra sem brilho borrado; texto e ícone na cor da seção */
+.tabbar::before{background:color-mix(in srgb,var(--sel,#2F5BFF) 13%,transparent);box-shadow:none}
+html .tabbar button[aria-pressed="true"]{color:var(--fg)}
+html .tabbar button[aria-pressed="true"] .ic{filter:none;transform:translateY(-1px) scale(1.08)}
+.tabbar .rip{display:none}
+html.claro .tabbar button[aria-pressed="true"],html:not(.claro) .tabbar button[aria-pressed="true"]{color:var(--fg)}

@@ -73,3 +73,6 @@ h1,h2,h3{font-family:var(--h);line-height:1.1;letter-spacing:-.02em}
 .dock-tab{position:fixed;right:0;bottom:calc(90px + env(safe-area-inset-bottom));z-index:60;padding:10px 10px 10px 14px;border:0;border-radius:14px 0 0 14px;background:#000;color:#fff;font:700 12px 'Inter',system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer;animation:tabIn .3s ease}
 .dock-tab[hidden]{display:none}
 @keyframes tabIn{from{transform:translateX(100%)}}
+/* barra: troca entre a visão do aluno e a do profissional */
+.dock__sw a{flex:1}
+.dock__sw a[aria-current="page"]{background:#000;color:#fff}

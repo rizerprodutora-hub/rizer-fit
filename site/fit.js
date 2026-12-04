@@ -49,11 +49,11 @@ window.Fit = (() => {
     d.className = 'dock';
     d.innerHTML = `<div class="dock__info" hidden><b>Você está vendo ${t[2]}</b>${t[3]}<br><small>Demonstração da Rizer com pessoas e preços fictícios.</small>
       <a class="btn btn--q" data-rizer href="${wa('5571999016925', 'Oi! Vi a demonstração do Rizer Fit e quero um site assim para mim.')}" target="_blank" rel="noopener">Quero um site assim</a></div>
-      <nav class="dock__bar" aria-label="Demonstração"><a href="../" class="dock__home">Voltar</a><a href="${prox ? prox[1] : '../'}" aria-current="page">${t[4]}</a><button class="dock__q" type="button" aria-expanded="false" aria-label="O que é esta tela">?</button></nav>`;
+      <nav class="dock__bar dock__sw" aria-label="Trocar de visão"><a href="aluno.html"${atual === 'aluno' ? ' aria-current="page"' : ''}>Aluno</a><a href="painel.html"${atual === 'painel' ? ' aria-current="page"' : ''}>Profissional</a><button class="dock__q" type="button" aria-expanded="false" aria-label="O que é esta tela">?</button></nav>`;
     // rodapé com o caminho de volta para cada parte
     const pe = document.createElement('nav');
     pe.className = 'foot-nav'; pe.setAttribute('aria-label', 'Partes da demonstração');
-    pe.innerHTML = [['../', 'Início'], ['aluno.html', 'Área do aluno'], ['painel.html', 'Painel'], ['index.html', 'Bônus: bio']]
+    pe.innerHTML = [['aluno.html', 'App do aluno'], ['painel.html', 'Painel do profissional'], ['index.html', 'Bônus: bio'], ['../apresentacao.html', 'Conheça o Rizer Fit']]
       .map(([h, n]) => `<a href="${h}"${TELAS[atual][1] === h ? ' aria-current="page"' : ''}>${n}</a>`).join('');
     document.body.appendChild(pe);
     document.body.appendChild(d);
