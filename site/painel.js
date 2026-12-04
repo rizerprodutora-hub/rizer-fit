@@ -241,6 +241,7 @@
         ${(a.pags || []).length ? `<ul class="pags">${[...a.pags].reverse().slice(0, 4).map((p) => `<li><span>${dataBR(p.d)}</span><small>${e(p.ref || '')}</small><b class="num">${Fit.brl(p.v)}</b></li>`).join('')}</ul>` : ''}</section>
       <section class="sec card2"><div class="sec__h"><h2>Plano</h2><button type="button" data-editar>Editar</button></div>${resumoPlano(a)}</section>
       <section class="sec"><h2>Atividade</h2>${eventos(a).slice(0, 6).map((x) => evItem(x)).join('') || '<p class="vz">Sem atividade ainda.</p>'}</section>
+      ${conta ? '<button class="fc__del fc__novo" type="button" data-novolink>Gerar link novo (o link antigo para de funcionar)</button>' : ''}
       <button class="fc__del" type="button" data-apagar>Apagar aluno</button>`;
   }
   const semanaIni = (t) => { const x = new Date(t); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
@@ -397,7 +398,7 @@
         id: r.id, nome: r.nome, fone: r.fone || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token,
         criado: r.criado.slice(0, 10), editado: r.editado.slice(0, 10),
         pags: pg.data.filter((p) => p.aluno_id === r.id).map((p) => ({ id: p.id, d: p.pago_em, v: +p.valor, ref: p.ref || '' })),
-        ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, t: x.tipo, d: x.dados?.quando || Date.parse(x.criado) })),
+        ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, id: x.id, t: x.tipo, d: x.dados?.quando || Date.parse(x.criado) })),
         fb: ms.data.filter((m) => m.aluno_id === r.id).map((m) => ({ id: m.id, de: m.de, txt: m.txt, d: Date.parse(m.criado) }))
       };
       a.link = linkDe(a.token, await Fit.encode(a.plano));
@@ -484,10 +485,63 @@
     $('titulo').textContent = `Painel · ${F.marca}`;
   }
   const foneBR = (d) => (d || '').replace(/^55/, '').replace(/^(\d{2})(\d{4,5})(\d{4})$/, '$1 $2-$3');
+  // ---- tempo real: treino, peso, refeição fora do plano e mensagem chegam sem recarregar
+  let canal = null;
+  const TXT = { treino: (x) => `treinou ${x.nome || ''}`, peso: (x) => `registrou ${String(x.kg).replace('.', ',')} kg`, fora: () => 'comeu fora do plano' };
+  function ouvir() {
+    if (canal || !conta) return;
+    canal = sb.channel('conta-' + conta)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'eventos', filter: `conta_id=eq.${conta}` }, (p) => chegou('ev', p.new))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensagens', filter: `conta_id=eq.${conta}` }, (p) => chegou('msg', p.new))
+      .subscribe();
+  }
+  function chegou(tipo, r) {
+    const a = alunos.find((x) => x.id === r.aluno_id); if (!a) return;
+    if (tipo === 'msg') {
+      a.fb ||= [];
+      if (a.fb.some((m) => m.id === r.id)) return;
+      const minha = r.de === 'pro' && a.fb.find((m) => !m.id && m.de === 'pro' && m.txt === r.txt); // a resposta que este aparelho acabou de mandar
+      if (minha) { minha.id = r.id; return; }
+      a.fb.push({ id: r.id, de: r.de, txt: r.txt, d: Date.parse(r.criado) });
+      if (r.de === 'aluno') toast(`${primeiro(a)}: ${r.txt.slice(0, 60)}`);
+    } else {
+      a.ev ||= [];
+      if (a.ev.some((x) => x.id === r.id)) return;
+      a.ev.push({ ...r.dados, id: r.id, t: r.tipo, d: r.dados?.quando || Date.parse(r.criado) });
+      toast(`${primeiro(a)} ${(TXT[r.tipo] || (() => 'mandou um aviso'))(r.dados || {})}`);
+    }
+    localStorage.setItem(chaveLocal, JSON.stringify(alunos));
+    if (!$('home').hidden) draw(); else if (!$('ficha').hidden && fichaId === a.id) desenhaFicha();
+  }
+  // ---- notificação no celular do profissional (web push pela função "avisar")
+  const podeAvisar = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const ehIphone = /iPhone|iPad|iPod/.test(navigator.userAgent), instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const b64 = (s) => { const r = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  async function ligarAvisos(calado) {
+    try {
+      if (!podeAvisar()) { if (!calado) toast(ehIphone ? 'No iPhone: adicione o painel à Tela de Início e abra por lá' : 'Este navegador não mostra notificações'); return false; }
+      if (Notification.permission !== 'granted') {
+        if (calado) return false;
+        if ((await Notification.requestPermission()) !== 'granted') { toast('Notificações bloqueadas. Libere nas configurações do navegador.'); return false; }
+      }
+      const reg = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const r = await sb.functions.invoke('avisar', { method: 'GET' });
+        if (r.error || !r.data?.publica) throw r.error || new Error('sem chave');
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(r.data.publica) });
+      }
+      const r = await sb.from('push_subs').upsert({ endpoint: sub.endpoint, conta_id: conta, sub: sub.toJSON() });
+      if (r.error) throw r.error;
+      if (!calado) toast('Pronto: os avisos dos alunos chegam neste aparelho');
+      return true;
+    } catch (err) { console.warn('[avisos]', err); if (!calado) toast('Não deu para ligar as notificações agora'); return false; }
+  }
   async function entrou(user) {
     if (entrando || conta) return;
     entrando = true; usuario = user;
-    try { await carregar(); await levarLocais(); toast('Você entrou na sua conta'); }
+    try { await carregar(); await levarLocais(); ouvir(); ligarAvisos(true); toast('Você entrou na sua conta'); }
     catch (err) { console.warn('[nuvem]', err); conta = null; toast('Não deu para abrir sua conta agora. Tente de novo.'); }
     finally { entrando = false; }
     $('contaBox').hidden = true; marcaConta(); irAba('inicio');
@@ -521,8 +575,11 @@
           <label>Seu WhatsApp com DDD<input id="cbZap" inputmode="tel" value="${e(foneBR(perfil?.whatsapp))}" placeholder="71 99999-9999"></label>
           <button class="btn btn--acc btn--block" type="button" data-perfil>Salvar</button>
           <p class="cb__st ${sincOk ? 'is-ok' : 'is-err'}">${sincOk ? 'Tudo salvo na nuvem' : 'Algo ainda não foi enviado. Tentamos de novo sozinhos.'}</p>
+          ${podeAvisar() && Notification.permission === 'granted' ? '<p class="cb__st is-ok">Avisos ligados neste aparelho</p>'
+            : `<button class="btn btn--line btn--block" type="button" data-avisos>Receber avisos neste ${ehIphone ? 'iPhone' : 'aparelho'}</button>${ehIphone && !instalado ? '<p class="help">No iPhone, primeiro toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o painel pelo ícone e ative aqui.</p>' : ''}`}
           <button class="btn btn--line btn--block" type="button" data-sincro>Sincronizar agora</button>
-          <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>`
+          <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>
+          <p class="help"><a href="privacidade.html" target="_blank" rel="noopener"><u>Privacidade dos alunos</u></a></p>`
         : `<h2>Entrar na sua conta</h2><p class="help">Seus alunos ficam salvos na nuvem, em qualquer celular ou computador. Sem senha: mandamos um link de acesso para o seu e-mail.</p>
           <label>Seu e-mail<input id="cbEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com"></label>
           <button class="btn btn--acc btn--block" type="button" data-entrar>Receber link de acesso</button>
@@ -531,6 +588,16 @@
     box.querySelector('input')?.focus();
   }
   $('conta').onclick = abreConta;
+  $('ficha').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-novolink]'); if (!b || !conta) return;
+    const a = porId(fichaId); if (!a) return;
+    if (!confirm(`Gerar um link novo para ${primeiro(a)}? O link que ${primeiro(a)} tem hoje para de funcionar.`)) return;
+    await sincronizarAgora();
+    const r = await sb.rpc('trocar_token', { p_aluno: a.id });
+    if (r.error || !r.data) return toast('Não deu para gerar agora. Tente de novo.');
+    a.token = r.data; a.link = linkDe(a.token, await Fit.encode(a.plano || {})); save(); desenhaFicha();
+    toast('Link novo pronto. Toque em Mandar link para enviar');
+  });
   $('contaBox').addEventListener('click', async (ev) => {
     const b = ev.target.closest('button');
     if (ev.target === ev.currentTarget || b?.dataset.fecha != null) { $('contaBox').hidden = true; return; }
@@ -544,6 +611,7 @@
       if (error) { $('cbMsg').textContent = /rate|seconds|limit/i.test(error.message) ? 'Muitos pedidos seguidos. Espere um pouco e tente de novo.' : 'Não deu para mandar o link: ' + error.message; return; }
       $('cbMsg').innerHTML = `Pronto! Abra o e-mail que mandamos para <b>${e(email)}</b> e toque no link. Pode fechar esta tela.`;
     }
+    if (b.dataset.avisos != null) { b.disabled = true; await ligarAvisos(false); abreConta(); return; }
     if (b.dataset.sincro != null) { await sincronizarAgora(); abreConta(); if (sincOk) toast('Tudo salvo na nuvem'); }
     if (b.dataset.sair != null) { await sb.auth.signOut(); saiu(); }
     if (b.dataset.perfil != null) {

@@ -263,3 +263,5 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .cb__st.is-err{background:color-mix(in srgb,#F59E0B 16%,var(--surf));color:#B45309}
 @keyframes cbSobe{from{transform:translateY(30px);opacity:0}}
 .cb~.toast,.toast{z-index:95}
+
+.fc__novo{color:var(--fg);opacity:.75;margin-top:6px}

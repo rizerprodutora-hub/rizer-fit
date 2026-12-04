@@ -54,7 +54,7 @@
     return new Promise((pronto) => {
       app.innerHTML = `<section class="lgpd"><h1>Antes de começar</h1>
         <p>Para <b>${e(nuvem.marca || 'sua equipe')}</b> acompanhar sua evolução, este app envia para ela os treinos que você fizer, seu peso, as refeições fora do plano e as mensagens que você escrever.</p>
-        <p>Só a sua equipe vê esses dados. Você pode pedir para apagar quando quiser.</p>
+        <p>Só a sua equipe vê esses dados. Você pode pedir para apagar quando quiser. <a href="privacidade.html" target="_blank" rel="noopener"><u>Como seus dados são cuidados</u></a></p>
         <button class="btn btn--acc btn--block btn--big" data-aceito>Concordo e continuar</button>
         <button class="btn btn--line btn--block" data-agoranao>Agora não (fica só no meu celular)</button></section>`;
       app.onclick = async (ev) => {
@@ -73,15 +73,18 @@
   function envia(tipo, dados) { if (!ligado()) return; st.fila.push({ tipo, dados: { ...dados, quando: Date.now() } }); save(); manda(); }
   async function manda() {
     if (!ligado() || mandando || !st.fila.length) return;
-    mandando = true;
+    mandando = true; let foi = 0;
     try {
       while (st.fila.length) {
         const x = st.fila[0];
         const r = x.tipo === 'msg' ? await sb.rpc('aluno_mensagem', { p_token: tk, p_txt: x.dados.txt }) : await sb.rpc('aluno_registrar', { p_token: tk, p_tipo: x.tipo, p_dados: x.dados });
         if (r.error && !/inválid|grandes/.test(r.error.message)) throw r.error; // erro de conexão ou limite: tenta depois
-        st.fila.shift(); save();
+        st.fila.shift(); save(); foi++;
       }
-    } catch (err) { console.warn('[nuvem]', err.message || err); } finally { mandando = false; }
+    } catch (err) { console.warn('[nuvem]', err.message || err); } finally {
+      mandando = false;
+      if (foi) sb.functions.invoke('avisar', { body: { token: tk } }).catch(() => {}); // notificação no celular do profissional
+    }
   }
   addEventListener('online', manda);
   // mensagens com a equipe (as respostas aparecem aqui)
@@ -100,6 +103,8 @@
     ? st.msgs.slice(-8).map((m) => `<div class="am am--${m.de}"><p>${e(m.txt)}</p><small class="num">${m.de === 'pro' ? e(nuvem?.marca || 'Equipe') + ' · ' : ''}${m.pend ? 'enviando…' : horaMsg(m.criado)}</small></div>`).join('')
     : '<p class="am__vazio">Mande sua dúvida ou conte como foi o dia. A resposta da equipe aparece aqui.</p>';
   addEventListener('visibilitychange', () => { if (!document.hidden) { manda(); buscaMsgs(); } });
+  // com o app aberto, olha a cada 20 s se a equipe respondeu
+  setInterval(() => { if (!document.hidden && ligado()) { const ult = () => st.msgs.filter((m) => m.de === 'pro').at(-1)?.criado || '', antes = ult(); buscaMsgs().then(() => { if (ult() > antes) toast('Sua equipe respondeu'); }); } }, 20000);
   // demonstração: já chega com 3 semanas de treinos feitos, para os gráficos e as estrelas aparecerem
   function semeia() {
     if (!F.demo || st.semeado || !P.treino?.dias?.length) return;
