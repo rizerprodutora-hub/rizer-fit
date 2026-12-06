@@ -816,6 +816,7 @@
             ${trocasHtml(it, ri, ii)}
           </div>`).join('')}
         <div class="bloco__acts"><button class="btn btn--acc mini" type="button" data-bibal="${ri}">Biblioteca de alimentos</button><button class="btn btn--line mini" type="button" data-add="r.${ri}">+ alimento</button></div>
+        ${r.ops?.length ? `<p class="ops-nota">Esta refeição tem ${r.ops.length + 1} opções para o aluno escolher: ${e([r.opN || 'Opção A', ...r.ops.map((o) => o.n)].join(' · '))}. Os alimentos acima são da ${e(r.opN || 'Opção A')}; as outras opções vão junto como estão.</p>` : ''}
         ${campo('Trocas liberadas', `r.${ri}.trocas`, r.trocas, 'placeholder="Ex.: Pão ↔ 2 fatias de pão integral"')}
       </div>`).join('');
     total();
@@ -870,7 +871,7 @@
   const CHAVE_AL = 'rf-alimentos', UNS = { g: 'g', ml: 'ml', un: 'unidade' };
   const virg = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
   const porTxt = (por, un) => un === 'un' ? `${virg(por)} ${por === 1 ? 'unidade' : 'unidades'}` : `${virg(por)} ${un}`;
-  const macTxt = (x) => `${porTxt(x.por, x.un)} · ${Math.round(x.kcal)} kcal · P ${virg(x.p)} · C ${virg(x.c)} · G ${virg(x.g)}`;
+  const macTxt = (x) => `${porTxt(x.por, x.un)} · ${Math.round(x.kcal)} kcal · P ${virg(x.p)} · C ${virg(x.c)} · G ${virg(x.g)}${x.rot ? ' · conferir rótulo' : ''}`;
   const refTxt = (r) => `Da biblioteca: ${macTxt(r)}. Mude a quantidade (${r.un === 'un' ? 'ex.: 2 unidades' : `ex.: 150 ${r.un}`}) e as calorias se ajustam.`;
   const meusAl = () => { try { const l = JSON.parse(localStorage.getItem(CHAVE_AL) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
   const todosAl = () => [...meusAl().map((x) => ({ ...x, seu: true, id: 'u:' + x.n })), ...(window.ALIMENTOS || []).map((x) => ({ ...x, id: 't:' + (x.taco ?? x.n) }))];
@@ -1091,7 +1092,7 @@
     const erros = [], plano = { v: 1, nome: cur.nome.trim(), ate: cur.ate, obs: cur.obs.trim(), ...(cur.eu ? { eu: true } : {}) };
     if (temDieta(cur.contrato)) {
       const refeicoes = cur.dieta.refeicoes.map((r) => ({
-        h: r.h, t: r.t.trim() || 'Refeição', trocas: (r.trocas || '').trim(),
+        h: r.h, t: r.t.trim() || 'Refeição', trocas: (r.trocas || '').trim(), ...(r.foto ? { foto: r.foto } : {}), ...(r.opN ? { opN: r.opN } : {}), ...(r.ops?.length ? { ops: r.ops } : {}),
         itens: r.itens.filter((i) => String(i.a).trim()).map((i) => ({ a: String(i.a).trim(), q: String(i.q || '').trim(), kcal: num(i.kcal), p: num(i.p), c: num(i.c), g: num(i.g), ...(i.ref ? { ref: i.ref } : {}), ...(i.trFora?.length ? { trFora: i.trFora } : {}), ...(equivalentes(i).length ? { tr: equivalentes(i).map(({ nota, ...x }) => x) } : {}) }))
       })).filter((r) => r.itens.length);
       if (!refeicoes.length) erros.push('Coloque pelo menos um alimento na dieta (ou toque em "Usar exemplo").');

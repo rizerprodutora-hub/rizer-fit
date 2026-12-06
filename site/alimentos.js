@@ -153,5 +153,19 @@ window.ALIMENTOS = [
   { n: "Chocolate ao leite", cat: 'Lanches e doces', por: 100, un: 'g', kcal: 540, p: 7.2, c: 59.6, g: 30.3, f: 'chocolate', taco: 495 },
   { n: "Goiabada", cat: 'Lanches e doces', por: 100, un: 'g', kcal: 269, p: 0.6, c: 74.1, g: 0, f: 'goiabada', taco: 198 },
   { n: "Açúcar cristal", cat: 'Lanches e doces', por: 100, un: 'g', kcal: 387, p: 0.3, c: 99.6, g: 0, f: 'acucar', taco: 492 },
-  { n: "Bolo de chocolate", cat: 'Lanches e doces', por: 100, un: 'g', kcal: 410, p: 6.2, c: 54.7, g: 18.5, f: 'bolo-chocolate', taco: 16 }
+  { n: "Bolo de chocolate", cat: 'Lanches e doces', por: 100, un: 'g', kcal: 410, p: 6.2, c: 54.7, g: 18.5, f: 'bolo-chocolate', taco: 16 },
+
+  // Alimentos de rótulo/receita (sem número na TACO): valores genéricos médios, "rot: 1" = conferir o rótulo da marca usada.
+  { n: "Leite integral", cat: 'Laticínios', por: 100, un: 'ml', kcal: 60, p: 3.1, c: 4.7, g: 3.2, rot: 1 },
+  { n: "Whey protein concentrado", cat: 'Suplementos', por: 100, un: 'g', kcal: 400, p: 80, c: 8, g: 6, rot: 1 },
+  { n: "Tortilha integral (tipo Rap10 Fit)", cat: 'Carboidratos', por: 100, un: 'g', kcal: 265, p: 7, c: 45, g: 5.5, rot: 1 },
+  { n: "Goma de tapioca hidratada", cat: 'Carboidratos', por: 100, un: 'g', kcal: 240, p: 0, c: 60, g: 0, rot: 1 },
+  { n: "Macarrão cozido", cat: 'Carboidratos', por: 100, un: 'g', kcal: 155, p: 4.2, c: 32.5, g: 0.5, f: 'macarrao', rot: 1 },
+  { n: "Batata inglesa crua", cat: 'Carboidratos', por: 100, un: 'g', kcal: 64, p: 1.8, c: 14.7, g: 0, f: 'batata', rot: 1 },
+  { n: "Purê de batata caseiro", cat: 'Carboidratos', por: 100, un: 'g', kcal: 65, p: 1.5, c: 10.7, g: 1.9, rot: 1 },
+  { n: "Cenoura cozida", cat: 'Verduras e legumes', por: 100, un: 'g', kcal: 30, p: 0.8, c: 6.7, g: 0.2, f: 'cenoura', rot: 1 },
+  { n: "Molho de tomate caseiro", cat: 'Verduras e legumes', por: 100, un: 'g', kcal: 50, p: 1.5, c: 8, g: 1.5, f: 'tomate', rot: 1 },
+  { n: "Polpa de morango sem açúcar", cat: 'Frutas', por: 100, un: 'g', kcal: 30, p: 0.9, c: 6.8, g: 0.3, f: 'morango', rot: 1 },
+  { n: "Leite fermentado light (tipo Yakult)", cat: 'Bebidas', por: 100, un: 'ml', kcal: 33, p: 1.3, c: 6.5, g: 0, rot: 1 },
+  { n: "Tilápia grelhada", cat: 'Proteínas', por: 100, un: 'g', kcal: 128, p: 26, c: 0, g: 2.7, rot: 1 },
 ];

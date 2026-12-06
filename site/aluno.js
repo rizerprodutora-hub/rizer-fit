@@ -185,9 +185,13 @@
   bar.onclick = (ev) => { const b = ev.target.closest('button'); if (b) { tab = b.dataset.tab; draw(); scrollTo(0, 0); } };
 
   const R = temDieta ? P.dieta.refeicoes : [];
-  st.sub ||= {}; st.supl ||= {}; st.fora ||= {}; st.extra ||= {};
+  st.sub ||= {}; st.op ||= {}; st.supl ||= {}; st.fora ||= {}; st.extra ||= {};
   // alimento trocado pelo aluno hoje ("tr" do plano); as contas usam o que ele realmente comeu
-  const plano = (r, i) => r.itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`]; return o != null && it.tr?.[o] ? it.tr[o] : it; });
+  // refeição com opções (A, B, C...): vale a que o aluno escolheu hoje; sem escolha, a principal
+  const opDe = (i) => (st.op[hoje] || {})[i] ?? -1;
+  const baseDe = (r, i) => { const o = opDe(i); return o >= 0 && r.ops?.[o] ? r.ops[o] : r; };
+  const fotoDe = (r, i) => baseDe(r, i).foto || r.foto || acha(FOTO, r.t);
+  const plano = (r, i) => baseDe(r, i).itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`]; return o != null && it.tr?.[o] ? it.tr[o] : it; });
   // o que o aluno comeu de fato: se lançou "fora do plano", vale o que ele lançou
   const foraDe = (i) => (st.fora[hoje] || {})[i];
   const itensDe = (r, i) => { const f = foraDe(i); return f ? [{ a: f.txt, q: 'fora do plano', kcal: f.kcal, p: f.p, c: f.c, g: f.g }] : plano(r, i); };
@@ -279,7 +283,7 @@
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
       ${Dd ? `<button class="next ${treinouHoje && !st.sess ? 'is-done' : ''}" data-go="treino">${boneco(Dd.ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : treinouHoje ? 'Ver de novo' : 'Começar'}</em></button>` : ''}
-      ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(R[prox].foto || acha(FOTO, R[prox].t), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição${R[prox].h ? ` · ${e(R[prox].h)}` : ''}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
+      ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(fotoDe(R[prox], prox), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição${R[prox].h ? ` · ${e(R[prox].h)}` : ''}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
       ${temDieta ? `<h2 class="h2">Água</h2>${garrafa()}` : ''}
       <h2 class="h2">Seu dia</h2>
       <div class="daygrid num">
@@ -353,10 +357,10 @@
   function mealCard(r, i, feita, proxima) {
     const fo = foraDe(i), its = itensDe(r, i), m = Fit.macros(its), aberta = abertas.has(i), velhas = r.trocas ? r.trocas.split(/\s*·\s*/).filter(Boolean) : [];
     return `<article class="meal ${feita ? 'is-done' : ''} ${proxima ? 'is-next' : ''} ${aberta ? 'open' : ''}">
-      <button class="meal__photo" data-open="${i}" aria-label="Ver ${e(r.t)}">${img(r.foto || acha(FOTO, r.t), 'meal__img', 'prato')}<span class="meal__time num">${e(r.h)}</span>${proxima ? '<span class="meal__badge">Próxima</span>' : ''}${feita ? `<span class="meal__badge meal__badge--ok">${fo ? 'Fora do plano' : 'Feita'}</span>` : ''}</button>
+      <button class="meal__photo" data-open="${i}" aria-label="Ver ${e(r.t)}">${img(fotoDe(r, i), 'meal__img', 'prato')}<span class="meal__time num">${e(r.h)}</span>${proxima ? '<span class="meal__badge">Próxima</span>' : ''}${feita ? `<span class="meal__badge meal__badge--ok">${fo ? 'Fora do plano' : 'Feita'}</span>` : ''}</button>
       <div class="meal__head"><button class="meal__open" data-open="${i}" aria-expanded="${aberta}"><span class="meal__t">${e(r.t)}<small class="num">${Math.round(m.kcal)} kcal · P ${Math.round(m.p)} · C ${Math.round(m.c)} · G ${Math.round(m.g)}</small></span></button>
         <button class="check ${feita ? 'on' : ''}" data-comi="${i}" aria-label="Marcar ${e(r.t)} como feita" aria-pressed="${feita}">${tick}</button></div>
-      <div class="meal__body">${fo ? `<div class="fora__ok"><b>Fora do plano</b><p>${e(fo.txt)}</p><small class="num">${Math.round(fo.kcal || 0)} kcal · P ${fo.p || 0} · C ${fo.c || 0} · G ${fo.g || 0}</small><div class="fora__acts"><button class="item__tr" data-fora="${i}">Editar</button><button class="item__tr" data-tirafora="${i}">Voltar ao plano</button></div></div>${foraForm(i, fo)}` : ''}${fo ? '' : r.itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`], cur = its[k];
+      <div class="meal__body">${fo ? `<div class="fora__ok"><b>Fora do plano</b><p>${e(fo.txt)}</p><small class="num">${Math.round(fo.kcal || 0)} kcal · P ${fo.p || 0} · C ${fo.c || 0} · G ${fo.g || 0}</small><div class="fora__acts"><button class="item__tr" data-fora="${i}">Editar</button><button class="item__tr" data-tirafora="${i}">Voltar ao plano</button></div></div>${foraForm(i, fo)}` : ''}${fo || !r.ops?.length ? '' : `<div class="mops" role="group" aria-label="Opções de ${e(r.t)}">${[r, ...r.ops].map((o, oi) => `<button class="mop" data-op="${i}.${oi - 1}" aria-pressed="${opDe(i) === oi - 1}">${e(o.opN || o.n || 'Opção A')}</button>`).join('')}</div>`}${fo ? '' : baseDe(r, i).itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`], cur = its[k];
         return `<div class="item ${o != null ? 'is-swapped' : ''}"><span>${e(cur.a)}<small>${e(cur.q)}${o != null ? ` · no lugar de ${e(it.a)}` : ''}</small></span><span class="item__r"><span class="num">${Math.round(cur.kcal || 0)} kcal</span>${it.tr?.length ? `<button class="item__tr" data-trocar="${i}.${k}">${Fit.emo('troca')} Trocar</button>` : ''}</span></div>
         ${it.tr?.length ? `<div class="subs" id="tr-${i}-${k}" hidden>${[it, ...it.tr].map((op, oi) => `<button class="subop" data-sub="${i}.${k}.${oi - 1}" aria-pressed="${(o ?? -1) === oi - 1}"><b>${e(op.a)}</b><small class="num">${e(op.q)} · ${Math.round(op.kcal)} kcal · P ${vg(op.p)} C ${vg(op.c)} G ${vg(op.g)}</small>${oi ? `<small class="subop__dif">${difTr(it, op)}</small>` : ''}</button>`).join('')}</div>` : ''}`; }).join('')}
 ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button>${foraForm(i)}`}
@@ -514,7 +518,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const l = [`Resumo de ${P.nome} · ${new Date().toLocaleDateString('pt-BR')}`];
     if (temDieta) {
       l.push(`Refeições: ${(st.comi[hoje] || []).length}/${R.length}`, `Água: ${L(st.aguaMl[hoje] || 0)} de ${L(metaMl)} L`);
-      Object.entries(st.sub[hoje] || {}).forEach(([ik, o]) => { const [i, k] = ik.split('.').map(Number), it = R[i]?.itens[k]; if (it?.tr?.[o]) l.push(`Troca no ${R[i].t}: ${it.tr[o].a} no lugar de ${it.a}`); });
+      Object.entries(st.sub[hoje] || {}).forEach(([ik, o]) => { const [i, k] = ik.split('.').map(Number), it = R[i] && baseDe(R[i], i).itens[k]; if (it?.tr?.[o]) l.push(`Troca no ${R[i].t}: ${it.tr[o].a} no lugar de ${it.a}`); });
     }
     Object.entries(st.fora[hoje] || {}).forEach(([i, f]) => l.push(`Fora do plano no ${R[i]?.t}: ${f.txt}${f.kcal ? ` (${f.kcal} kcal)` : ''}`));
     (st.extra[hoje] || []).forEach((f) => l.push(`Extra: ${f.txt}${f.kcal ? ` (${f.kcal} kcal)` : ''}`));
@@ -617,7 +621,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.go) { tab = b.dataset.go; if (b.dataset.dsub) dsub = b.dataset.dsub; scrollTo(0, 0); return draw(); }
     if (b.dataset.dsub) { dsub = b.dataset.dsub; return draw(); }
     if (b.dataset.trocar) { const [i, k] = b.dataset.trocar.split('.'); const el = $(`tr-${i}-${k}`); el.hidden = !el.hidden; return; }
-    if (b.dataset.sub) { const [i, k, o] = b.dataset.sub.split('.').map(Number), t = (st.sub[hoje] ||= {}); o < 0 ? delete t[`${i}.${k}`] : (t[`${i}.${k}`] = o); save(); abertas.add(i); draw(); toast(o < 0 ? 'Voltou para o original' : `Trocado por ${R[i].itens[k].tr[o].a}`); return; }
+    if (b.dataset.sub) { const [i, k, o] = b.dataset.sub.split('.').map(Number), t = (st.sub[hoje] ||= {}); o < 0 ? delete t[`${i}.${k}`] : (t[`${i}.${k}`] = o); save(); abertas.add(i); draw(); toast(o < 0 ? 'Voltou para o original' : `Trocado por ${baseDe(R[i], i).itens[k].tr[o].a}`); return; }
+    if (b.dataset.op) { const [i, o] = b.dataset.op.split('.').map(Number), t = (st.op[hoje] ||= {}), s = st.sub[hoje] || {}; o < 0 ? delete t[i] : (t[i] = o); Object.keys(s).filter((k) => k.startsWith(i + '.')).forEach((k) => delete s[k]); save(); abertas.add(i); draw(); toast(`${R[i].t}: ${(o < 0 ? R[i].opN : R[i].ops[o].n) || 'Opção A'}`); return; }
     if (b.dataset.fora != null) { const el = $(`fora-${b.dataset.fora}`); el.hidden = !el.hidden; if (!el.hidden) el.querySelector('textarea').focus(); return; }
     if (b.dataset.gpt != null) { const k = b.dataset.gpt, txt = $(`foraTxt-${k}`).value.trim(), p = pedidoGpt(txt);
       navigator.clipboard?.writeText(p).catch(() => {}); open('https://chatgpt.com/', '_blank', 'noopener'); toast('Pedido copiado. Mande a foto e cole no ChatGPT'); return; }

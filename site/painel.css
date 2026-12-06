@@ -333,3 +333,5 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .dd7__d small{font-size:11px;color:var(--mut);text-transform:capitalize}
 .dd7__d b{font:800 14px var(--h)}.dd7__d i{font-style:normal;font-size:11px;color:var(--mut)}
 .dd7__d .ok{color:#15803D}
+
+.ops-nota{margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:var(--elev,rgba(255,255,255,.05));color:var(--mut);font-size:13px}
