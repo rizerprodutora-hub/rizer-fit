@@ -191,7 +191,8 @@
       <button class="btn btn--acc btn--block" type="button" data-salvafora="${k}">Salvar</button></div>`;
   }
   const totalHoje = () => Fit.macros(R.flatMap((r, i) => plano(r, i)));
-  const metaMl = Math.round((P.dieta?.agua || 2.5) * 1000); // meta vem do profissional
+  const metaEquipe = P.dieta?.agua ? Math.round(P.dieta.agua * 1000) : 0; // meta que o profissional prescreveu (se houver)
+  let metaMl = st.aguaMeta || metaEquipe || 2500; // o aluno pode escolher a dele
   const L = (ml) => (ml / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   if (st.agua && !st.aguaMl) { st.aguaMl = {}; for (const k in st.agua) st.aguaMl[k] = st.agua[k] * 250; } // formato antigo (copos)
   st.aguaMl ||= {}; st.goles ||= {}; st.garrafa ||= 500; // tamanho da garrafa: o aluno escolhe
@@ -228,7 +229,7 @@
         </div>
         <svg class="bottle__line" viewBox="0 0 92 170" aria-hidden="true"><rect class="bottle__cap" x="29" y="1" width="34" height="13" rx="4"/><path d="M34 14 H58 V26 C58 34 88 40 88 58 V154 Q88 168 74 168 H18 Q4 168 4 154 V58 C4 40 34 34 34 26 Z"/></svg>
       </div>
-      <div class="water__info"><b class="num"><span id="litros">${L(n)}</span> L</b><small class="num" id="aguaFalta">${falta ? `faltam ${L(falta)} L de ${L(metaMl)} L` : 'Meta do dia batida'}</small>
+      <div class="water__info"><b class="num"><span id="litros">${L(n)}</span> L</b><small class="num" id="aguaFalta">${falta ? `faltam ${L(falta)} L de ${L(metaMl)} L${st.aguaMeta ? ' (sua meta)' : ''}` : 'Meta do dia batida'}</small>
         <button class="btn btn--acc water__add" data-agua="${g}">${Fit.emo('garrafa')} + ${g >= 1000 ? L(g) + ' L' : g + ' ml'}</button>
         <div class="water__row"><button class="water__mini" data-agua="250">+ copo 250 ml</button><button class="water__mini" data-agua="-1"${n ? '' : ' disabled'}>Desfazer</button><button class="water__mini" data-alog aria-expanded="${alogAberto}">Anotar</button><button class="water__mini" data-gcfg aria-expanded="false">Personalizar</button></div></div>
     </div>
@@ -237,7 +238,9 @@
       <div class="alog__chips">${[100, 200, 300, 500].map((v) => `<button data-agua="${v}">+${v} ml</button>`).join('')}</div>
       ${(st.goles[hoje] || []).length ? `<small class="alog__t">Registros de hoje</small><ul class="alog__lista">${(st.goles[hoje] || []).map((x, i) => `<li><span class="num">${hora(x.h)}</span><b class="num">${x.ml >= 1000 ? L(x.ml) + ' L' : x.ml + ' ml'}</b><button data-agdel="${i}" aria-label="Apagar ${x.ml} ml">×</button></li>`).reverse().join('')}</ul><button class="alog__zera" data-agzera>Zerar a água de hoje</button>` : '<small class="alog__t">Nenhum registro hoje.</small>'}
     </div>
-    <div class="gcfg" id="gcfg" hidden><small>Quanto cabe na sua garrafa?</small><div class="gcfg__opts">${[300, 500, 750, 1000, 1500, 2000].map((v) => `<button data-gsize="${v}" aria-pressed="${v === g}">${v >= 1000 ? L(v) + ' L' : v + ' ml'}</button>`).join('')}</div>
+    <div class="gcfg" id="gcfg" hidden><small>Sua meta de água por dia${metaEquipe ? ` (a equipe indicou ${L(metaEquipe)} L)` : ''}</small><div class="gcfg__opts">${[1500, 2000, 2500, 3000, 3500, 4000].map((v) => `<button data-ameta="${v}" aria-pressed="${v === metaMl}">${L(v)} L</button>`).join('')}${metaEquipe && st.aguaMeta ? `<button data-ameta="equipe">Usar a da equipe</button>` : ''}</div>
+      <label class="gcfg__own">Outra meta <input inputmode="decimal" id="aOwn" placeholder="litros, ex.: 2,8"><button data-ameta="own">Salvar</button></label>
+      <small>Quanto cabe na sua garrafa?</small><div class="gcfg__opts">${[300, 500, 750, 1000, 1500, 2000].map((v) => `<button data-gsize="${v}" aria-pressed="${v === g}">${v >= 1000 ? L(v) + ' L' : v + ' ml'}</button>`).join('')}</div>
       <label class="gcfg__own">Outro tamanho <input inputmode="numeric" id="gOwn" placeholder="ml" value="${[300, 500, 750, 1000, 1500, 2000].includes(g) ? '' : g}"><button data-gsize="own">Salvar</button></label></div>`;
   }
 
@@ -627,6 +630,12 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       return;
     }
     if (b.dataset.gcfg != null) { const c = $('gcfg'); c.hidden = !c.hidden; b.setAttribute('aria-expanded', !c.hidden); return; }
+    if (b.dataset.ameta) {
+      if (b.dataset.ameta === 'equipe') { delete st.aguaMeta; metaMl = metaEquipe || 2500; save(); draw(); return toast('Voltou para a meta da equipe'); }
+      const v = b.dataset.ameta === 'own' ? Math.round(parseFloat(($('aOwn').value || '').replace(',', '.')) * 1000) : +b.dataset.ameta;
+      if (!(v >= 500 && v <= 8000)) return toast('Digite entre 0,5 e 8 litros');
+      st.aguaMeta = v; metaMl = v; save(); draw(); return toast('Meta de água salva');
+    }
     if (b.dataset.gsize) { const v = b.dataset.gsize === 'own' ? Math.round(+$('gOwn').value) : +b.dataset.gsize; if (!(v >= 100 && v <= 5000)) return toast('Digite entre 100 e 5000 ml'); st.garrafa = v; save(); draw(); toast('Garrafa salva'); return; }
     if (b.dataset.open != null) { const m = b.closest('.meal'), oi = +b.dataset.open; m.classList.toggle('open'); m.classList.contains('open') ? abertas.add(oi) : abertas.delete(oi); m.querySelector('.meal__open').setAttribute('aria-expanded', m.classList.contains('open')); return; }
     if (b.dataset.comi != null) { const i = +b.dataset.comi, l = (st.comi[hoje] ||= []), on = !l.includes(i); on ? l.push(i) : l.splice(l.indexOf(i), 1); save(); draw(); if (on) { toast(l.length === R.length ? 'Dieta do dia completa!' : `${R[i].t} feita`); if (l.length === R.length) confete(['#FF8A00', '#F5B700', '#16A34A']); } return; }
