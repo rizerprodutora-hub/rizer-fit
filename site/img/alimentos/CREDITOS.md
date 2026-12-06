@@ -139,3 +139,13 @@ Foram recortadas em quadrado e reduzidas para 160x160 px (WebP). Nas licenças C
 | tremoco.webp | Lupino | CC0 | https://commons.wikimedia.org/wiki/File:Ciotola_di_lupini.jpg |
 | uva.webp | Vijay Kumar Soren | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:A_bunch_of_grapes_a.jpg |
 | vagem.webp | Gaurav Dhwaj Khadka | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Green_Beans_1.jpg |
+| leite-integral.webp | H. Zell | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Milk_001.JPG |
+| whey.webp | Sandstein | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Protein_shake.jpg |
+| tortilha.webp | Vigilantcosmicpenguin | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Corn_tortilla,_medium_flour_tortilla,_and_large_flour_tortilla,_spread_out.jpg |
+| tapioca-goma.webp | Anizio (Olinda) da Silva | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Tapioca_do_Alto_da_S%C3%A9_-_Olinda-PE.jpg |
+| pure-batata.webp | Renee Comet (photographer) | Public domain | https://commons.wikimedia.org/wiki/File:MashedPotatoes.jpg |
+| molho-tomate.webp | Dennis Klein klein2 | CC0 | https://commons.wikimedia.org/wiki/File:Fresh_Tomato_Sauce_(Unsplash).jpg |
+| leite-fermentado.webp | Amin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Yakult_drink.jpg |
+| tilapia.webp | Filipinayzd | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Tilapia_steak_and_mashed_bungkukan_with_lemon_cream_sauce.jpg |
+| moranga.webp | User:Nino Barbieri | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:Cucurbita_maxima_02_-_Orange.jpg |
+| bombom.webp | Melsj | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bombom_de_nozes.jpg |

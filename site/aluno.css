@@ -309,6 +309,8 @@ html:not(.claro) .pr{color:var(--warn)}
 .dsub button{flex:1;white-space:nowrap;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--mut);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
 .dsub button[aria-selected="true"]{background:var(--surf);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .item{align-items:center}
+.item__n{display:flex;align-items:center;gap:10px;min-width:0}
+.item__img{width:40px;height:40px;flex:none;border-radius:10px;object-fit:cover;background:var(--elev)}
 .item__r{display:flex;align-items:center;gap:8px;flex:none}
 .item__tr{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--fg);font:600 12px/1 inherit;font-family:inherit;cursor:pointer}
 .item__tr .ic{width:14px;height:14px}

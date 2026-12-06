@@ -166,7 +166,7 @@
   const acha = (lista, nome) => (lista.find(([k]) => nome.toLowerCase().includes(k)) || [])[1];
   const img = (f, cls, ic) => (f ? `<img class="${cls}" src="img/${f}.webp" alt="" loading="lazy">` : `<span class="${cls} is-ic">${Fit.emo(ic)}</span>`);
   // boneco do exercício: 2 posições (início e fim) alternando, como um GIF. Desenhos Everkinetic, CC BY-SA 4.0
-  const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const CAT = (window.EXERCICIOS || []).map((c) => ({ ...c, k: norm(c.n) }));
   const doCatalogo = (n) => { const k = norm(n); return CAT.find((c) => c.k === k) || CAT.filter((c) => k.includes(c.k) || c.k.includes(k)).sort((a, b) => b.k.length - a.k.length)[0]; };
   const boneco = (n, cls) => { const c = doCatalogo(n); return c?.f ? `<span class="${cls} anim"><img src="img/ex/${c.f}-1.svg" alt=""><img src="img/ex/${c.f}-2.svg" alt=""></span>` : `<span class="${cls} is-ic">${Fit.emo(c?.ic || 'halter')}</span>`; };
@@ -191,6 +191,9 @@
   // suplementos, separados das refeições: os do plano (chave = número) e os que o aluno adicionou (chave = 'm' + número)
   const SUP = () => [...(P.dieta?.suplementos || []).map((s, i) => ({ ...s, k: i })), ...st.meusSupl.map((s, i) => ({ ...s, k: 'm' + i, meu: true }))];
   var suplTomados = () => SUP().filter((s) => (st.supl[hoje] || []).includes(s.k)).map((s) => s.n + (s.dose ? ' ' + s.dose : '')).slice(0, 12);
+  // foto do alimento (biblioteca): pelo nome ou pelos valores por 100 g guardados no item
+  const semAcA = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const fotoAl = (it) => { const L = window.ALIMENTOS || [], r = it.ref, k = semAcA(it.a); const x = L.find((y) => semAcA(y.n) === k) || (r && L.find((y) => y.kcal === r.kcal && y.p === r.p && y.c === r.c && y.g === r.g)); return x?.f ? `<img class="item__img" src="img/alimentos/${x.f}.webp" alt="" loading="lazy">` : ''; };
   const opDe = (i) => (st.op[hoje] || {})[i] ?? -1;
   const baseDe = (r, i) => { const o = opDe(i); return o >= 0 && r.ops?.[o] ? r.ops[o] : r; };
   const fotoDe = (r, i) => baseDe(r, i).foto || r.foto || acha(FOTO, r.t);
@@ -364,7 +367,7 @@
       <div class="meal__head"><button class="meal__open" data-open="${i}" aria-expanded="${aberta}"><span class="meal__t">${e(r.t)}<small class="num">${Math.round(m.kcal)} kcal · P ${Math.round(m.p)} · C ${Math.round(m.c)} · G ${Math.round(m.g)}</small></span></button>
         <button class="check ${feita ? 'on' : ''}" data-comi="${i}" aria-label="Marcar ${e(r.t)} como feita" aria-pressed="${feita}">${tick}</button></div>
       <div class="meal__body">${fo ? `<div class="fora__ok"><b>Fora do plano</b><p>${e(fo.txt)}</p><small class="num">${Math.round(fo.kcal || 0)} kcal · P ${fo.p || 0} · C ${fo.c || 0} · G ${fo.g || 0}</small><div class="fora__acts"><button class="item__tr" data-fora="${i}">Editar</button><button class="item__tr" data-tirafora="${i}">Voltar ao plano</button></div></div>${foraForm(i, fo)}` : ''}${fo || !r.ops?.length ? '' : `<div class="mops" role="group" aria-label="Opções de ${e(r.t)}">${[r, ...r.ops].map((o, oi) => `<button class="mop" data-op="${i}.${oi - 1}" aria-pressed="${opDe(i) === oi - 1}">${e(o.opN || o.n || 'Opção A')}</button>`).join('')}</div>`}${fo ? '' : baseDe(r, i).itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`], cur = its[k];
-        return `<div class="item ${o != null ? 'is-swapped' : ''}"><span>${e(cur.a)}<small>${e(cur.q)}${o != null ? ` · no lugar de ${e(it.a)}` : ''}</small></span><span class="item__r"><span class="num">${Math.round(cur.kcal || 0)} kcal</span>${it.tr?.length ? `<button class="item__tr" data-trocar="${i}.${k}">${Fit.emo('troca')} Trocar</button>` : ''}</span></div>
+        return `<div class="item ${o != null ? 'is-swapped' : ''}"><span class="item__n">${fotoAl(cur)}<span>${e(cur.a)}<small>${e(cur.q)}${o != null ? ` · no lugar de ${e(it.a)}` : ''}</small></span></span><span class="item__r"><span class="num">${Math.round(cur.kcal || 0)} kcal</span>${it.tr?.length ? `<button class="item__tr" data-trocar="${i}.${k}">${Fit.emo('troca')} Trocar</button>` : ''}</span></div>
         ${it.tr?.length ? `<div class="subs" id="tr-${i}-${k}" hidden>${[it, ...it.tr].map((op, oi) => `<button class="subop" data-sub="${i}.${k}.${oi - 1}" aria-pressed="${(o ?? -1) === oi - 1}"><b>${e(op.a)}</b><small class="num">${e(op.q)} · ${Math.round(op.kcal)} kcal · P ${vg(op.p)} C ${vg(op.c)} G ${vg(op.g)}</small>${oi ? `<small class="subop__dif">${difTr(it, op)}</small>` : ''}</button>`).join('')}</div>` : ''}`; }).join('')}
 ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button>${foraForm(i)}`}
         ${velhas.length ? `<div class="swaps"><small>Trocas liberadas</small>${velhas.map((t) => `<p class="swapbtn">${Fit.emo('troca')}<span>${e(t)}</span></p>`).join('')}</div>` : ''}
