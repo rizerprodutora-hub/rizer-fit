@@ -21,7 +21,7 @@
   const save = () => { localStorage.setItem(chaveLocal, JSON.stringify(alunos)); sincroniza(); };
   const novoId = () => crypto.randomUUID();
   // com login, o link leva o código do aluno (?t=) para o app buscar o plano mais novo; o plano continua depois do # para abrir sem internet
-  const linkDe = (token, hash) => `${base}${conta && token ? `?t=${token}` : ''}#${hash}`;
+  const linkDe = (token, hash) => conta && token ? `${base}?t=${token}` : `${base}#${hash}`; // com conta o plano vem da nuvem: link curto
 
   // versão antiga guardava o plano contratado em "plano" (texto) e a dieta/treino em texto: recupera do link
   async function migrar() {
@@ -103,7 +103,7 @@
     treino: (x) => [`treinou <b>${e(x.nome)}</b>`, `${estrelas(x.estrelas || 0)} <span class="num">${x.feitas}/${x.total} séries · ${Math.round(x.ms / 6e4)} min${x.pr ? ` · recorde em ${e(x.pr)}` : ''}</span>`, 'progresso'],
     feedback: (x) => ['mandou um feedback', `“${e(x.txt)}”`, 'feedback'],
     fora: (x) => ['comeu fora do plano', `${e(x.txt)}${x.kcal ? ` · <span class="num">${x.kcal} kcal</span>` : ''}`, 'resumo'],
-    peso: (x) => ['registrou o peso', `<span class="num">${virgula(x.kg)} kg</span>`, 'progresso']
+    peso: (x) => [x.kg ? 'registrou o peso' : 'registrou medidas', `<span class="num">${medTxt(x)}</span>`, 'progresso']
   };
   const evItem = (x, novo) => { const [t, sub, alvo] = EVT[x.t](x); return `<button class="ev ev--${x.t}${novo ? ' is-new' : ''}" type="button" data-ficha="${x.a.id}" data-sub="${alvo}">${avatar(x.a, 'av--sm')}<span class="ev__t"><span><b>${e(primeiro(x.a))}</b> ${t}</span><small>${sub}</small></span><time>${quandoCurto(x.d)}</time></button>`; };
 
@@ -268,11 +268,18 @@
     const d = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
     return `<section class="sec card2"><div class="sec__h"><h2>${tit}</h2><small class="num">${sub}</small></div><svg class="ln" viewBox="-6 -6 312 92" preserveAspectRatio="none" aria-hidden="true"><path class="ln__a" d="${d} L${w} ${h} L0 ${h} Z"/><path class="ln__p" d="${d}"/></svg><div class="ln__x">${pts.map((p) => `<small>${p[0]}</small>`).join('')}</div></section>`;
   }
+  const MEDS = [['cintura', 'Cintura'], ['quadril', 'Quadril'], ['peito', 'Peito'], ['braco', 'Braço'], ['coxa', 'Coxa']];
+  const medTxt = (x) => [x.kg ? `${virgula(x.kg)} kg` : '', ...MEDS.filter(([k]) => x.cm?.[k]).map(([k, t]) => `${t} ${virgula(x.cm[k])} cm`)].filter(Boolean).join(' · ');
   function fProg(a) {
-    const tr = treinos(a).sort((x, y) => y.d - x.d), pes = (a.ev || []).filter((x) => x.t === 'peso').sort((x, y) => x.d - y.d);
-    if (!tr.length && !pes.length) return '<p class="vz">Quando o aluno treinar ou registrar o peso, o progresso aparece aqui.</p>';
+    const tr = treinos(a).sort((x, y) => y.d - x.d), pes = (a.ev || []).filter((x) => x.t === 'peso' && x.kg).sort((x, y) => x.d - y.d), meds = (a.ev || []).filter((x) => x.t === 'peso' && x.cm).sort((x, y) => x.d - y.d);
+    if (!tr.length && !pes.length && !meds.length) return '<p class="vz">Quando o aluno treinar ou registrar o peso, o progresso aparece aqui.</p>';
     let html = '';
     if (pes.length > 1) { const d = pes[pes.length - 1].kg - pes[0].kg; html += linha('Peso', `${virgula(pes[0].kg)} → ${virgula(pes[pes.length - 1].kg)} kg (${d > 0 ? '+' : ''}${virgula(d)})`, pes.map((p) => [new Date(p.d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), p.kg])); }
+    if (meds.length) {
+      const pri = meds[0], ult = meds[meds.length - 1];
+      html += `<section class="sec card2"><div class="sec__h"><h2>Medidas</h2><small class="num">${meds.length} registro${meds.length > 1 ? 's' : ''}</small></div>${MEDS.filter(([k]) => meds.some((m) => m.cm[k])).map(([k, t]) => { const l = meds.filter((m) => m.cm[k]), a0 = l[0].cm[k], a1 = l[l.length - 1].cm[k], d = Math.round((a1 - a0) * 10) / 10;
+        return `<div class="hs"><span><b>${t}</b><small class="num">${l.length > 1 ? `${virgula(a0)} → ${virgula(a1)} cm` : `${virgula(a1)} cm`} · ${new Date(l[l.length - 1].d).toLocaleDateString('pt-BR')}</small></span>${l.length > 1 ? `<b class="num">${d > 0 ? '+' : ''}${virgula(d)}</b>` : ''}</div>`; }).join('')}</section>`;
+    }
     if (tr.length) {
       const meta = a.plano?.treino?.dias?.length || 3, ag = semanaIni(Date.now()), sem = Array.from({ length: 8 }, (_, i) => ag - (7 - i) * 7 * 864e5);
       const qt = sem.map((w) => tr.filter((x) => semanaIni(x.d) === w).length), mx = Math.max(meta, ...qt);
@@ -503,7 +510,7 @@
   const foneBR = (d) => (d || '').replace(/^55/, '').replace(/^(\d{2})(\d{4,5})(\d{4})$/, '$1 $2-$3');
   // ---- tempo real: treino, peso, refeição fora do plano e mensagem chegam sem recarregar
   let canal = null;
-  const TXT = { treino: (x) => `treinou ${x.nome || ''}`, peso: (x) => `registrou ${String(x.kg).replace('.', ',')} kg`, fora: () => 'comeu fora do plano' };
+  const TXT = { treino: (x) => `treinou ${x.nome || ''}`, peso: (x) => x.kg ? `registrou ${String(x.kg).replace('.', ',')} kg` : 'registrou medidas', fora: () => 'comeu fora do plano' };
   function ouvir() {
     if (canal || !conta) return;
     canal = sb.channel('conta-' + conta)
@@ -593,6 +600,7 @@
           <p class="cb__st ${sincOk ? 'is-ok' : 'is-err'}">${sincOk ? 'Tudo salvo na nuvem' : 'Algo ainda não foi enviado. Tentamos de novo sozinhos.'}</p>
           ${podeAvisar() && Notification.permission === 'granted' ? '<p class="cb__st is-ok">Avisos ligados neste aparelho</p>'
             : `<button class="btn btn--line btn--block" type="button" data-avisos>Receber avisos neste ${ehIphone ? 'iPhone' : 'aparelho'}</button>${ehIphone && !instalado ? '<p class="help">No iPhone, primeiro toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o painel pelo ícone e ative aqui.</p>' : ''}`}
+          ${meuPlanoHtml()}
           <button class="btn btn--line btn--block" type="button" data-sincro>Sincronizar agora</button>
           <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>
           <p class="help"><a href="privacidade.html" target="_blank" rel="noopener"><u>Privacidade dos alunos</u></a></p>`
@@ -696,6 +704,19 @@
 
   $('fPlano').innerHTML = Object.entries(F.planos).map(([k, p]) => `<optgroup label="${e(p.nome)}">${Object.entries(F.periodos).map(([pk, per]) => `<option value="${k}:${pk}">${e(p.nome)} · ${e(per.nome)} (${Fit.brl(p[pk])}/mês)</option>`).join('')}</optgroup>`).join('');
 
+  // o profissional também pode ser aluno: um plano marcado como "eu" (vê o app como o aluno vê e usa no dia a dia)
+  let novoEu = false;
+  const meuPlano = () => alunos.find((a) => a.plano?.eu);
+  function meuPlanoHtml() {
+    const m = meuPlano();
+    return `<div class="cb__eu"><b>Você também como aluno</b><small>Monte um treino e uma dieta para você e use o mesmo app que seus alunos usam.</small>${m?.link ? `<a class="btn btn--acc btn--block" href="${e(m.link)}" target="_blank" rel="noopener">Abrir meu app</a><button class="btn btn--line btn--block" type="button" data-editaeu>Editar meu plano</button>` : '<button class="btn btn--acc btn--block" type="button" data-novoeu>Criar meu plano</button>'}</div>`;
+  }
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-novoeu],[data-editaeu]'); if (!b) return;
+    $('contaBox').hidden = true;
+    if (b.dataset.editaeu != null) return abrir(alunos.indexOf(meuPlano()));
+    novoEu = true; abrir(null); $('fNome').value = cur.nome = `${perfil?.marca && perfil.marca !== 'Equipe Pulso' ? perfil.marca : 'Meu plano'} (eu)`; novoEu = true;
+  });
   function abrir(i, p) {
     idx = i;
     const a = i == null ? null : alunos[i];
@@ -705,8 +726,9 @@
       obs: a?.plano?.obs || '',
       dieta: clone(a?.plano?.dieta || { agua: 2.5, refeicoes: [vazioRef()] }),
       treino: clone(a?.plano?.treino || { dias: [vazioDia()] }),
-      link: a?.link || ''
+      link: a?.link || '', eu: !!a?.plano?.eu || novoEu
     };
+    novoEu = false;
     if (!cur.dieta.refeicoes?.length) cur.dieta.refeicoes = [vazioRef()];
     if (!cur.treino.dias?.length) cur.treino.dias = [vazioDia()];
     dataManual = !!a;
@@ -774,6 +796,7 @@
               ${campo('Gord. g', `r.${ri}.itens.${ii}.g`, virgN(it.g), numAttr)}
             </div>
             ${it.ref ? `<small class="item__ref" id="ref-${ri}-${ii}">${refTxt(it.ref)}</small>` : ''}
+            ${trocasHtml(it, ri, ii)}
           </div>`).join('')}
         <div class="bloco__acts"><button class="btn btn--acc mini" type="button" data-bibal="${ri}">Biblioteca de alimentos</button><button class="btn btn--line mini" type="button" data-add="r.${ri}">+ alimento</button></div>
         ${campo('Trocas liberadas', `r.${ri}.trocas`, r.trocas, 'placeholder="Ex.: Pão ↔ 2 fatias de pão integral"')}
@@ -817,8 +840,8 @@
     if (b.dataset.bibok != null) {
       const dia = cur.treino.dias[bibDia]; dia.ex = dia.ex.filter((x) => String(x.n).trim());
       bibSel.forEach((n) => {
-        const c = CATX.find((x) => x.n === n) || {}, cardio = c.g === 'Cardio';
-        dia.ex.push({ n, s: cardio ? 1 : 3, r: cardio ? '600' : '10', d: cardio ? 0 : 60, tipo: cardio ? 'tempo' : 'reps', o: '',
+        const c = CATX.find((x) => x.n === n) || {}, cardio = c.g === 'Cardio', aq = c.g === 'Aquecimento';
+        dia.ex.push({ n, s: cardio ? 1 : aq ? 2 : 3, r: cardio ? '600' : aq ? String(c.t || 30) : '10', d: cardio ? 0 : aq ? 15 : 60, tipo: cardio || aq ? 'tempo' : 'reps', o: '',
           alt: CATX.filter((x) => x.g === c.g && x.n !== n).slice(0, 2).map((x) => x.n).join(', ') }); // troca sugerida: mesmo grupo
       });
       if (!dia.ex.length) dia.ex.push(vazioEx());
@@ -846,12 +869,42 @@
     return null;
   }
   const escala = (r, x) => { const f = x / (r.por || 1); return { kcal: Math.round(r.kcal * f), p: Math.round(r.p * f * 10) / 10, c: Math.round(r.c * f * 10) / 10, g: Math.round(r.g * f * 10) / 10 }; };
+  // ---- trocas equivalentes: mesma categoria, quantidade que iguala o macro principal; o resto da diferença aparece
+  const CHAVE_CAT = { 'Carboidratos': 'c', 'Frutas': 'c', 'Proteínas': 'p', 'Laticínios': 'p', 'Gorduras e castanhas': 'g' };
+  const NOME_MAC = { c: 'carboidrato', p: 'proteína', g: 'gordura', kcal: 'calorias' };
+  const achaAl = (n) => { const k = semAc(String(n || '').trim()); return k ? todosAl().find((x) => semAc(x.n) === k) : null; };
+  function refDe(it) { // item da biblioteca, ou digitado com nome igual a um alimento da biblioteca
+    if (it.ref?.cat) return it.ref;
+    const x = achaAl(it.a); if (!x) return it.ref || null;
+    const r = { por: x.por, un: x.un, kcal: x.kcal, p: x.p, c: x.c, g: x.g, cat: x.cat };
+    return it.ref ? { ...it.ref, cat: x.cat } : r;
+  }
+  function equivalentes(it) {
+    const r = refDe(it); if (!r?.cat || !String(it.a).trim()) return [];
+    const k = CHAVE_CAT[r.cat] || 'kcal', alvo = { kcal: num(it.kcal), p: num(it.p), c: num(it.c), g: num(it.g) };
+    if (!(alvo[k] > 0)) return [];
+    const fora = new Set((it.trFora || []).map(semAc));
+    const w1 = (n) => semAc(n).split(/[\s-]/)[0], ingr = /^(farinha|fecula|fuba)/; // nada da mesma base (arroz cru p/ arroz cozido) nem ingrediente solto
+    return todosAl().filter((x) => x.cat === r.cat && w1(x.n) !== w1(it.a) && (!ingr.test(semAc(x.n)) || ingr.test(semAc(it.a))) && !fora.has(semAc(x.n)) && x[k] > 0)
+      .map((x) => {
+        let q = (alvo[k] / x[k]) * x.por; q = x.un === 'un' ? Math.max(0.5, Math.round(q * 2) / 2) : Math.max(5, Math.round(q / 5) * 5);
+        const m = escala({ por: x.por, kcal: x.kcal, p: x.p, c: x.c, g: x.g }, q);
+        return { a: x.n, q: porTxt(q, x.un), ...m, nota: k, ok: q <= (x.un === 'un' ? 6 : 500), pts: Math.abs(m.kcal - alvo.kcal) / 9 + Math.abs(m.p - alvo.p) + Math.abs(m.c - alvo.c) + Math.abs(m.g - alvo.g) };
+      }).filter((x) => x.ok).sort((a, b) => a.pts - b.pts).slice(0, 6).map(({ ok, pts, ...x }) => x);
+  }
+  const dif = (o, x) => ['kcal', 'p', 'c', 'g'].map((k) => { const d = Math.round((x[k] - num(o[k])) * (k === 'kcal' ? 1 : 10)) / (k === 'kcal' ? 1 : 10); return Math.abs(d) >= (k === 'kcal' ? 10 : 1) ? `${d > 0 ? '+' : ''}${virg(d)}${k === 'kcal' ? ' kcal' : ' ' + k.toUpperCase()}` : ''; }).filter(Boolean).join(' ');
+  function trocasHtml(it, ri, ii) {
+    const l = equivalentes(it); it.tr = l;
+    if (!l.length) return `<div class="trx" id="tr-${ri}-${ii}"></div>`;
+    return `<div class="trx" id="tr-${ri}-${ii}"><small>Trocas equivalentes (mesma quantidade de ${NOME_MAC[l[0].nota]}) que o aluno pode escolher:</small><div class="trx__l">${l.map((x) => `<span class="trx__i"><b>${e(x.a)}</b> ${e(x.q)}${dif(it, x) ? ` <em>${dif(it, x)}</em>` : ' <em class="ok">igual</em>'}<button type="button" data-trfora="${ri}.${ii}" data-n="${e(x.a)}" aria-label="Tirar ${e(x.a)} das trocas">×</button></span>`).join('')}</div></div>`;
+  }
   function recalc(it, base) {
     const x = qtdRef(it.q, it.ref.un), dica = $(`ref-${base.split('.')[1]}-${base.split('.')[3]}`);
     if (x == null) { if (dica) dica.textContent = `Não entendi a quantidade. ${it.ref.un === 'un' ? 'Escreva o número de unidades, ex.: 2' : `Escreva em ${it.ref.un}, ex.: 150 ${it.ref.un}`}. As calorias ficaram como estavam.`; return; }
     Object.assign(it, escala(it.ref, x));
     ['kcal', 'p', 'c', 'g'].forEach((k) => { const el = s2.querySelector(`[data-path="${base}.${k}"]`); if (el) el.value = String(it[k]).replace('.', ','); });
     if (dica) dica.textContent = refTxt(it.ref);
+    const [, ri, , ii] = base.split('.'), t = $(`tr-${ri}-${ii}`); if (t) t.outerHTML = trocasHtml(it, ri, ii);
   }
 
   let alRef = 0, alSel = [], alCat = 'Todos', alQ = '';
@@ -933,7 +986,7 @@
       ref.itens = ref.itens.filter((x) => String(x.a).trim());
       alSel.forEach((id) => {
         const x = todos.find((y) => y.id === id); if (!x) return;
-        const r = { por: x.por, un: x.un, kcal: x.kcal, p: x.p, c: x.c, g: x.g };
+        const r = { por: x.por, un: x.un, kcal: x.kcal, p: x.p, c: x.c, g: x.g, cat: x.cat };
         ref.itens.push({ a: x.n, q: porTxt(x.por, x.un), ...escala(r, x.por), ref: r });
       });
       if (!ref.itens.length) ref.itens.push(vazioItem());
@@ -990,6 +1043,7 @@
   s2.addEventListener('click', (ev) => {
     const bib = ev.target.closest('[data-bib]'); if (bib) return abreBib(+bib.dataset.bib);
     const bal = ev.target.closest('[data-bibal]'); if (bal) return abreBibAl(+bal.dataset.bibal);
+    const tf = ev.target.closest('[data-trfora]'); if (tf) { const [ri, ii] = tf.dataset.trfora.split('.'), it = cur.dieta.refeicoes[ri].itens[ii]; (it.trFora ||= []).push(tf.dataset.n); $(`tr-${ri}-${ii}`).outerHTML = trocasHtml(it, ri, ii); return; }
     const add = ev.target.closest('[data-add]'), del = ev.target.closest('[data-del]');
     if (add) {
       const [tipo, i] = add.dataset.add.split('.');
@@ -1017,11 +1071,11 @@
 
   // plano no formato que a página do aluno lê (sem linhas vazias)
   function montarPlano() {
-    const erros = [], plano = { v: 1, nome: cur.nome.trim(), ate: cur.ate, obs: cur.obs.trim() };
+    const erros = [], plano = { v: 1, nome: cur.nome.trim(), ate: cur.ate, obs: cur.obs.trim(), ...(cur.eu ? { eu: true } : {}) };
     if (temDieta(cur.contrato)) {
       const refeicoes = cur.dieta.refeicoes.map((r) => ({
         h: r.h, t: r.t.trim() || 'Refeição', trocas: (r.trocas || '').trim(),
-        itens: r.itens.filter((i) => String(i.a).trim()).map((i) => ({ a: String(i.a).trim(), q: String(i.q || '').trim(), kcal: num(i.kcal), p: num(i.p), c: num(i.c), g: num(i.g), ...(i.ref ? { ref: i.ref } : {}) }))
+        itens: r.itens.filter((i) => String(i.a).trim()).map((i) => ({ a: String(i.a).trim(), q: String(i.q || '').trim(), kcal: num(i.kcal), p: num(i.p), c: num(i.c), g: num(i.g), ...(i.ref ? { ref: i.ref } : {}), ...(i.trFora?.length ? { trFora: i.trFora } : {}), ...(equivalentes(i).length ? { tr: equivalentes(i).map(({ nota, ...x }) => x) } : {}) }))
       })).filter((r) => r.itens.length);
       if (!refeicoes.length) erros.push('Coloque pelo menos um alimento na dieta (ou toque em "Usar exemplo").');
       plano.dieta = { agua: num(cur.dieta.agua) || 2, refeicoes };

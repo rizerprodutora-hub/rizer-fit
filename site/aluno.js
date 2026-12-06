@@ -253,7 +253,7 @@
       ${P.obs ? `<div class="obs"><b>Recado da equipe:</b> ${e(P.obs)}</div>` : ''}
       ${ligado() ? `<h2 class="h2">Fale com a equipe</h2><div class="achat"><div class="achat__msgs" id="msgs">${conversa()}</div><div class="achat__in"><textarea id="msgTxt" rows="2" maxlength="2000" placeholder="Dúvida, como foi o treino, como está se sentindo…"></textarea><button class="btn btn--acc" data-msg>Enviar</button></div></div>`
         : sb && nuvem && st.semNuvem ? '<button class="btn btn--line btn--block" style="margin-top:20px" data-ligar>Ligar o envio para a minha equipe</button>' : ''}
-      <h2 class="h2">Meu peso</h2><div class="apeso"><label><small>${st.pesos.length ? `Último: <b class="num">${String(st.pesos.at(-1).kg).replace('.', ',')} kg</b> em ${new Date(st.pesos.at(-1).d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : 'Pese-se em jejum, de manhã'}</small><input id="pesoKg" inputmode="decimal" placeholder="Ex.: 72,4"></label><button class="btn btn--line" data-peso>Salvar</button></div>
+      ${medidasView()}
       ${st.treinos.length ? `<h2 class="h2">Últimos treinos</h2>${st.treinos.slice(0, 3).map(histItem).join('')}` : ''}
       <a class="btn btn--line btn--block" style="margin-top:20px" href="${Fit.wa(F.whatsapp, resumo())}" target="_blank" rel="noopener">Mandar meu resumo de hoje</a>`;
   }
@@ -286,6 +286,26 @@
       <button class="fora__btn fora__btn--extra" data-fora="x">+ Comi algo fora do plano</button>${foraForm('x')}
       <p class="mut" style="font-size:12px;margin-top:12px">Trocou algum alimento? Toque em "Trocar" e as contas do dia mudam sozinhas.</p>`;
   }
+  // peso e medidas (o aluno pode esconder os números dele; a equipe continua recebendo)
+  const MED = [['cintura', 'Cintura'], ['quadril', 'Quadril'], ['peito', 'Peito'], ['braco', 'Braço'], ['coxa', 'Coxa']];
+  const vg = (n) => String(n).replace('.', ',');
+  function medidasView() {
+    const u = st.pesos.at(-1), quando = u ? new Date(u.d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+    const ult = !u ? 'Pese-se em jejum, de manhã. As medidas são opcionais.'
+      : st.ocultaPeso ? `Último registro em ${quando}. Seus números ficam escondidos aqui, mas ${ligado() ? 'sua equipe acompanha' : 'continuam salvos'}.`
+      : `Último em ${quando}: ${[u.kg ? `<b class="num">${vg(u.kg)} kg</b>` : '', ...MED.filter(([k]) => u.cm?.[k]).map(([k, t]) => `${t} <b class="num">${vg(u.cm[k])}</b>`)].filter(Boolean).join(' · ')}`;
+    return `<h2 class="h2">Peso e medidas</h2><div class="amed"><small class="amed__ult">${ult}</small>
+      <details class="amed__f"><summary>Registrar agora</summary><div class="amed__g">
+        <label>Peso (kg)<input id="pesoKg" inputmode="decimal" placeholder="72,4"></label>
+        ${MED.map(([k, t]) => `<label>${t} (cm)<input id="cm_${k}" inputmode="decimal" placeholder="opcional"></label>`).join('')}
+      </div><button class="btn btn--acc btn--block" data-peso>Salvar</button></details>
+      <label class="amed__ocu"><input type="checkbox" data-ocultapeso${st.ocultaPeso ? ' checked' : ''}> Não quero ver meu peso e medidas aqui</label></div>`;
+  }
+  // diferença da troca em relação ao alimento do plano (nunca bate 100%: mostra o que sobra ou falta)
+  function difTr(o, x) {
+    const l = [['kcal', 'kcal', 10], ['p', 'proteína', 1], ['c', 'carbo', 1], ['g', 'gordura', 1]].map(([k, t, min]) => { const d = Math.round(((x[k] || 0) - (o[k] || 0)) * 10) / 10; return Math.abs(d) >= min ? `${d > 0 ? '+' : ''}${String(k === 'kcal' ? Math.round(d) : d).replace('.', ',')}${k === 'kcal' ? '' : ' g'} ${t}` : ''; }).filter(Boolean);
+    return l.length ? 'Diferença: ' + l.join(', ') : 'Equivalente ao do plano';
+  }
   function mealCard(r, i, feita, proxima) {
     const fo = foraDe(i), its = itensDe(r, i), m = Fit.macros(its), aberta = abertas.has(i), velhas = r.trocas ? r.trocas.split(/\s*·\s*/).filter(Boolean) : [];
     return `<article class="meal ${feita ? 'is-done' : ''} ${proxima ? 'is-next' : ''} ${aberta ? 'open' : ''}">
@@ -294,7 +314,7 @@
         <button class="check ${feita ? 'on' : ''}" data-comi="${i}" aria-label="Marcar ${e(r.t)} como feita" aria-pressed="${feita}">${tick}</button></div>
       <div class="meal__body">${fo ? `<div class="fora__ok"><b>Fora do plano</b><p>${e(fo.txt)}</p><small class="num">${Math.round(fo.kcal || 0)} kcal · P ${fo.p || 0} · C ${fo.c || 0} · G ${fo.g || 0}</small><div class="fora__acts"><button class="item__tr" data-fora="${i}">Editar</button><button class="item__tr" data-tirafora="${i}">Voltar ao plano</button></div></div>${foraForm(i, fo)}` : ''}${fo ? '' : r.itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`], cur = its[k];
         return `<div class="item ${o != null ? 'is-swapped' : ''}"><span>${e(cur.a)}<small>${e(cur.q)}${o != null ? ` · no lugar de ${e(it.a)}` : ''}</small></span><span class="item__r"><span class="num">${Math.round(cur.kcal || 0)} kcal</span>${it.tr?.length ? `<button class="item__tr" data-trocar="${i}.${k}">${Fit.emo('troca')} Trocar</button>` : ''}</span></div>
-        ${it.tr?.length ? `<div class="subs" id="tr-${i}-${k}" hidden>${[it, ...it.tr].map((op, oi) => `<button class="subop" data-sub="${i}.${k}.${oi - 1}" aria-pressed="${(o ?? -1) === oi - 1}"><b>${e(op.a)}</b><small class="num">${e(op.q)} · ${Math.round(op.kcal)} kcal · P ${op.p} C ${op.c} G ${op.g}</small></button>`).join('')}</div>` : ''}`; }).join('')}
+        ${it.tr?.length ? `<div class="subs" id="tr-${i}-${k}" hidden>${[it, ...it.tr].map((op, oi) => `<button class="subop" data-sub="${i}.${k}.${oi - 1}" aria-pressed="${(o ?? -1) === oi - 1}"><b>${e(op.a)}</b><small class="num">${e(op.q)} · ${Math.round(op.kcal)} kcal · P ${vg(op.p)} C ${vg(op.c)} G ${vg(op.g)}</small>${oi ? `<small class="subop__dif">${difTr(it, op)}</small>` : ''}</button>`).join('')}</div>` : ''}`; }).join('')}
 ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button>${foraForm(i)}`}
         ${velhas.length ? `<div class="swaps"><small>Trocas liberadas</small>${velhas.map((t) => `<p class="swapbtn">${Fit.emo('troca')}<span>${e(t)}</span></p>`).join('')}</div>` : ''}
       </div></article>`;
@@ -539,8 +559,15 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.trocaex != null && st.sess) { const xi = +b.dataset.trocaex, n = b.dataset.nome, o = P.treino.dias[st.sess.dia].ex[xi]; st.sess.troca ||= {}; if (n === o.n) delete st.sess.troca[xi]; else st.sess.troca[xi] = n; save(); draw(); return toast(n === o.n ? 'Voltou para o exercício original' : `Trocado por ${n}`); }
     if (b.dataset.msg != null) { const t = $('msgTxt'), txt = t.value.trim(); if (!txt) return toast('Escreva sua mensagem');
       envia('msg', { txt }); st.msgs.push({ de: 'aluno', txt, criado: new Date().toISOString(), pend: 1 }); save(); t.value = ''; $('msgs').innerHTML = conversa(); toast('Mensagem enviada'); setTimeout(buscaMsgs, 1500); return; }
-    if (b.dataset.peso != null) { const kg = Math.round(parseFloat(($('pesoKg').value || '').replace(',', '.')) * 10) / 10; if (!(kg >= 25 && kg <= 350)) return toast('Digite seu peso em kg, ex.: 72,4');
-      st.pesos.push({ kg, d: Date.now() }); st.pesos = st.pesos.slice(-60); save(); envia('peso', { kg }); draw(); return toast(ligado() ? 'Peso salvo e enviado' : 'Peso salvo'); }
+    if (b.dataset.peso != null) {
+      const lido = (id) => { const t = ($(id)?.value || '').trim().replace(',', '.'); return t ? Math.round(parseFloat(t) * 10) / 10 : null; };
+      const kg = lido('pesoKg'), cm = {}; let ruim = kg != null && !(kg >= 25 && kg <= 350);
+      MED.forEach(([k]) => { const v = lido('cm_' + k); if (v == null) return; if (!(v >= 10 && v <= 250)) ruim = true; else cm[k] = v; });
+      if (ruim) return toast('Confira os números: peso em kg (ex.: 72,4) e medidas em cm (ex.: 80).');
+      if (kg == null && !Object.keys(cm).length) return toast('Preencha o peso ou alguma medida.');
+      const d = { ...(kg != null ? { kg } : {}), ...(Object.keys(cm).length ? { cm } : {}) };
+      st.pesos.push({ ...d, d: Date.now() }); st.pesos = st.pesos.slice(-60); save(); envia('peso', d); draw(); return toast(ligado() ? 'Salvo e enviado para a equipe' : 'Salvo');
+    }
     if (b.dataset.ligar != null) { st.semNuvem = false; save(); aceite().then(() => { draw(); manda(); buscaMsgs(); }); return; }
     if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); return draw(); }
     if (b.dataset.go) { tab = b.dataset.go; if (b.dataset.dsub) dsub = b.dataset.dsub; scrollTo(0, 0); return draw(); }
@@ -622,6 +649,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     }
   });
   app.addEventListener('change', (ev) => {
+    if (ev.target.dataset.ocultapeso != null) { st.ocultaPeso = ev.target.checked; save(); draw(); return; }
     const i = ev.target; if (!st.sess) return;
     if (i.dataset.nota != null) { (st.sess.notas ||= {})[i.dataset.nota] = i.value.trim(); return save(); }
     if (!i.dataset.f) return;

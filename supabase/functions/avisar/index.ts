@@ -29,7 +29,10 @@ async function chaves() {
 const virgula = (n: unknown) => String(n ?? '').replace('.', ',');
 function linha(t: string, d: Record<string, unknown>) {
   if (t === 'treino') return `Treinou ${d.nome ?? ''}${d.estrelas ? ` · ${'★'.repeat(Number(d.estrelas))}` : ''}${d.pr ? ` · recorde em ${d.pr}` : ''}`;
-  if (t === 'peso') return `Registrou ${virgula(d.kg)} kg`;
+  if (t === 'peso') {
+    const cm = Object.entries((d.cm ?? {}) as Record<string, number>).map(([k, v]) => `${k === 'braco' ? 'braço' : k} ${virgula(v)} cm`);
+    return d.kg ? `Registrou ${virgula(d.kg)} kg${cm.length ? ` · ${cm.join(' · ')}` : ''}` : `Registrou medidas: ${cm.join(' · ')}`;
+  }
   if (t === 'fora') return `Comeu fora do plano: ${String(d.txt ?? '').slice(0, 60)}${d.kcal ? ` (${d.kcal} kcal)` : ''}`;
   return 'Mandou um aviso';
 }

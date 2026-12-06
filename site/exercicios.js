@@ -280,5 +280,29 @@ window.EXERCICIOS = [
   // Cardio (sem desenho)
   { n: 'Esteira', g: 'Cardio', ic: 'cardio', d: 'Ritmo em que você consegue conversar. Postura ereta, sem se apoiar na barra.' },
   { n: 'Bicicleta ergométrica', g: 'Cardio', ic: 'cardio', d: 'Ajuste o banco para a perna quase esticar embaixo. Cadência constante.' },
-  { n: 'Elíptico', g: 'Cardio', ic: 'cardio', d: 'Movimento contínuo, braços e pernas juntos. Mantenha o abdômen firme.' }
+  { n: 'Elíptico', g: 'Cardio', ic: 'cardio', d: 'Movimento contínuo, braços e pernas juntos. Mantenha o abdômen firme.' },
+  // Aquecimento (sem desenho: ícone). Feitos por tempo.
+  { n: 'Polichinelo', g: 'Aquecimento', ic: 'cardio', t: 45, d: 'Salte abrindo pernas e braços ao mesmo tempo e volte fechando. Ritmo leve e constante.' },
+  { n: 'Corrida parada', g: 'Aquecimento', ic: 'cardio', t: 60, d: 'Corra no lugar elevando os joelhos até a altura do quadril. Braços acompanham.' },
+  { n: 'Pular corda', g: 'Aquecimento', ic: 'cardio', t: 60, d: 'Saltos baixos na ponta dos pés, girando a corda pelos punhos, cotovelos perto do corpo.' },
+  { n: 'Rotação de ombros', g: 'Aquecimento', ic: 'halter', t: 30, d: 'Braços estendidos para o lado, faça círculos pequenos que vão crescendo. Depois inverta.' },
+  { n: 'Rotação de quadril', g: 'Aquecimento', ic: 'halter', t: 30, d: 'Mãos na cintura, faça círculos amplos com o quadril para um lado e depois para o outro.' },
+  { n: 'Balanço de perna', g: 'Aquecimento', ic: 'halter', t: 30, d: 'Apoiado numa parede, balance a perna para frente e para trás, sem forçar. Troque de lado.' },
+  { n: 'Agachamento sem peso', g: 'Aquecimento', ic: 'halter', t: 45, d: 'Pés na largura dos ombros, desça como se fosse sentar e suba. Calcanhar no chão.' },
+  { n: 'Prancha', g: 'Aquecimento', ic: 'halter', t: 30, d: 'Apoie antebraços e pontas dos pés, corpo reto da cabeça ao calcanhar, abdômen firme.' },
+  { n: 'Gato e vaca', g: 'Aquecimento', ic: 'halter', t: 40, d: 'De quatro apoios, arredonde as costas olhando para o umbigo e depois afunde a coluna olhando para frente.' },
+  { n: 'Alongamento dinâmico de peito', g: 'Aquecimento', ic: 'halter', t: 30, d: 'Abra os braços para trás e cruze à frente do peito, em ritmo controlado.' },
+  // Funcional e CrossFit (sem desenho: ícone)
+  { n: 'Burpee', g: 'Funcional', ic: 'cardio', d: 'Agache, apoie as mãos, jogue os pés para trás, encoste o peito no chão, volte e salte batendo as mãos acima da cabeça.' },
+  { n: 'Kettlebell swing', g: 'Funcional', ic: 'halter', d: 'Pés afastados, leve o kettlebell entre as pernas dobrando o quadril e projete para frente com a força do quadril, braços soltos.' },
+  { n: 'Thruster', g: 'Funcional', ic: 'halter', d: 'Barra ou halteres nos ombros, agache e, ao subir, empurre o peso acima da cabeça num movimento só.' },
+  { n: 'Wall ball', g: 'Funcional', ic: 'halter', d: 'Segure a bola no peito, agache e, na subida, arremesse a bola no alvo da parede. Pegue e repita.' },
+  { n: 'Box jump', g: 'Funcional', ic: 'cardio', d: 'Salte com os dois pés em cima da caixa, estenda o quadril lá em cima e desça com controle.' },
+  { n: 'Escalador', g: 'Funcional', ic: 'cardio', d: 'Em posição de flexão, leve os joelhos ao peito alternando rápido, quadril baixo.' },
+  { n: 'Snatch com halter', g: 'Funcional', ic: 'halter', d: 'Halter entre os pés, puxe com a força das pernas e do quadril até o braço ficar estendido acima da cabeça.' },
+  { n: 'Power clean', g: 'Funcional', ic: 'halter', d: 'Barra no chão, puxe estendendo pernas e quadril e receba a barra nos ombros, cotovelos para frente.' },
+  { n: 'Toes to bar', g: 'Funcional', ic: 'halter', d: 'Pendurado na barra, leve as pontas dos pés até encostar na barra, usando o abdômen.' },
+  { n: 'Farmer walk', g: 'Funcional', ic: 'halter', d: 'Segure um peso pesado em cada mão e caminhe com o tronco ereto e os ombros para trás.' },
+  { n: 'Remo ergômetro', g: 'Funcional', ic: 'cardio', d: 'Empurre com as pernas, depois puxe o cabo até o peito. Volte na ordem inversa: braços, tronco, pernas.' },
+  { n: 'Air bike', g: 'Funcional', ic: 'cardio', d: 'Pedale empurrando e puxando os braços ao mesmo tempo. Usada em tiros curtos e fortes.' }
 ];
