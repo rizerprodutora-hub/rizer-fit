@@ -38,9 +38,19 @@
   const velho = 'rf:' + token.slice(-24);
   if (tk && token && !localStorage.getItem(KEY) && localStorage.getItem(velho)) localStorage.setItem(KEY, localStorage.getItem(velho));
   const st = Object.assign({ comi: {}, agua: {}, troca: {}, hist: {}, evol: {}, sess: null, treinos: [], fimVer: null }, JSON.parse(localStorage.getItem(KEY) || '{}'));
-  const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(st)); agendaDia(); };
   st.fila ||= []; st.msgs ||= []; st.pesos ||= [];
 
+  var diaTimer = null, diaUlt = '';
+  function agendaDia() {
+    try { if (!ligado()) return; } catch { return; } // chamado antes da nuvem estar pronta
+    clearTimeout(diaTimer);
+    diaTimer = setTimeout(async () => {
+      const d = { comi: st.comi[hoje] || [], ref: R.length, agua: st.aguaMl[hoje] || 0, meta: metaMl, propria: !!st.aguaMeta, supl: (st.supl[hoje] || []).length }, j = JSON.stringify(d);
+      if (j === diaUlt) return;
+      try { const r = await sb.rpc('aluno_dia', { p_token: tk, p_dia: hoje, p_dados: d }); if (!r.error) diaUlt = j; } catch { /* tenta de novo no próximo toque */ }
+    }, 1500);
+  }
   // ---- nuvem: plano mais novo, aceite (LGPD) e envio para a equipe
   const carrega = (src) => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
   let sb = null, nuvem = null;
@@ -196,6 +206,17 @@
   const L = (ml) => (ml / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   if (st.agua && !st.aguaMl) { st.aguaMl = {}; for (const k in st.agua) st.aguaMl[k] = st.agua[k] * 250; } // formato antigo (copos)
   st.aguaMl ||= {}; st.goles ||= {}; st.garrafa ||= 500; // tamanho da garrafa: o aluno escolhe
+  // ---- o dia na nuvem: refeições marcadas, água e meta (a equipe vê; trocar de celular ou de link não perde)
+  if (ligado()) sb.rpc('aluno_dias', { p_token: tk }).then(({ data }) => {
+    let mudou = false;
+    (data || []).forEach(({ dia, dados }) => {
+      if (!st.comi[dia]?.length && dados.comi?.length) { st.comi[dia] = dados.comi; mudou = true; }
+      if (!st.aguaMl[dia] && dados.agua) { st.aguaMl[dia] = dados.agua; mudou = true; }
+    });
+    const ult = (data || []).at(-1)?.dados;
+    if (ult?.propria && !st.aguaMeta) { st.aguaMeta = ult.meta; metaMl = ult.meta; mudou = true; }
+    if (mudou) { localStorage.setItem(KEY, JSON.stringify(st)); draw(); }
+  }, () => {});
   // cada gole vira { ml, h }; o que estava somado sem registro (versão antiga) vira um registro "antes"
   for (const d of new Set([...Object.keys(st.goles), ...Object.keys(st.aguaMl)])) {
     const l = (st.goles[d] || []).map((x) => (typeof x === 'number' ? { ml: x } : x)), soma = l.reduce((t, x) => t + x.ml, 0);

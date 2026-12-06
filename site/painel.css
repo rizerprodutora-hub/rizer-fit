@@ -326,3 +326,10 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 
 .cb__eu{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--bg)}
 .cb__eu small{color:var(--mut);font-size:13px;line-height:1.4}
+
+/* dieta e água dos últimos 7 dias */
+.dd7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0 4px}
+.dd7__d{display:grid;justify-items:center;gap:3px;padding:8px 2px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.dd7__d small{font-size:11px;color:var(--mut);text-transform:capitalize}
+.dd7__d b{font:800 14px var(--h)}.dd7__d i{font-style:normal;font-size:11px;color:var(--mut)}
+.dd7__d .ok{color:#15803D}

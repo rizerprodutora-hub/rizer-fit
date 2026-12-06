@@ -245,10 +245,21 @@
     if (p.treino?.dias?.length) l.push(`<div class="pl">${Fit.emo('halter')}<span><b>Treino</b><small>${p.treino.dias.length} dias: ${p.treino.dias.map((d) => e(d.nome.split('·')[0].trim())).join(', ')}</small></span></div>`);
     return l.join('') || '<p class="vz">Plano ainda vazio.</p>';
   };
+  // últimos 7 dias do aluno: refeições marcadas e água (vem do app, tabela dias)
+  function diasHtml(a) {
+    if (!conta || !temDieta(a.contrato)) return '';
+    const l = a.dias || [], sem = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (6 - i) * 864e5).toLocaleDateString('sv'));
+    if (!l.length) return '<section class="sec card2"><div class="sec__h"><h2>Dieta e água</h2></div><p class="vz">Quando o aluno marcar refeições e água no app, os últimos 7 dias aparecem aqui.</p></section>';
+    const ult = l[l.length - 1];
+    return `<section class="sec card2"><div class="sec__h"><h2>Dieta e água</h2><small>últimos 7 dias</small></div><div class="dd7">${sem.map((d) => { const x = l.find((y) => y.dia === d), ref = x?.ref || 0, c = x?.comi?.length || 0, ag = x?.agua || 0, meta = x?.meta || 0;
+      return `<div class="dd7__d"><small>${new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</small><b class="num ${ref && c >= ref ? 'ok' : ''}">${x ? `${c}/${ref}` : '–'}</b><i class="num ${meta && ag >= meta ? 'ok' : ''}">${x && ag ? `${virgula(Math.round(ag / 100) / 10)} L` : '–'}</i></div>`; }).join('')}</div>
+      <p class="help">Em cima, refeições marcadas; embaixo, água. ${ult.propria ? `O aluno definiu a própria meta de água: ${virgula(ult.meta / 1000)} L.` : ult.meta ? `Meta de água: ${virgula(ult.meta / 1000)} L.` : ''}</p></section>`;
+  }
   function fResumo(a) {
     const [cls, txt] = status(a), tr = treinos(a).sort((x, y) => y.d - x.d), mes = tr.filter((x) => mesKey(diaKey(x.d)) === mesKey(hoje())), u = ultimoTreino(a);
     const ult = tr.slice(0, 10), media = ult.length ? ult.reduce((t, x) => t + (x.estrelas || 0), 0) / ult.length : 0;
     return `${temTreino(a.contrato) ? `<div class="kp kp--3"><div class="kp__i"><small>Treinos no mês</small><b class="num">${mes.length}</b></div><div class="kp__i"><small>Nota média</small><b class="num">${media ? virgula(media) + ' ★' : '–'}</b></div><div class="kp__i"><small>Último treino</small><b>${u ? quando(u) : '–'}</b></div></div>` : ''}
+      ${diasHtml(a)}
       <section class="sec card2"><div class="sec__h"><h2>Pagamento</h2><button type="button" data-dados>Editar</button></div>
         <p class="pay"><b class="num">${Fit.brl(valorPlano(a.contrato))}</b><small>${e(nomeContrato(a.contrato))} · ${Fit.brl(precoMes(a.contrato))} por mês</small></p>
         <p class="help">Válido até ${dataBR(a.ate)} · ${txt}</p>
@@ -415,6 +426,8 @@
       sb.from('mensagens').select('*').order('criado')
     ]);
     for (const r of [al, pg, ev, ms]) if (r.error) throw r.error;
+    const dd = await sb.from('dias').select('aluno_id,dia,dados').gte('dia', new Date(Date.now() - 14 * 864e5).toLocaleDateString('sv')); // refeições e água do aluno (sem a tabela, segue sem)
+    const diasDe = (id) => (dd.error ? [] : dd.data).filter((x) => x.aluno_id === id).map((x) => ({ dia: x.dia, ...x.dados }));
     const lista = [];
     for (const r of al.data) {
       const a = {
@@ -422,6 +435,7 @@
         criado: r.criado.slice(0, 10), editado: r.editado.slice(0, 10),
         pags: pg.data.filter((p) => p.aluno_id === r.id).map((p) => ({ id: p.id, d: p.pago_em, v: +p.valor, ref: p.ref || '' })),
         ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, id: x.id, t: x.tipo, d: x.dados?.quando || Date.parse(x.criado) })),
+        dias: diasDe(r.id),
         fb: ms.data.filter((m) => m.aluno_id === r.id).map((m) => ({ id: m.id, de: m.de, txt: m.txt, d: Date.parse(m.criado) }))
       };
       a.link = linkDe(a.token, await Fit.encode(a.plano));
