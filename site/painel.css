@@ -308,3 +308,11 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .alx__2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .alx__campos .err{margin:0}
 .item__ref{color:var(--mut);font-size:12px;line-height:1.4}
+
+/* aviso: perfil sem nome/WhatsApp */
+.aviso-perfil{display:flex;gap:12px;align-items:center;margin:4px 0 16px;padding:14px 16px;border-radius:18px;background:#FFF4E5;color:#7A4100;border:1px solid #F5C77E}
+.aviso-perfil span{flex:1;display:grid;gap:2px;min-width:0}
+.aviso-perfil small{font-size:13px;line-height:1.4;opacity:.85}
+.aviso-perfil button{flex:none;padding:9px 14px;border-radius:999px;border:0;background:#7A4100;color:#fff;font:700 13px var(--h)}
+/* apagar alimento próprio */
+.alx__apaga{margin:-4px 0 6px auto;display:block;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mut);font:600 12px var(--h)}

@@ -144,13 +144,17 @@
       ${p(false, 4, 'Mande o link', 'Na ficha do aluno, toque em Mandar link. Ele toca em Concordo e o que fizer no app aparece aqui.', '')}
     </ol></section>`;
   }
+  function avisoPerfil() {
+    if (!conta || !alunos.length || (perfil?.whatsapp && perfil.marca !== 'Equipe Pulso')) return '';
+    return `<div class="aviso-perfil"><span><b>Seus alunos ainda veem "${e(perfil?.marca || F.marca)}"</b><small>Coloque seu nome e WhatsApp para o app deles mostrar você.</small></span><button type="button" data-guia>Preencher</button></div>`;
+  }
   function vInicio() {
     const hj = hoje(), treinaram = alunos.filter((a) => treinos(a).some((x) => diaKey(x.d) === hj));
     const fat = pagsDe().filter((p) => mesKey(p.d) === mesKey(hj)).reduce((t, p) => t + p.v, 0);
     const pend = pendencias(), h = new Date().getHours(), ev = eventos();
     const quase = alunos.filter((a) => status(a)[0] === 'quase').length;
     const ola = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-    return `${guia()}<div class="hi"><h1>${ola}</h1><p>${treinaram.length ? `${treinaram.length} ${treinaram.length > 1 ? 'alunos treinaram' : 'aluno treinou'} hoje. ` : 'Ninguém treinou ainda hoje. '}${pend.length ? `${pend.length} ${pend.length > 1 ? 'coisas precisam' : 'coisa precisa'} de você.` : 'Tudo em dia.'}</p></div>
+    return `${guia()}${avisoPerfil()}<div class="hi"><h1>${ola}</h1><p>${treinaram.length ? `${treinaram.length} ${treinaram.length > 1 ? 'alunos treinaram' : 'aluno treinou'} hoje. ` : 'Ninguém treinou ainda hoje. '}${pend.length ? `${pend.length} ${pend.length > 1 ? 'coisas precisam' : 'coisa precisa'} de você.` : 'Tudo em dia.'}</p></div>
       <div class="kp">${kpi('Alunos ativos', alunos.filter(ativo).length, `de ${alunos.length} no total`, 'alunos', 'ativos')}${kpi('Treinaram hoje', treinaram.length, 'ver avisos', 'avisos')}${kpi('Vencem em 7 dias', quase, quase ? 'renovar' : 'nenhum', 'alunos', 'vencendo')}${kpi(`Faturado em ${nomeMes(mesKey(hj))}`, Fit.brl(fat), 'ver financeiro', 'financeiro')}</div>
       ${treinaram.length ? `<section class="sec"><h2>Treinaram hoje</h2><div class="faces">${treinaram.map((a) => `<button type="button" data-ficha="${a.id}" data-sub="progresso">${avatar(a, 'av--lg')}<small>${e(primeiro(a))}</small></button>`).join('')}</div></section>` : ''}
       <section class="sec"><h2>Precisa de você</h2>${pend.length ? pend.slice(0, 6).map(pendItem).join('') : '<p class="vz">Nada pendente. Bom trabalho.</p>'}</section>
@@ -875,7 +879,7 @@
   function listaAl() {
     const q = semAc(alQ.trim()), l = todosAl().filter((x) => (alCat === 'Todos' || x.cat === alCat) && (!q || semAc(x.n).includes(q)));
     $('alLista').innerHTML = l.map((x) => { const on = alSel.includes(x.id);
-      return `<button type="button" class="bibx__i ${on ? 'on' : ''}" data-alid="${e(x.id)}">${x.f ? `<span class="bibx__img alx__img"><img src="img/alimentos/${e(x.f)}.webp" alt="" loading="lazy"></span>` : `<span class="bibx__img is-ic">${Fit.emo('maca')}</span>`}<span><b>${e(x.n)}${x.seu ? '<em class="alx__seu">seu</em>' : ''}</b><small class="num">${macTxt(x)}</small></span><i>${on ? '✓' : '+'}</i></button>`; }).join('')
+      return `<button type="button" class="bibx__i ${on ? 'on' : ''}" data-alid="${e(x.id)}">${x.f ? `<span class="bibx__img alx__img"><img src="img/alimentos/${e(x.f)}.webp" alt="" loading="lazy"></span>` : `<span class="bibx__img is-ic">${Fit.emo('maca')}</span>`}<span><b>${e(x.n)}${x.seu ? '<em class="alx__seu">seu</em>' : ''}</b><small class="num">${macTxt(x)}</small></span><i>${on ? '✓' : '+'}</i></button>${x.seu ? `<button type="button" class="alx__apaga" data-alapaga="${e(x.n)}" aria-label="Apagar ${e(x.n)}">Apagar</button>` : ''}`; }).join('')
       || '<p class="vz">Nenhum alimento com esse nome. Toque em "Adicionar alimento novo" para cadastrar.</p>';
     const ok = $('alOk'); ok.disabled = !alSel.length; ok.textContent = alSel.length ? `Adicionar ${alSel.length} à refeição` : 'Escolha os alimentos';
   }
@@ -918,6 +922,11 @@
     if (b.dataset.alvolta != null) return telaAl();
     if (b.dataset.alnovo != null) return formAl();
     if (b.dataset.alcat) { alCat = b.dataset.alcat; box.querySelectorAll('[data-alcat]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.alcat === alCat)); return listaAl(); }
+    if (b.dataset.alapaga != null) {
+      const n = b.dataset.alapaga; if (!confirm(`Apagar "${n}" da sua biblioteca? Os planos que já usam continuam iguais.`)) return;
+      localStorage.setItem(CHAVE_AL, JSON.stringify(meusAl().filter((x) => x.n !== n))); alSel = alSel.filter((x) => x !== 'u:' + n);
+      toast('Alimento apagado.'); return listaAl();
+    }
     if (b.dataset.alid) { const id = b.dataset.alid; alSel = alSel.includes(id) ? alSel.filter((x) => x !== id) : [...alSel, id]; return listaAl(); }
     if (b.dataset.alok != null) {
       const ref = cur.dieta.refeicoes[alRef], todos = todosAl();
