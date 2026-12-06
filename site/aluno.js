@@ -430,7 +430,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <div class="days days--big">${P.treino.dias.map((x, i) => { const [l, r] = x.nome.split('·').map((t) => t.trim()); return `<button data-dia="${i}" aria-pressed="${i === d}"><b>${e(l)}</b><small>${e(r || '')}</small></button>`; }).join('')}</div>
       <button class="btn btn--acc btn--block btn--big btn--ini" id="ini">${Fit.emo('cronometro')} Começar treino ${e(D.nome.split('·')[0].trim())}</button>
       <h2 class="h2">Exercícios</h2>
-      ${D.ex.map((x, xi) => { const h = st.hist[x.n], c = doCatalogo(x.n); return `<div class="exrow"><em class="exrow__n num">${xi + 1}</em>${boneco(x.n, 'exrow__img')}<span><b>${e(x.n)}</b><small class="num">${x.s} × ${e(quanto(x))} · descanso ${x.d}s${h ? ` · melhor ${x.tipo === 'tempo' ? h.reps + 's' : `${h.kg} kg`}` : ''}</small>${c?.g ? `<i class="exrow__g">${e(c.g)}</i>` : ''}</span>${spark(st.evol[x.n])}</div>`; }).join('')}
+      ${D.ex.map((x, xi) => { const h = st.hist[x.n], c = doCatalogo(x.n); return `<div class="exrow"><em class="exrow__n num">${xi + 1}</em>${boneco(x.n, 'exrow__img')}<span><b>${e(x.n)}</b><small class="num">${x.s} × ${e(quanto(x))} · ${x.d ? `descanso ${x.d}s` : 'descanso livre'}${h ? ` · melhor ${x.tipo === 'tempo' ? h.reps + 's' : `${h.kg} kg`}` : ''}</small>${c?.g ? `<i class="exrow__g">${e(c.g)}</i>` : ''}</span>${spark(st.evol[x.n])}</div>`; }).join('')}
       <h2 class="h2">Sua semana</h2>
       <div class="tstats num"><span><b>${nesta}</b>nesta semana</span><span><b>${st.treinos.length}</b>treinos feitos</span><span><b>${st.treinos[0] ? Fit.relogio(st.treinos[0].ms) : '—'}</b>último</span></div>
       ${semana((k) => (st.treinos.some((t) => dKey(new Date(t.data)) === k) ? 1 : 0), 'Treinos nos últimos 7 dias')}
@@ -455,7 +455,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (!aberto) return `<button class="ex ex--mini ${f >= x.s ? 'is-done' : ''}" data-ir="${xi}">${boneco(x.n, 'exrow__img')}<b>${e(x.n)}</b><small class="num">${estado}</small></button>`;
     return `<article class="ex is-on">
       <div class="ex__hero">${boneco(x.n, 'ex__img')}<span class="ex__n num">${xi + 1}/${P.treino.dias[s.dia].ex.length}</span></div>
-      <p class="ex__name">${e(x.n)}</p><p class="ex__meta num">${x.s} × ${e(quanto(x))} · descanso ${x.d}s</p>
+      <p class="ex__name">${e(x.n)}</p><p class="ex__meta num">${x.s} × ${e(quanto(x))} · ${x.d ? `descanso ${x.d}s` : 'descanso livre'}</p>
       ${h ? `<p class="ex__best num">${spark(st.evol[x.n])} Melhor marca: <b>${tempo ? `${h.reps}s` : `${h.kg} kg × ${h.reps}`}</b></p>` : ''}
       ${x.o ? `<p class="ex__obs">${e(x.o)}</p>` : ''}
       ${(() => { const o = P.treino.dias[s.dia].ex[xi], op = [o.n, ...(o.alt || [])].filter((n) => n !== x.n); return o.alt?.length ? `<div class="ex__troca"><small>Aparelho ocupado? Troque por:</small>${op.map((n) => `<button type="button" data-trocaex="${xi}" data-nome="${e(n)}">${e(n)}</button>`).join('')}</div>` : ''; })()}
