@@ -304,6 +304,7 @@
       </div>
       ${temDieta ? dobra('compras', 'plano', 'Lista de compras', `${(st.lista || []).length} de ${new Set(R.flatMap((r, i) => itensDe(r, i).map((it) => it.a))).size} no carrinho`, compras()) : ''}
       ${dobra('supl', 'gota', 'Suplementos de hoje', SUP().length ? `${SUP().filter((s) => (st.supl[hoje] || []).includes(s.k)).length} de ${SUP().length} tomados` : 'Adicione os que você toma', suplView())}
+      <button class="btn btn--block btn--pdf" data-pdf>Baixar dieta e treino em PDF</button>
       ${P.obs ? `<div class="obs"><b>Recado da equipe:</b> ${e(P.obs)}</div>` : ''}
       ${ligado() ? `<h2 class="h2">Fale com a equipe</h2><div class="achat"><div class="achat__msgs" id="msgs">${conversa()}</div><div class="achat__in"><textarea id="msgTxt" rows="2" maxlength="2000" placeholder="Dúvida, como foi o treino, como está se sentindo…"></textarea><button class="btn btn--acc" data-msg>Enviar</button></div></div>`
         : sb && nuvem && st.semNuvem ? '<button class="btn btn--line btn--block" style="margin-top:20px" data-ligar>Ligar o envio para a minha equipe</button>' : ''}
@@ -535,6 +536,26 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
 
   const COR = { hoje: '--c-hoje', dieta: '--c-dieta', treino: '--c-treino', exercicios: '--c-ex' };
   let secAnt = null;
+  // ---- exportar o plano (dieta e treino) em PDF: monta uma página limpa e abre "Imprimir > Salvar como PDF"
+  function pdfHtml() {
+    const mac = (l) => { const m = Fit.macros(l); return `${Math.round(m.kcal)} kcal · P ${Math.round(m.p)} g · C ${Math.round(m.c)} g · G ${Math.round(m.g)} g`; };
+    const itens = (l) => `<ul>${l.map((it) => `<li><span>${e(it.a)}</span><span>${e(it.q || '')}</span><span>${Math.round(it.kcal || 0)} kcal</span></li>`).join('')}</ul>`;
+    let h = `<header><h1>Plano de ${e(P.nome)}</h1><p>${e(F.marca)} · gerado em ${new Date().toLocaleDateString('pt-BR')}${P.ate ? ` · válido até ${new Date(P.ate + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p></header>`;
+    if (temDieta) {
+      h += `<h2>Dieta</h2><p class="imp__m">Total do dia (opção principal de cada refeição): ${mac(R.flatMap((r) => r.itens))}${P.dieta.agua ? ` · água: ${String(P.dieta.agua).replace('.', ',')} L` : ''}</p>`;
+      h += R.map((r) => `<section class="imp__r"><h3>${e(r.h || '')} · ${e(r.t)}</h3>${[r, ...(r.ops || [])].map((o, oi) => `${r.ops?.length ? `<h4>${e(oi ? o.n : r.opN || 'Opção A')} <small>${mac(o.itens)}</small></h4>` : `<p class="imp__m">${mac(o.itens)}</p>`}${itens(o.itens)}`).join('')}${r.trocas ? `<p class="imp__m">Trocas liberadas: ${e(r.trocas)}</p>` : ''}</section>`).join('');
+    }
+    const sup = SUP(); if (sup.length) h += `<h2>Suplementos</h2><ul class="imp__s">${sup.map((s) => `<li><span>${e(s.n)}${s.meu ? ' (meu)' : ''}</span><span>${e(s.dose || '')}</span><span>${e([s.quando, s.como].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`;
+    if (temTreino) h += `<h2>Treino</h2>` + P.treino.dias.map((d) => `<section class="imp__r"><h3>${e(d.nome)}</h3><table><thead><tr><th>Exercício</th><th>Séries</th><th>${'Reps'}</th><th>Descanso</th></tr></thead><tbody>${d.ex.map((x) => `<tr><td>${e(x.n)}${x.o ? `<small>${e(x.o)}</small>` : ''}</td><td>${x.s}</td><td>${e(String(x.r))}${x.tipo === 'tempo' ? ' s' : ''}</td><td>${x.d ? x.d + ' s' : '–'}</td></tr>`).join('')}</tbody></table></section>`).join('');
+    if (P.obs) h += `<h2>Recado da equipe</h2><p>${e(P.obs)}</p>`;
+    return h;
+  }
+  function exportarPdf() {
+    let box = document.getElementById('imp'); if (!box) { box = document.createElement('div'); box.id = 'imp'; document.body.appendChild(box); }
+    box.innerHTML = pdfHtml(); document.body.classList.add('imprimindo');
+    const fim = () => { document.body.classList.remove('imprimindo'); box.innerHTML = ''; removeEventListener('afterprint', fim); };
+    addEventListener('afterprint', fim); const t = document.title; document.title = `Plano de ${P.nome}`; setTimeout(() => { print(); document.title = t; }, 50);
+  }
   function draw() {
     if (!st.semeado) semeia();
     const vis = [...bar.querySelectorAll('button')].filter((b) => !b.hidden);
@@ -674,6 +695,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.gsize) { const v = b.dataset.gsize === 'own' ? Math.round(+$('gOwn').value) : +b.dataset.gsize; if (!(v >= 100 && v <= 5000)) return toast('Digite entre 100 e 5000 ml'); st.garrafa = v; save(); draw(); toast('Garrafa salva'); return; }
     if (b.dataset.open != null) { const m = b.closest('.meal'), oi = +b.dataset.open; m.classList.toggle('open'); m.classList.contains('open') ? abertas.add(oi) : abertas.delete(oi); m.querySelector('.meal__open').setAttribute('aria-expanded', m.classList.contains('open')); return; }
     if (b.dataset.comi != null) { const i = +b.dataset.comi, l = (st.comi[hoje] ||= []), on = !l.includes(i); on ? l.push(i) : l.splice(l.indexOf(i), 1); save(); draw(); if (on) { toast(l.length === R.length ? 'Dieta do dia completa!' : `${R[i].t} feita`); if (l.length === R.length) confete(['#FF8A00', '#F5B700', '#16A34A']); } return; }
+    if (b.dataset.pdf != null) { exportarPdf(); return; }
     if (b.dataset.copiar) { navigator.clipboard?.writeText(b.dataset.copiar).then(() => toast('Lista copiada'), () => toast('Não deu para copiar')); return; }
     if (b.dataset.dia != null) { diaSel = +b.dataset.dia; return draw(); }
     if (b.id === 'ini') { st.sess = { dia: diaSel ?? proxDia(), ini: Date.now(), sets: {}, exT: {}, atual: 0, pulados: [], notas: {} }; irPara(0); return draw(); }

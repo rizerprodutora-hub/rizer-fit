@@ -66,6 +66,7 @@ window.EXERCICIOS = [
   { n: 'Elevação frontal com halteres', f: 'elevacao-frontal-halteres', g: 'Ombro', e: '0033', d: 'Suba os halteres à frente até a altura dos ombros, braços quase esticados, sem balançar o corpo.' },
   { n: 'Rotação interna na polia', f: 'rotacao-interna-polia', g: 'Ombro', e: '0034', d: 'Cotovelo dobrado a 90° e colado ao corpo, puxe o cabo girando o braço para dentro até a frente da barriga.' },
   { n: 'Crucifixo inverso na polia sentado', f: 'crucifixo-inverso-polia-sentado', g: 'Ombro', e: '0035', d: 'Sentado, tronco inclinado à frente, puxe os cabos abrindo os braços para os lados até a altura dos ombros.' },
+  { n: 'Crucifixo inverso na máquina', f: 'crucifixo-inverso-polia-sentado', g: 'Ombro', e: '0035', d: 'Sentado de frente para o aparelho (peck deck invertido), braços na altura dos ombros. Abra os braços para trás até alinhar com o corpo e volte devagar.' },
   { n: 'Crucifixo inverso unilateral deitado', f: 'crucifixo-inverso-unilateral', g: 'Ombro', e: '0037', d: 'Deitado de bruços no banco, suba o halter pelo lado com o braço quase esticado até a altura do ombro. Troque de braço.' },
   { n: 'Desenvolvimento unilateral com halter', f: 'desenvolvimento-unilateral-halter', g: 'Ombro', e: '0038', d: 'Um braço de cada vez, empurre o halter da altura do ombro até acima da cabeça sem inclinar o tronco.' },
   { n: 'Remada alta unilateral com halter', f: 'remada-alta-unilateral', g: 'Ombro', e: '0039', d: 'Um braço de cada vez, puxe o halter rente ao corpo até a altura do peito com o cotovelo para cima.' },
@@ -77,6 +78,7 @@ window.EXERCICIOS = [
   { n: 'Remada baixa', f: 'remada-baixa', g: 'Costas', e: '0025', d: 'Coluna reta, puxe o pegador até o abdômen apertando as escápulas. Volte sem curvar as costas.' },
   { n: 'Remada curvada', f: 'remada-curvada', g: 'Costas', e: '0026', d: 'Tronco inclinado à frente, costas retas. Puxe a barra até o umbigo e desça devagar.' },
   { n: 'Remada cavalinho', f: 'remada-cavalinho', g: 'Costas', e: '0029', d: 'Pés dos lados da barra, tronco inclinado e costas retas. Puxe os pegadores até o peito e desça devagar.' },
+  { n: 'Remada unilateral com haltere', g: 'Costas', ic: 'halter', d: 'Joelho e mão do mesmo lado apoiados no banco, costas retas. Puxe o haltere até a cintura levando o cotovelo para trás e desça devagar.' },
   { n: 'Remada invertida', f: 'remada-invertida', g: 'Costas', e: '0086', d: 'Deitado embaixo de uma barra, corpo reto. Puxe o peito até a barra e desça controlando.' },
   { n: 'Barra fixa pegada neutra fechada', f: 'barra-fixa-neutra', g: 'Costas', e: '0090', d: 'Mãos próximas, palmas viradas uma para a outra. Suba até o queixo passar a barra e desça controlando.' },
   { n: 'Barra fixa pegada aberta', f: 'barra-fixa-aberta', g: 'Costas', e: '0091', d: 'Mãos bem mais abertas que os ombros. Suba levando o peito em direção à barra e desça devagar.' },
@@ -201,6 +203,7 @@ window.EXERCICIOS = [
   // Pernas
   { n: 'Agachamento livre', f: 'agachamento', g: 'Pernas', e: '0122', d: 'Pés na largura dos ombros, peito aberto. Desça como se fosse sentar, joelhos na direção dos pés.' },
   { n: 'Leg press 45°', f: 'leg-press', g: 'Pernas', e: '0127', d: 'Lombar encostada no banco. Desça até os joelhos formarem 90° e empurre sem travar os joelhos.' },
+  { n: 'Leg press 180° unilateral', g: 'Pernas', ic: 'halter', d: 'No leg press horizontal, uma perna de cada vez. Lombar encostada no banco; dobre o joelho até 90° e empurre sem travar o joelho.' },
   { n: 'Cadeira extensora', f: 'extensora', g: 'Pernas', e: '0142', d: 'Ajuste o encosto para o joelho ficar no eixo da máquina. Estenda as pernas e segure 1 segundo em cima.' },
   { n: 'Cadeira flexora', f: 'flexora', g: 'Pernas', e: '0119', d: 'Quadril encostado, flexione os joelhos trazendo o rolo para baixo e volte devagar.' },
   { n: 'Stiff', f: 'stiff', g: 'Pernas', e: '0118', d: 'Joelhos levemente dobrados, costas retas. Desça a barra rente às pernas sentindo o posterior da coxa.' },

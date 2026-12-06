@@ -650,3 +650,20 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .entrar-aluno form small{flex-basis:100%}
 .empty.entrar{display:grid;gap:10px;max-width:420px;margin:0 auto}
 .empty.entrar small{opacity:.7;font-weight:500}
+
+.btn--pdf{margin:6px 0 14px;border:1px solid var(--line);background:var(--surf);color:var(--fg)}
+#imp{display:none}
+@media print{
+  body.imprimindo>*:not(#imp){display:none!important}
+  body.imprimindo{background:#fff!important;color:#111!important}
+  body.imprimindo #imp{display:block;font:12px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111}
+  #imp header{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px}
+  #imp h1{font-size:22px;margin:0}#imp header p{margin:2px 0 0;color:#555}
+  #imp h2{font-size:16px;margin:16px 0 6px;padding-top:6px;border-top:1px solid #ccc}
+  #imp h3{font-size:13px;margin:10px 0 4px}#imp h4{font-size:12px;margin:6px 0 2px}#imp h4 small,#imp .imp__m{color:#555;font-weight:400;font-size:11px;margin:2px 0}
+  #imp ul{list-style:none;margin:0 0 4px;padding:0}#imp li{display:grid;grid-template-columns:1fr auto 70px;gap:10px;padding:2px 0;border-bottom:1px dotted #ddd}
+  #imp li span:last-child{text-align:right;color:#555}
+  #imp .imp__s li{grid-template-columns:1fr auto 2fr}#imp .imp__s li span:last-child{text-align:left}
+  #imp table{width:100%;border-collapse:collapse}#imp th,#imp td{text-align:left;padding:3px 4px;border-bottom:1px solid #ddd;vertical-align:top}#imp td small{display:block;color:#666}
+  #imp .imp__r{break-inside:avoid}
+}
