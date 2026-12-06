@@ -711,7 +711,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       save();
       if (feito && feitasDe(xi) >= x.s) { fechaExercicio(xi); save(); draw(); return; }
       draw();
-      if (feito) { app.querySelector(`[data-x="${xi}"][data-s="${si}"][data-done]`)?.classList.add('pop'); descanso(x.d); }
+      if (feito) { app.querySelector(`[data-x="${xi}"][data-s="${si}"][data-done]`)?.classList.add('pop'); if (x.d > 0) descanso(x.d); }
       return;
     }
     if (b.id === 'fim') {
