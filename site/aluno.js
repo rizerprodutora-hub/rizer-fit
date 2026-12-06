@@ -46,7 +46,7 @@
     try { if (!ligado()) return; } catch { return; } // chamado antes da nuvem estar pronta
     clearTimeout(diaTimer);
     diaTimer = setTimeout(async () => {
-      const d = { comi: st.comi[hoje] || [], ref: R.length, agua: st.aguaMl[hoje] || 0, meta: metaMl, propria: !!st.aguaMeta, supl: (st.supl[hoje] || []).length }, j = JSON.stringify(d);
+      const d = { comi: st.comi[hoje] || [], ref: R.length, agua: st.aguaMl[hoje] || 0, meta: metaMl, propria: !!st.aguaMeta, supl: (st.supl[hoje] || []).length, suplN: suplTomados() }, j = JSON.stringify(d);
       if (j === diaUlt) return;
       try { const r = await sb.rpc('aluno_dia', { p_token: tk, p_dia: hoje, p_dados: d }); if (!r.error) diaUlt = j; } catch { /* tenta de novo no próximo toque */ }
     }, 1500);
@@ -185,9 +185,12 @@
   bar.onclick = (ev) => { const b = ev.target.closest('button'); if (b) { tab = b.dataset.tab; draw(); scrollTo(0, 0); } };
 
   const R = temDieta ? P.dieta.refeicoes : [];
-  st.sub ||= {}; st.op ||= {}; st.supl ||= {}; st.fora ||= {}; st.extra ||= {};
+  st.sub ||= {}; st.op ||= {}; st.supl ||= {}; st.meusSupl ||= []; st.fora ||= {}; st.extra ||= {};
   // alimento trocado pelo aluno hoje ("tr" do plano); as contas usam o que ele realmente comeu
   // refeição com opções (A, B, C...): vale a que o aluno escolheu hoje; sem escolha, a principal
+  // suplementos, separados das refeições: os do plano (chave = número) e os que o aluno adicionou (chave = 'm' + número)
+  const SUP = () => [...(P.dieta?.suplementos || []).map((s, i) => ({ ...s, k: i })), ...st.meusSupl.map((s, i) => ({ ...s, k: 'm' + i, meu: true }))];
+  var suplTomados = () => SUP().filter((s) => (st.supl[hoje] || []).includes(s.k)).map((s) => s.n + (s.dose ? ' ' + s.dose : '')).slice(0, 12);
   const opDe = (i) => (st.op[hoje] || {})[i] ?? -1;
   const baseDe = (r, i) => { const o = opDe(i); return o >= 0 && r.ops?.[o] ? r.ops[o] : r; };
   const fotoDe = (r, i) => baseDe(r, i).foto || r.foto || acha(FOTO, r.t);
@@ -297,7 +300,7 @@
         ${temTreino ? atalho('exercicios', '', 'livro', 'Exercícios', 'Como fazer cada um') : ''}
       </div>
       ${temDieta ? dobra('compras', 'plano', 'Lista de compras', `${(st.lista || []).length} de ${new Set(R.flatMap((r, i) => itensDe(r, i).map((it) => it.a))).size} no carrinho`, compras()) : ''}
-      ${temDieta && P.dieta.suplementos?.length ? dobra('supl', 'gota', 'Suplementos de hoje', `${(st.supl[hoje] || []).length} de ${P.dieta.suplementos.length} tomados`, suplView()) : ''}
+      ${dobra('supl', 'gota', 'Suplementos de hoje', SUP().length ? `${SUP().filter((s) => (st.supl[hoje] || []).includes(s.k)).length} de ${SUP().length} tomados` : 'Adicione os que você toma', suplView())}
       ${P.obs ? `<div class="obs"><b>Recado da equipe:</b> ${e(P.obs)}</div>` : ''}
       ${ligado() ? `<h2 class="h2">Fale com a equipe</h2><div class="achat"><div class="achat__msgs" id="msgs">${conversa()}</div><div class="achat__in"><textarea id="msgTxt" rows="2" maxlength="2000" placeholder="Dúvida, como foi o treino, como está se sentindo…"></textarea><button class="btn btn--acc" data-msg>Enviar</button></div></div>`
         : sb && nuvem && st.semNuvem ? '<button class="btn btn--line btn--block" style="margin-top:20px" data-ligar>Ligar o envio para a minha equipe</button>' : ''}
@@ -315,7 +318,7 @@
   let dsub = 'refeicoes';
   const abertas = new Set();
   function dietaView() {
-    const subs = [['refeicoes', 'Refeições'], ...(P.dieta.receitas?.length ? [['receitas', 'Receitas']] : []), ...(P.dieta.suplementos?.length ? [['suplementos', 'Suplementos']] : []), ['compras', 'Compras']];
+    const subs = [['refeicoes', 'Refeições'], ...(P.dieta.receitas?.length ? [['receitas', 'Receitas']] : []), ['suplementos', 'Suplementos'], ['compras', 'Compras']];
     const seg = `<div class="dsub" role="tablist">${subs.map(([k, n]) => `<button role="tab" data-dsub="${k}" aria-selected="${dsub === k}">${n}</button>`).join('')}</div>`;
     if (dsub === 'receitas') return `<header class="hello"><small>Dieta</small><h1>Receitas do plano</h1></header>${seg}${receitasView()}`;
     if (dsub === 'suplementos') return `<header class="hello"><small>Dieta</small><h1>Suplementos</h1></header>${seg}${suplView()}`;
@@ -374,11 +377,12 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <details><summary>Ver receita</summary><p class="rec__h">Ingredientes</p><ul>${r.ing.map((x) => `<li>${e(x)}</li>`).join('')}</ul><p class="rec__h">Modo de preparo</p><ol>${r.modo.map((x) => `<li>${e(x)}</li>`).join('')}</ol></details></div></article>`).join('');
   }
   function suplView() {
-    const tomou = st.supl[hoje] || [];
-    return `${P.dieta.suplementos.map((s, i) => `<article class="supl ${tomou.includes(i) ? 'is-done' : ''}">
-      <div><b>${e(s.n)}</b><span class="supl__dose num">${e(s.dose)}</span><small><b>Quando:</b> ${e(s.quando)}</small><small><b>Como:</b> ${e(s.como)}</small></div>
-      <button class="check ${tomou.includes(i) ? 'on' : ''}" data-supl="${i}" aria-label="Marcar ${e(s.n)} como tomado hoje" aria-pressed="${tomou.includes(i)}">${tick}</button></article>`).join('')}
-      <p class="mut" style="font-size:12px;margin-top:12px">Doses definidas pelo seu profissional. Não mude por conta própria.</p>`;
+    const tomou = st.supl[hoje] || [], l = SUP(), temPlano = l.some((s) => !s.meu);
+    return `${l.map((s) => `<article class="supl ${tomou.includes(s.k) ? 'is-done' : ''}">
+      <div><b>${e(s.n)}${s.meu ? ' <em class="supl__meu">seu</em>' : ''}</b>${s.dose ? `<span class="supl__dose num">${e(s.dose)}</span>` : ''}${s.quando ? `<small><b>Quando:</b> ${e(s.quando)}</small>` : ''}${s.como ? `<small><b>Como:</b> ${e(s.como)}</small>` : ''}${s.meu ? `<button class="supl__tira" data-suplapaga="${s.k.slice(1)}">Tirar da lista</button>` : ''}</div>
+      <button class="check ${tomou.includes(s.k) ? 'on' : ''}" data-supl="${s.k}" aria-label="Marcar ${e(s.n)} como tomado hoje" aria-pressed="${tomou.includes(s.k)}">${tick}</button></article>`).join('')}
+      <details class="supl__add"${l.length ? '' : ' open'}><summary>Adicionar suplemento</summary><div class="supl__f"><label>Nome<input id="supN" maxlength="60" placeholder="Creatina"></label><label>Dose<input id="supD" maxlength="40" placeholder="5 g"></label><label>Quando<input id="supQ" maxlength="60" placeholder="Depois do treino"></label><button class="btn btn--acc btn--block" data-supladd>Adicionar</button></div></details>
+      ${temPlano ? '<p class="mut" style="font-size:12px;margin-top:12px">As doses do plano foram definidas pelo seu profissional. Não mude por conta própria.</p>' : ''}`;
   }
   function compras() {
     const lista = new Map();
@@ -635,7 +639,9 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       save(); draw(); toast(f.kcal ? 'Lançado nas contas do dia' : 'Salvo. Coloque as calorias quando souber'); return; }
     if (b.dataset.tirafora != null) { delete (st.fora[hoje] || {})[b.dataset.tirafora]; save(); draw(); toast('Voltou para o plano'); return; }
     if (b.dataset.tiraextra != null) { (st.extra[hoje] || []).splice(+b.dataset.tiraextra, 1); save(); return draw(); }
-    if (b.dataset.supl != null) { const i = +b.dataset.supl, l = (st.supl[hoje] ||= []); l.includes(i) ? l.splice(l.indexOf(i), 1) : l.push(i); save(); return draw(); }
+    if (b.dataset.supladd != null) { const n = document.getElementById('supN').value.trim(); if (!n) { toast('Escreva o nome do suplemento'); return; } st.meusSupl.push({ n, dose: document.getElementById('supD').value.trim(), quando: document.getElementById('supQ').value.trim() }); save(); dobras.add('supl'); draw(); toast(`${n} na sua lista`); return; }
+    if (b.dataset.suplapaga != null) { const j = +b.dataset.suplapaga, s = st.meusSupl[j]; if (!s || !confirm(`Tirar ${s.n} da sua lista?`)) return; st.meusSupl.splice(j, 1); Object.values(st.supl).forEach((l) => { for (let x = l.length - 1; x >= 0; x--) { const k = l[x]; if (typeof k === 'string') { const n = +k.slice(1); if (n === j) l.splice(x, 1); else if (n > j) l[x] = 'm' + (n - 1); } } }); save(); return draw(); }
+    if (b.dataset.supl != null) { const i = /^m/.test(b.dataset.supl) ? b.dataset.supl : +b.dataset.supl, l = (st.supl[hoje] ||= []); l.includes(i) ? l.splice(l.indexOf(i), 1) : l.push(i); save(); return draw(); }
     if (b.dataset.lista) { const a = b.dataset.lista, l = (st.lista ||= []); l.includes(a) ? l.splice(l.indexOf(a), 1) : l.push(a); save(); return draw(); }
     if (b.dataset.bibg) { bibG = b.dataset.bibg; return draw(); }
     if (b.dataset.bib) { bibSel = +b.dataset.bib < 0 ? null : +b.dataset.bib; draw(); scrollTo(0, 0); return; }

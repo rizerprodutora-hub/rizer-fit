@@ -253,7 +253,7 @@
     const ult = l[l.length - 1];
     return `<section class="sec card2"><div class="sec__h"><h2>Dieta e água</h2><small>últimos 7 dias</small></div><div class="dd7">${sem.map((d) => { const x = l.find((y) => y.dia === d), ref = x?.ref || 0, c = x?.comi?.length || 0, ag = x?.agua || 0, meta = x?.meta || 0;
       return `<div class="dd7__d"><small>${new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</small><b class="num ${ref && c >= ref ? 'ok' : ''}">${x ? `${c}/${ref}` : '–'}</b><i class="num ${meta && ag >= meta ? 'ok' : ''}">${x && ag ? `${virgula(Math.round(ag / 100) / 10)} L` : '–'}</i></div>`; }).join('')}</div>
-      <p class="help">Em cima, refeições marcadas; embaixo, água. ${ult.propria ? `O aluno definiu a própria meta de água: ${virgula(ult.meta / 1000)} L.` : ult.meta ? `Meta de água: ${virgula(ult.meta / 1000)} L.` : ''}</p></section>`;
+      <p class="help">Em cima, refeições marcadas; embaixo, água. ${ult.propria ? `O aluno definiu a própria meta de água: ${virgula(ult.meta / 1000)} L.` : ult.meta ? `Meta de água: ${virgula(ult.meta / 1000)} L.` : ''}</p>${ult.suplN?.length ? `<p class="help"><b>Suplementos em ${ult.dia === hoje() ? 'hoje' : dataBR(ult.dia)}:</b> ${e(ult.suplN.join(', '))}</p>` : ''}</section>`;
   }
   function fResumo(a) {
     const [cls, txt] = status(a), tr = treinos(a).sort((x, y) => y.d - x.d), mes = tr.filter((x) => mesKey(diaKey(x.d)) === mesKey(hoje())), u = ultimoTreino(a);
@@ -710,6 +710,7 @@
 
   // ---------- assistente ----------
   let cur = null, idx = null, passo = 1, dataManual = false;
+  const suplTxt = (l) => (l || []).map((s) => [s.n, s.dose, s.quando, s.como].filter(Boolean).join(' · ')).join('\n'); // suplementos: um por linha, "nome · dose · quando · como"
   const vazioItem = () => ({ a: '', q: '', kcal: '', p: '', c: '', g: '' });
   const REF_PADRAO = [['07:00', 'Café da manhã'], ['10:00', 'Lanche da manhã'], ['12:30', 'Almoço'], ['16:00', 'Lanche da tarde'], ['20:00', 'Jantar'], ['22:00', 'Ceia']];
   const vazioRef = (i = 0) => { const [h, t] = REF_PADRAO[Math.min(i, REF_PADRAO.length - 1)]; return { h, t, itens: [vazioItem()], trocas: '' }; }; // já vem com horário e nome; o profissional muda se quiser
@@ -750,7 +751,7 @@
     dataManual = !!a;
     $('wzTitulo').textContent = a ? a.nome : 'Novo aluno';
     $('fNome').value = cur.nome; $('fFone').value = cur.fone; $('fEmail').value = cur.email; $('lbEmail').hidden = !conta; $('fPlano').value = cur.contrato; $('fAte').value = cur.ate;
-    $('fAgua').value = String(cur.dieta.agua ?? '').replace('.', ','); $('fObs').value = cur.obs;
+    $('fAgua').value = String(cur.dieta.agua ?? '').replace('.', ','); $('fObs').value = cur.obs; $('fSupl').value = suplTxt(cur.dieta.suplementos);
     marcaStatus();
     mostra('wiz');
     ir(p || (a ? 2 : 1));
@@ -1078,6 +1079,7 @@
   $('addRef').onclick = () => { cur.dieta.refeicoes.push(vazioRef(cur.dieta.refeicoes.length)); desenharDieta(); };
   $('addDia').onclick = () => { cur.treino.dias.push(vazioDia()); desenharTreino(); };
   $('fAgua').oninput = (ev) => (cur.dieta.agua = ev.target.value);
+  $('fSupl').oninput = (ev) => (cur.dieta.suplTxt = ev.target.value);
   $('fObs').oninput = (ev) => (cur.obs = ev.target.value);
   $('exemplo').onclick = () => {
     const x = window.PLANO_EXEMPLO, temAlgo = cur.dieta.refeicoes.some((r) => r.itens.some((i) => i.a)) || cur.treino.dias.some((d) => d.ex.some((z) => z.n));
@@ -1096,7 +1098,8 @@
         itens: r.itens.filter((i) => String(i.a).trim()).map((i) => ({ a: String(i.a).trim(), q: String(i.q || '').trim(), kcal: num(i.kcal), p: num(i.p), c: num(i.c), g: num(i.g), ...(i.ref ? { ref: i.ref } : {}), ...(i.trFora?.length ? { trFora: i.trFora } : {}), ...(equivalentes(i).length ? { tr: equivalentes(i).map(({ nota, ...x }) => x) } : {}) }))
       })).filter((r) => r.itens.length);
       if (!refeicoes.length) erros.push('Coloque pelo menos um alimento na dieta (ou toque em "Usar exemplo").');
-      plano.dieta = { agua: num(cur.dieta.agua) || 2, refeicoes };
+      const suplementos = String(cur.dieta.suplTxt ?? suplTxt(cur.dieta.suplementos)).split('\n').map((l) => l.split(/\s+·\s+|\s*\|\s*/).map((x) => x.trim())).filter((p) => p[0]).slice(0, 20).map(([n, dose = '', quando = '', como = '']) => ({ n, dose, quando, como }));
+      plano.dieta = { agua: num(cur.dieta.agua) || 2, refeicoes, ...(suplementos.length ? { suplementos } : {}) };
     }
     if (temTreino(cur.contrato)) {
       const dias = cur.treino.dias.map((d, i) => ({
