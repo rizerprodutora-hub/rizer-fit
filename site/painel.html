@@ -50,6 +50,7 @@
   <section class="card form" data-passo="1">
     <label>Nome do aluno<input id="fNome" autocomplete="off" placeholder="Ex.: Ana Souza"></label>
     <label>WhatsApp com DDD<input id="fFone" inputmode="tel" autocomplete="off" placeholder="71 99999-9999"></label>
+    <label id="lbEmail" hidden>E-mail do aluno (opcional)<input id="fEmail" type="email" inputmode="email" autocomplete="off" placeholder="aluno@email.com"><small class="help">Com e-mail, o aluno entra no app com login e o plano fica salvo na conta dele.</small></label>
     <label>Plano contratado<select id="fPlano"></select></label>
     <label>Válido até<input type="date" id="fAte"></label>
     <fieldset class="opc"><legend>Pagamento</legend>
@@ -79,6 +80,7 @@
     <p class="help" id="envInfo"></p>
     <input id="envLink" readonly aria-label="Link do aluno">
     <button class="btn btn--acc btn--block" id="enviar" type="button">Enviar no WhatsApp</button>
+    <button class="btn btn--line btn--block" id="enviarEmail" type="button" hidden>Mandar acesso por e-mail</button>
     <p class="help" id="envMsg"></p>
     <button class="btn btn--line btn--block" id="copiar" type="button">Copiar link</button>
     <button class="btn btn--line btn--block" id="ver" type="button">Ver como aluno</button>

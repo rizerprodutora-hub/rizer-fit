@@ -7,10 +7,30 @@
   const temaAtual = () => localStorage.getItem('rf-tema') || 'claro'; // claro é o padrão; o aluno pode trocar
   const aplicaTema = () => { document.documentElement.classList.toggle('claro', temaAtual() === 'claro'); document.querySelector('meta[name=theme-color]')?.setAttribute('content', temaAtual() === 'claro' ? '#F3F5F9' : '#0B0D0F'); };
   aplicaTema();
-  const token = location.hash.slice(1);
+  const veioDoLogin = /access_token=|error_description=/.test(location.hash); // volta do link de acesso do e-mail
+  const token = veioDoLogin ? '' : location.hash.slice(1);
   const tkRaw = new URLSearchParams(location.search).get('t') || '', tk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tkRaw) ? tkRaw : '';
   const vazio = (t, d) => { app.innerHTML = `<div class="empty"><h1>${t}</h1><p>${d}</p></div>`; };
   let P;
+  // ---- aluno com login por e-mail: acha os planos dele e abre pelo código (?t=)
+  let au = null;
+  const demoPedida = new URLSearchParams(location.search).has('demo');
+  if (!tk && !token && window.NUVEM) {
+    try {
+      if (!window.supabase) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
+      au = supabase.createClient(NUVEM.url, NUVEM.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
+      const { data: { session } } = await au.auth.getSession();
+      if (session && !demoPedida) {
+        const r = await au.rpc('meus_planos'), l = r.data || [];
+        if (l.length === 1) { location.replace('aluno.html?t=' + l[0].token); return; }
+        app.innerHTML = `<div class="empty entrar"><h1>${l.length ? 'Seus planos' : 'Nenhum plano ainda'}</h1><p>${l.length ? 'Escolha qual abrir.' : `Ainda não há plano para ${e(session.user.email)}. Peça para seu profissional cadastrar este e-mail no painel e mandar o acesso.`}</p>
+          ${l.map((p) => `<a class="btn btn--acc btn--block" href="aluno.html?t=${e(p.token)}">${e(p.nome)}<small> · ${p.eu ? 'meu plano' : e(p.marca)}</small></a>`).join('')}
+          <a class="btn btn--line btn--block" href="aluno.html?demo">Ver a demonstração</a><button class="btn btn--line btn--block" type="button" id="sairLogin">Sair (${e(session.user.email)})</button></div>`;
+        $('sairLogin').onclick = async () => { await au.auth.signOut(); location.replace('aluno.html'); };
+        return;
+      }
+    } catch { au = null; }
+  }
   if (token) { try { P = await Fit.decode(token); } catch { P = null; } } else if (!tk) P = window.PLANO_EXEMPLO;
 
   // o que o aluno marca fica no celular; com código, a chave é o código (assim o link novo não perde o histórico)
@@ -235,7 +255,7 @@
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
       ${Dd ? `<button class="next ${treinouHoje && !st.sess ? 'is-done' : ''}" data-go="treino">${boneco(Dd.ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : treinouHoje ? 'Ver de novo' : 'Começar'}</em></button>` : ''}
-      ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(R[prox].foto || acha(FOTO, R[prox].t), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição · ${e(R[prox].h)}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
+      ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(R[prox].foto || acha(FOTO, R[prox].t), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição${R[prox].h ? ` · ${e(R[prox].h)}` : ''}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
       ${temDieta ? `<h2 class="h2">Água</h2>${garrafa()}` : ''}
       <h2 class="h2">Seu dia</h2>
       <div class="daygrid num">
@@ -348,7 +368,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const sel = bibSel != null ? CAT[bibSel] : null;
     return `<header class="hello"><small>Biblioteca</small><h1>Exercícios</h1><p>Veja como fazer cada um. Toque para abrir.</p></header>
       ${sel ? `<article class="bibsel">${sel.f ? boneco(sel.n, 'bibsel__img') : `<span class="bibsel__img is-ic">${Fit.emo(sel.ic || 'halter')}</span>`}<div class="bibsel__body"><span class="exrow__g">${e(sel.g)}</span><h2>${e(sel.n)}</h2><p>${e(sel.d || '')}</p><button class="btn btn--line btn--block" data-bib="-1">Fechar</button></div></article>` : ''}
-      <div class="days">${grupos.map((g) => `<button data-bibg="${e(g)}" aria-pressed="${g === bibG}">${e(g)}</button>`).join('')}</div>
+      <div class="days days--wrap">${grupos.map((g) => `<button data-bibg="${e(g)}" aria-pressed="${g === bibG}">${e(g)}</button>`).join('')}</div>
       <div class="bib">${lista.map((c) => `<button class="bibc" data-bib="${CAT.indexOf(c)}">${c.f ? boneco(c.n, 'bibc__img') : `<span class="bibc__img is-ic">${Fit.emo(c.ic || 'halter')}</span>`}<b>${e(c.n)}</b><small>${e(c.g)}</small></button>`).join('')}</div>
       <p class="credito">Desenhos: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
   }
@@ -656,6 +676,22 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const arr = (st.sess.sets[i.dataset.x] ||= []), v = (arr[i.dataset.s] ||= {});
     v[i.dataset.f] = i.value.replace(',', '.'); save();
   });
+  // demonstração sem login: quem já tem plano entra com o e-mail
+  if (au && !tk && !token) {
+    app.insertAdjacentHTML('beforebegin', `<div class="entrar-aluno" id="entrarAluno"><span><b>Já tem um plano?</b><small>Entre com o e-mail que você passou ao seu profissional.</small></span><button type="button" data-entrar-abre>Entrar</button>
+      <form id="entrarForm" hidden><input id="entrarEmail" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button type="submit">Receber link</button><small id="entrarMsg"></small></form></div>`);
+    const caixa = $('entrarAluno');
+    caixa.querySelector('[data-entrar-abre]').onclick = (ev) => { ev.currentTarget.hidden = true; $('entrarForm').hidden = false; $('entrarEmail').focus(); };
+    $('entrarForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const em = $('entrarEmail').value.trim().toLowerCase(), msg = $('entrarMsg'), bt = ev.target.querySelector('button');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.textContent = 'Confira o e-mail.'; return; }
+      bt.disabled = true; msg.textContent = 'Enviando…';
+      const { error } = await au.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+      bt.disabled = false;
+      msg.textContent = error ? (/rate|limit|seconds/i.test(error.message) ? 'Muitos pedidos em pouco tempo. Tente de novo em alguns minutos.' : 'Não deu para enviar agora. Tente de novo.') : `Pronto! Abra o e-mail que mandamos para ${em} e toque no link (olhe o spam também).`;
+    };
+  }
   draw();
   manda(); buscaMsgs();
 })();

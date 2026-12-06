@@ -624,3 +624,17 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .amed__ocu{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
 
 .subop__dif{display:block;font-size:12px;color:#B45309;margin-top:2px}
+
+/* biblioteca: grupos quebram linha (eram rolagem escondida) */
+.days--wrap{flex-wrap:wrap;overflow:visible}
+.days--wrap button{min-height:38px;padding:0 12px}
+
+/* entrar com e-mail (aluno) */
+.entrar-aluno{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 16px 0;padding:12px 14px;border-radius:16px;background:var(--surf);border:1px solid var(--line)}
+.entrar-aluno>span{flex:1;display:grid;gap:2px;min-width:180px}.entrar-aluno small{color:var(--mut);font-size:12.5px;line-height:1.4}
+.entrar-aluno button{flex:none;padding:9px 16px;border-radius:999px;border:0;background:var(--fg);color:var(--bg);font:700 13px var(--h)}
+.entrar-aluno form{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
+.entrar-aluno input{flex:1;min-width:180px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.entrar-aluno form small{flex-basis:100%}
+.empty.entrar{display:grid;gap:10px;max-width:420px;margin:0 auto}
+.empty.entrar small{opacity:.7;font-weight:500}

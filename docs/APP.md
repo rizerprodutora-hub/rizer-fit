@@ -10,7 +10,7 @@ Estado em 06/12/2026. A landing page fica de lado; o foco é o app.
 - **Peso e medidas:** peso + cintura, quadril, peito, braço e coxa. O aluno pode marcar "Não quero ver meu peso e medidas aqui": os números somem da tela dele, mas a equipe continua recebendo.
 - **Exercícios:** 271 com desenho (Everkinetic) + aquecimento (10) e funcional/CrossFit (12) sem desenho, com ícone.
 
-## Próxima etapa proposta: aluno com login por e-mail
+## Aluno com login por e-mail (feito em 06/12, SQL 005)
 Como fica o fluxo:
 1. O profissional cadastra o aluno com o **e-mail** dele (além do WhatsApp).
 2. O sistema manda um e-mail: "Seu plano está pronto, toque para entrar".
@@ -29,4 +29,5 @@ Limitações e custos:
 - **Avisos no iPhone:** só funcionam com o app instalado na tela de início.
 - **Fotos de progresso:** precisariam de armazenamento (Supabase Storage, 1 GB grátis).
 
-Ordem sugerida: login do aluno por e-mail → histórico do aluno na nuvem → troca "Meu plano / Meus alunos" no topo → fotos de progresso.
+Já no ar: e-mail no cadastro do aluno, botão "Mandar acesso para ..." no passo 3, "Já tem um plano? Entrar" no app, função meus_planos (abre o plano direto; se houver mais de um, mostra a lista) e "Planos que fizeram para você" na engrenagem do profissional.
+Falta: histórico do aluno na nuvem e fotos de progresso. E-mail próprio (Resend) antes de muitos alunos.

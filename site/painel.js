@@ -398,7 +398,7 @@
   const sb = NV && window.supabase ? supabase.createClient(NV.url, NV.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
   let perfil = null, conta = null, usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
   const ehUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s || '');
-  const rowDe = (a) => ({ id: a.id, conta_id: conta, nome: a.nome, fone: a.fone || null, contrato: a.contrato, ate: a.ate, status: a.status === 'ok' ? 'ok' : 'pix', plano: a.plano || {}, ficha: a.ficha || {}, foto: a.foto || null, token: a.token });
+  const rowDe = (a) => ({ id: a.id, conta_id: conta, nome: a.nome, fone: a.fone || null, email: a.email || null, contrato: a.contrato, ate: a.ate, status: a.status === 'ok' ? 'ok' : 'pix', plano: a.plano || {}, ficha: a.ficha || {}, foto: a.foto || null, token: a.token });
 
   async function carregar() {
     const c = await sb.rpc('criar_conta', { p_marca: F.marca });
@@ -418,7 +418,7 @@
     const lista = [];
     for (const r of al.data) {
       const a = {
-        id: r.id, nome: r.nome, fone: r.fone || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token,
+        id: r.id, nome: r.nome, fone: r.fone || '', email: r.email || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token,
         criado: r.criado.slice(0, 10), editado: r.editado.slice(0, 10),
         pags: pg.data.filter((p) => p.aluno_id === r.id).map((p) => ({ id: p.id, d: p.pago_em, v: +p.valor, ref: p.ref || '' })),
         ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, id: x.id, t: x.tipo, d: x.dados?.quando || Date.parse(x.criado) })),
@@ -564,7 +564,7 @@
   async function entrou(user) {
     if (entrando || conta) return;
     entrando = true; usuario = user;
-    try { await carregar(); await levarLocais(); ouvir(); ligarAvisos(true); toast('Você entrou na sua conta'); }
+    try { await carregar(); await levarLocais(); ouvir(); ligarAvisos(true); sb.rpc('meus_planos').then((r) => { paraMim = (r.data || []).filter((p) => !p.eu); }, () => {}); toast('Você entrou na sua conta'); }
     catch (err) { console.warn('[nuvem]', err); conta = null; toast('Não deu para abrir sua conta agora. Tente de novo.'); }
     finally { entrando = false; }
     $('contaBox').hidden = true; marcaConta(); irAba('inicio');
@@ -697,7 +697,8 @@
   // ---------- assistente ----------
   let cur = null, idx = null, passo = 1, dataManual = false;
   const vazioItem = () => ({ a: '', q: '', kcal: '', p: '', c: '', g: '' });
-  const vazioRef = () => ({ h: '', t: '', itens: [vazioItem()], trocas: '' });
+  const REF_PADRAO = [['07:00', 'Café da manhã'], ['10:00', 'Lanche da manhã'], ['12:30', 'Almoço'], ['16:00', 'Lanche da tarde'], ['20:00', 'Jantar'], ['22:00', 'Ceia']];
+  const vazioRef = (i = 0) => { const [h, t] = REF_PADRAO[Math.min(i, REF_PADRAO.length - 1)]; return { h, t, itens: [vazioItem()], trocas: '' }; }; // já vem com horário e nome; o profissional muda se quiser
   const vazioEx = () => ({ n: '', s: 3, r: '12', d: 60, tipo: 'reps', o: '' });
   const vazioDia = () => ({ nome: '', ex: [vazioEx()] });
   const ateDe = (contrato) => { const m = F.periodos[contrato.split(':')[1]]?.meses || 1, d = new Date(); d.setMonth(d.getMonth() + m); return d.toLocaleDateString('sv'); };
@@ -705,11 +706,12 @@
   $('fPlano').innerHTML = Object.entries(F.planos).map(([k, p]) => `<optgroup label="${e(p.nome)}">${Object.entries(F.periodos).map(([pk, per]) => `<option value="${k}:${pk}">${e(p.nome)} · ${e(per.nome)} (${Fit.brl(p[pk])}/mês)</option>`).join('')}</optgroup>`).join('');
 
   // o profissional também pode ser aluno: um plano marcado como "eu" (vê o app como o aluno vê e usa no dia a dia)
-  let novoEu = false;
+  let novoEu = false, paraMim = []; // paraMim: planos que outro profissional fez para este e-mail
   const meuPlano = () => alunos.find((a) => a.plano?.eu);
   function meuPlanoHtml() {
     const m = meuPlano();
-    return `<div class="cb__eu"><b>Você também como aluno</b><small>Monte um treino e uma dieta para você e use o mesmo app que seus alunos usam.</small>${m?.link ? `<a class="btn btn--acc btn--block" href="${e(m.link)}" target="_blank" rel="noopener">Abrir meu app</a><button class="btn btn--line btn--block" type="button" data-editaeu>Editar meu plano</button>` : '<button class="btn btn--acc btn--block" type="button" data-novoeu>Criar meu plano</button>'}</div>`;
+    const outros = paraMim.map((p) => `<a class="btn btn--line btn--block" href="${e(base)}?t=${e(p.token)}" target="_blank" rel="noopener">${e(p.nome)} · feito por ${e(p.marca)}</a>`).join('');
+    return `<div class="cb__eu"><b>Você também como aluno</b>${outros ? `<small>Planos que fizeram para você:</small>${outros}` : ''}<small>Monte um treino e uma dieta para você e use o mesmo app que seus alunos usam.</small>${m?.link ? `<a class="btn btn--acc btn--block" href="${e(m.link)}" target="_blank" rel="noopener">Abrir meu app</a><button class="btn btn--line btn--block" type="button" data-editaeu>Editar meu plano</button>` : '<button class="btn btn--acc btn--block" type="button" data-novoeu>Criar meu plano</button>'}</div>`;
   }
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-novoeu],[data-editaeu]'); if (!b) return;
@@ -722,7 +724,7 @@
     const a = i == null ? null : alunos[i];
     const contrato = a?.contrato || 'combo:mensal';
     cur = {
-      nome: a?.nome || '', fone: a?.fone || '', contrato, ate: a?.ate || ateDe(contrato), status: a?.status || 'pix',
+      nome: a?.nome || '', fone: a?.fone || '', email: a?.email || '', contrato, ate: a?.ate || ateDe(contrato), status: a?.status || 'pix',
       obs: a?.plano?.obs || '',
       dieta: clone(a?.plano?.dieta || { agua: 2.5, refeicoes: [vazioRef()] }),
       treino: clone(a?.plano?.treino || { dias: [vazioDia()] }),
@@ -733,7 +735,7 @@
     if (!cur.treino.dias?.length) cur.treino.dias = [vazioDia()];
     dataManual = !!a;
     $('wzTitulo').textContent = a ? a.nome : 'Novo aluno';
-    $('fNome').value = cur.nome; $('fFone').value = cur.fone; $('fPlano').value = cur.contrato; $('fAte').value = cur.ate;
+    $('fNome').value = cur.nome; $('fFone').value = cur.fone; $('fEmail').value = cur.email; $('lbEmail').hidden = !conta; $('fPlano').value = cur.contrato; $('fAte').value = cur.ate;
     $('fAgua').value = String(cur.dieta.agua ?? '').replace('.', ','); $('fObs').value = cur.obs;
     marcaStatus();
     mostra('wiz');
@@ -757,6 +759,7 @@
   // ---- passo 1
   $('fNome').oninput = (ev) => (cur.nome = ev.target.value);
   $('fFone').oninput = (ev) => (cur.fone = ev.target.value);
+  $('fEmail').oninput = (ev) => (cur.email = ev.target.value);
   $('fAte').oninput = (ev) => { cur.ate = ev.target.value; dataManual = true; };
   $('fPlano').onchange = (ev) => { cur.contrato = ev.target.value; if (!dataManual) $('fAte').value = cur.ate = ateDe(cur.contrato); };
   $('fStatus').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { cur.status = b.dataset.v; marcaStatus(); } };
@@ -1057,7 +1060,7 @@
       p[0] === 'r' ? desenharDieta() : desenharTreino();
     }
   });
-  $('addRef').onclick = () => { cur.dieta.refeicoes.push(vazioRef()); desenharDieta(); };
+  $('addRef').onclick = () => { cur.dieta.refeicoes.push(vazioRef(cur.dieta.refeicoes.length)); desenharDieta(); };
   $('addDia').onclick = () => { cur.treino.dias.push(vazioDia()); desenharTreino(); };
   $('fAgua').oninput = (ev) => (cur.dieta.agua = ev.target.value);
   $('fObs').oninput = (ev) => (cur.obs = ev.target.value);
@@ -1103,7 +1106,7 @@
     const tk = alunos[idx]?.token || novoId(), link = linkDe(tk, await Fit.encode(plano));
     const antes = alunos[idx] || {}, pags = [...(antes.pags || [])];
     if (cur.status === 'ok' && (!alunos[idx] || antes.status === 'pix')) pags.push({ d: hoje(), v: valorPlano(cur.contrato), ref: nomeContrato(cur.contrato) });
-    const a = { ...antes, pags, id: antes.id || novoId(), token: tk, nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje() };
+    const a = { ...antes, pags, id: antes.id || novoId(), token: tk, nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), email: cur.email.trim().toLowerCase(), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje() };
     if (idx == null || !alunos[idx]) { alunos.unshift(a); idx = 0; } else alunos[idx] = a;
     save(); cur.link = link; $('wzTitulo').textContent = a.nome;
     return true;
@@ -1122,7 +1125,21 @@
     $('envInfo').textContent = `${nomeContrato(a.contrato)} · até ${dataBR(a.ate)} · ${txt}`;
     $('envLink').value = a.link;
     $('envMsg').textContent = `Mensagem: "${mensagem(a).replace(a.link, '[link]')}"`;
+    $('enviarEmail').hidden = !(conta && a.email);
+    if (a.email) $('enviarEmail').textContent = `Mandar acesso para ${a.email}`;
   }
+  // aluno com e-mail: recebe um link de acesso; ao entrar no app, o plano dele aparece (meus_planos no banco)
+  $('enviarEmail').onclick = async () => {
+    const a = alunos[idx], b = $('enviarEmail'); if (!a?.email || !sb) return;
+    b.disabled = true;
+    try {
+      await sincronizarAgora();
+      const { error } = await sb.auth.signInWithOtp({ email: a.email, options: { emailRedirectTo: base, shouldCreateUser: true } });
+      if (error) throw error;
+      toast(`Acesso enviado para ${a.email}. Peça para olhar o spam também.`);
+    } catch (err) { toast(/rate|limit|seconds/i.test(String(err?.message)) ? 'Muitos e-mails em pouco tempo. Tente de novo em alguns minutos ou mande o link pelo WhatsApp.' : 'Não deu para mandar o e-mail agora. Mande o link pelo WhatsApp.'); }
+    finally { b.disabled = false; }
+  };
   $('enviar').onclick = () => {
     const a = alunos[idx];
     if (!a.fone) { toast('Coloque o WhatsApp do aluno no passo 1'); return; }
@@ -1148,6 +1165,7 @@
       if (!cur.ate) { $('err').textContent = 'Escolha a data de validade.'; return; }
       const f = cur.fone.replace(/\D/g, '');
       if (f && f.length < 10) { $('err').textContent = 'WhatsApp com DDD: pelo menos 10 números.'; return; }
+      if (cur.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cur.email.trim())) { $('err').textContent = 'Confira o e-mail do aluno (ex.: nome@gmail.com).'; $('fEmail').focus(); return; }
       // aluno já salvo: atualiza status/validade sem obrigar a refazer o plano
       ir(2);
     } else if (passo === 2) {
