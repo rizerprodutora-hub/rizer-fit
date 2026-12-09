@@ -83,7 +83,7 @@
       <form id="inscForm"><label>Seu nome<input id="iNome" autocomplete="name" maxlength="80" required></label><label>WhatsApp com DDD<input id="iFone" inputmode="tel" autocomplete="tel" placeholder="71 99999-9999" required></label>
         <fieldset><legend>O que você quer?</legend>${[['combo', 'Dieta e treino'], ['dieta', 'Só dieta'], ['treino', 'Só treino']].map(([v, n], i) => `<label class="insc__op"><input type="radio" name="iPlano" value="${v}"${i ? '' : ' checked'}> ${n}</label>`).join('')}</fieldset>
         <label class="insc__hp" aria-hidden="true">Site<input id="iSite" tabindex="-1" autocomplete="off"></label>
-        <label class="insc__ok"><input type="checkbox" id="iOk" required> Concordo em enviar meus dados para ${e(c.marca)}. <a href="privacidade.html" target="_blank" rel="noopener"><u>Privacidade</u></a></label>
+        <label class="insc__ok"><input type="checkbox" id="iOk" required><span>Concordo em enviar meus dados para ${e(c.marca)}. <a href="privacidade.html" target="_blank" rel="noopener"><u>Privacidade</u></a></span></label>
         <button class="btn btn--acc btn--block btn--big" type="submit">Continuar</button><small class="acesso__msg" id="iMsg" aria-live="polite"></small></form></section>`;
     $('inscForm').onsubmit = async (ev) => {
       ev.preventDefault(); const msg = $('iMsg'), bt = ev.target.querySelector('button'); bt.disabled = true; msg.textContent = 'Enviando…';
@@ -107,7 +107,8 @@
     try { if (!ligado()) return; } catch { return; } // chamado antes da nuvem estar pronta
     clearTimeout(diaTimer);
     diaTimer = setTimeout(async () => {
-      const d = { comi: st.comi[hoje] || [], ref: R.length, agua: st.aguaMl[hoje] || 0, meta: metaMl, propria: !!st.aguaMeta, supl: (st.supl[hoje] || []).length, suplN: suplTomados() }, j = JSON.stringify(d);
+      let d; try { d = { comi: st.comi[hoje] || [], ref: R.length, agua: st.aguaMl[hoje] || 0, meta: metaMl, propria: !!st.aguaMeta, supl: (st.supl[hoje] || []).length, suplN: suplTomados() }; } catch { return; } // plano ainda em preparação: o app do dia não abriu
+      const j = JSON.stringify(d);
       if (j === diaUlt) return;
       try { const r = await sb.rpc('aluno_dia', { p_token: tk, p_dia: hoje, p_dados: d }); if (!r.error) diaUlt = j; } catch { /* tenta de novo no próximo toque */ }
     }, 1500);
@@ -145,7 +146,7 @@
   function aceite() {
     return new Promise((pronto) => {
       app.innerHTML = `<section class="lgpd"><h1>Antes de começar</h1>
-        <p>Para <b>${e(nuvem.marca || 'sua equipe')}</b> acompanhar sua evolução, este app envia para ela os treinos que você fizer, seu peso, as refeições fora do plano e as mensagens que você escrever.</p>
+        <p>Para <b>${e(nuvem.marca || 'sua equipe')}</b> acompanhar sua evolução, este app envia para ela ${nuvem.situacao && nuvem.situacao !== 'ativo' ? 'suas respostas sobre saúde e rotina, ' : ''}os treinos que você fizer, seu peso, as refeições fora do plano e as mensagens que você escrever.</p>
         <p>Só a sua equipe vê esses dados. Você pode pedir para apagar quando quiser. <a href="privacidade.html" target="_blank" rel="noopener"><u>Como seus dados são cuidados</u></a></p>
         <button class="btn btn--acc btn--block btn--big" data-aceito>Concordo e continuar</button>
         <button class="btn btn--line btn--block" data-agoranao>Agora não (fica só no meu celular)</button></section>`;
@@ -209,7 +210,7 @@
       const envia = async () => {
         const dados = {}; L.forEach(([k]) => { if (r[k] != null && r[k] !== '') dados[k] = r[k]; });
         app.innerHTML = '<div class="empty"><h1>Enviando…</h1></div>';
-        const q = await sb.rpc('aluno_anamnese', { p_token: tk, p_dados: dados }).catch((err) => ({ error: err }));
+        let q; try { q = await sb.rpc('aluno_anamnese', { p_token: tk, p_dados: dados }); } catch (err) { q = { error: err }; }
         if (q.error) { app.innerHTML = `<div class="empty"><h1>Não deu para enviar</h1><p>Suas respostas estão salvas neste celular. Confira a internet e tente de novo.</p><button class="btn btn--acc btn--block" type="button" id="aDe">Tentar de novo</button></div>`; $('aDe').onclick = envia; return; }
         localStorage.removeItem(KA); nuvem.anamnese = true; st.aceite ||= Date.now(); save();
         sb.functions.invoke('avisar', { body: { token: tk } }).catch(() => {});

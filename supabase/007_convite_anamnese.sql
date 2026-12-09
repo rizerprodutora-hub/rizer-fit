@@ -117,8 +117,8 @@ begin
   if (select count(*) from alunos where conta_id = c.id and situacao = 'pedido' and criado > now() - interval '1 day') >= c.inscricao_max then
     raise exception 'muitos pedidos hoje, tente amanhã';
   end if;
-  insert into alunos (conta_id, nome, fone, contrato, ate, status, situacao)
-    values (c.id, trim(p_nome), regexp_replace(p_fone, '\D', '', 'g'), p_contrato || ':mensal', current_date + 30, 'pix', 'pedido')
+  insert into alunos (conta_id, nome, fone, contrato, ate, status, situacao, aceite)   -- o aceite foi dado no formulário
+    values (c.id, trim(p_nome), regexp_replace(p_fone, '\D', '', 'g'), p_contrato || ':mensal', current_date + 30, 'pix', 'pedido', now())
     returning * into novo;
   insert into eventos (aluno_id, conta_id, tipo, dados) values (novo.id, c.id, 'pedido', jsonb_build_object('quando', (extract(epoch from now()) * 1000)::bigint));
   return novo.token;

@@ -115,13 +115,14 @@
   function pendencias() {
     const l = [];
     alunos.forEach((a) => {
+      if (a.plano?.eu) return; // o plano da própria pessoa não tem cobrança
+      if (a.sit === 'pedido') { l.push({ a, k: 'pedido', txt: 'Pedido novo pelo seu link' }); return; } // ainda não aceito: sem cobrança nem "sumiu"
       const [k, txt] = status(a);
       if (k === 'pix') l.push({ a, k, txt: `Aguardando Pix · ${Fit.brl(valorPlano(a.contrato))}` });
       else if (k === 'venc') l.push({ a, k, txt: `Plano venceu em ${dataBR(a.ate)}` });
       else if (k === 'quase') l.push({ a, k, txt: `${txt} · renovação de ${Fit.brl(valorPlano(a.contrato))}` });
       if (pendFb(a)) l.push({ a, k: 'fb', txt: 'Feedback esperando sua resposta' });
-      if (a.sit === 'pedido') l.push({ a, k: 'pedido', txt: 'Pedido novo pelo seu link' });
-      else if (a.sit === 'convite' && a.anam?.respondida) l.push({ a, k: 'anam', txt: 'Respondeu a anamnese · montar e liberar o plano' });
+      if (a.sit === 'convite' && a.anam?.respondida) l.push({ a, k: 'anam', txt: 'Respondeu a anamnese · montar e liberar o plano' });
       const u = ultimoTreino(a);
       if (k !== 'venc' && temTreino(a.contrato) && u && Date.now() - u > 6 * 864e5) l.push({ a, k: 'sumiu', txt: `Sem treinar ${quando(u)}` });
     });
@@ -199,8 +200,9 @@
   // ---- Financeiro
   function vFin() {
     const mk = mesKey(hoje()), pags = pagsDe(), fat = pags.filter((p) => mesKey(p.d) === mk).reduce((t, p) => t + p.v, 0);
-    const recorr = alunos.filter(ativo).reduce((t, a) => t + precoMes(a.contrato), 0);
-    const receber = alunos.filter((a) => ['pix', 'quase', 'venc'].includes(status(a)[0])), aRec = receber.reduce((t, a) => t + valorPlano(a.contrato), 0);
+    const cobra = (a) => !a.plano?.eu && a.sit !== 'pedido'; // próprio plano e pedido ainda não aceito ficam fora das contas
+    const recorr = alunos.filter((a) => ativo(a) && cobra(a)).reduce((t, a) => t + precoMes(a.contrato), 0);
+    const receber = alunos.filter((a) => cobra(a) && ['pix', 'quase', 'venc'].includes(status(a)[0])), aRec = receber.reduce((t, a) => t + valorPlano(a.contrato), 0);
     const ms = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d.toLocaleDateString('sv').slice(0, 7); });
     const vals = ms.map((k) => pags.filter((p) => mesKey(p.d) === k).reduce((t, p) => t + p.v, 0)), mx = Math.max(1, ...vals);
     const curto = (v) => (v >= 1000 ? virgula(v / 1000).replace(',0', '') + ' mil' : String(v));
@@ -810,7 +812,7 @@
     const a = i == null ? null : alunos[i];
     const contrato = a?.contrato || 'combo:mensal';
     cur = {
-      nome: a?.nome || '', fone: a?.fone || '', email: a?.email || '', contrato, ate: a?.ate || ateDe(contrato), status: a?.status || 'pix',
+      nome: a?.nome || '', fone: a?.fone || '', email: a?.email || '', contrato, ate: a?.ate || ateDe(contrato), status: a?.status || (novoEu ? 'ok' : 'pix'),
       obs: a?.plano?.obs || '',
       dieta: clone(a?.plano?.dieta || { agua: 2.5, refeicoes: [vazioRef()] }),
       treino: clone(a?.plano?.treino || { dias: [vazioDia()] }),

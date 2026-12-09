@@ -34,6 +34,9 @@ function linha(t: string, d: Record<string, unknown>) {
     return d.kg ? `Registrou ${virgula(d.kg)} kg${cm.length ? ` · ${cm.join(' · ')}` : ''}` : `Registrou medidas: ${cm.join(' · ')}`;
   }
   if (t === 'fora') return `Comeu fora do plano: ${String(d.txt ?? '').slice(0, 60)}${d.kcal ? ` (${d.kcal} kcal)` : ''}`;
+  if (t === 'anamnese') return 'Respondeu a anamnese: monte e libere o plano';
+  if (t === 'pedido') return 'Pediu para começar pelo seu link de inscrição';
+  if (t === 'acesso') return 'Salvou o acesso com e-mail';
   return 'Mandou um aviso';
 }
 
