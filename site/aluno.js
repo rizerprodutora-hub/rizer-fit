@@ -43,7 +43,7 @@
       if (session && pend) {
         localStorage.removeItem('rf-vincular');
         const v = await au.rpc('aluno_vincular', { p_token: pend });
-        if (!v.error && v.data) { const velho = localStorage.getItem('rf:t:' + pend); if (velho) localStorage.setItem('rf:t:' + v.data, velho); location.replace('aluno.html?t=' + v.data); return; }
+        if (!v.error && v.data) { const velho = localStorage.getItem('rf:t:' + pend); if (velho) localStorage.setItem('rf:t:' + v.data, velho); localStorage.setItem('rf-troca:' + pend, v.data); location.replace('aluno.html?t=' + v.data); return; }
       }
       if (!session && !demoPedida) return portas();
       if (session && !demoPedida) {
@@ -126,7 +126,12 @@
     try {
       const r = await Promise.race([sb.rpc('aluno_plano', { p_token: tk }), new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), 6000))]);
       if (r.error) throw r.error;
-      if (!r.data) return vazio('Este link foi trocado', 'Sua equipe gerou um link novo. Peça para mandarem de novo.');
+      if (!r.data) { // link antigo (ícone salvo antes de salvar o acesso, ou link refeito pela equipe)
+        const novo = localStorage.getItem('rf-troca:' + tk); if (novo) { location.replace('aluno.html?t=' + novo); return; }
+        vazio('Este link foi trocado', 'Se você salvou seu acesso com e-mail, entre por ele. Se não, peça o link novo para sua equipe.');
+        app.querySelector('.empty').insertAdjacentHTML('beforeend', '<a class="btn btn--acc btn--block" href="aluno.html">Entrar com meu e-mail</a>');
+        return;
+      }
       nuvem = r.data;
       if (nuvem.plano && Object.keys(nuvem.plano).length) { P = { ...nuvem.plano, ate: nuvem.ate }; st.plano = P; save(); }
     } catch { /* sem internet: usa o último plano guardado */ }
