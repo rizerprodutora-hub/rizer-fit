@@ -37,7 +37,7 @@ window.Fit = (() => {
 
   // barra da demonstração (só quando dados.js tem demo: true): liga as 3 telas e explica cada uma
   const TELAS = { // ordem da demonstração: app primeiro, bio é bônus
-    aluno: ['Aluno', 'aluno.html', 'o app do aluno', 'Treino com cronômetro, dieta e meta de água num link só dele. Sem baixar app e sem senha. Pode testar à vontade.', 'Próximo: teste o painel'],
+    aluno: ['Aluno', 'aluno.html?demo', 'o app do aluno', 'Treino com cronômetro, dieta e meta de água num link só dele. Sem baixar app e sem senha. Pode testar à vontade.', 'Próximo: teste o painel'],
     painel: ['Painel', 'painel.html', 'o painel do profissional', 'Cadastre o aluno, monte a dieta e o treino e gere o link dele. Veja quem pagou e quem vence.', 'Próximo: bônus, a bio'],
     bio: ['Bio', 'index.html', 'o bônus: a bio do profissional', 'É o link da bio do Instagram. O cliente vê os planos e cai no WhatsApp com o plano escolhido.', 'Voltar à apresentação']
   };
@@ -50,11 +50,11 @@ window.Fit = (() => {
     d.className = 'dock';
     d.innerHTML = `<div class="dock__info" hidden><b>Você está vendo ${t[2]}</b>${t[3]}<br><small>Demonstração da Rizer com pessoas e preços fictícios.</small>
       <a class="btn btn--q" data-rizer href="${wa('5571999016925', 'Oi! Vi a demonstração do Rizer Fit e quero um site assim para mim.')}" target="_blank" rel="noopener">Quero um site assim</a></div>
-      <nav class="dock__bar dock__sw" aria-label="Trocar de visão"><a href="aluno.html"${atual === 'aluno' ? ' aria-current="page"' : ''}>Aluno</a><a href="painel.html"${atual === 'painel' ? ' aria-current="page"' : ''}>Profissional</a><button class="dock__q" type="button" aria-expanded="false" aria-label="O que é esta tela">?</button></nav>`;
+      <nav class="dock__bar dock__sw" aria-label="Trocar de visão"><a href="aluno.html?demo"${atual === 'aluno' ? ' aria-current="page"' : ''}>Aluno</a><a href="painel.html"${atual === 'painel' ? ' aria-current="page"' : ''}>Profissional</a><button class="dock__q" type="button" aria-expanded="false" aria-label="O que é esta tela">?</button></nav>`;
     // rodapé com o caminho de volta para cada parte
     const pe = document.createElement('nav');
     pe.className = 'foot-nav'; pe.setAttribute('aria-label', 'Partes da demonstração');
-    pe.innerHTML = [['aluno.html', 'App do aluno'], ['painel.html', 'Painel do profissional'], ['index.html', 'Bônus: bio'], ['../apresentacao.html', 'Conheça o Rizer Fit']]
+    pe.innerHTML = [['aluno.html?demo', 'App do aluno'], ['painel.html', 'Painel do profissional'], ['index.html', 'Bônus: bio'], ['../apresentacao.html', 'Conheça o Rizer Fit']]
       .map(([h, n]) => `<a href="${h}"${TELAS[atual][1] === h ? ' aria-current="page"' : ''}>${n}</a>`).join('');
     document.body.appendChild(pe);
     document.body.appendChild(d);

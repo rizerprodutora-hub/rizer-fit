@@ -14,22 +14,83 @@
   let P;
   // ---- aluno com login por e-mail: acha os planos dele e abre pelo código (?t=)
   let au = null;
-  const demoPedida = new URLSearchParams(location.search).has('demo');
+  const prm = new URLSearchParams(location.search), demoPedida = prm.has('demo');
+  const pRaw = prm.get('p') || '', pConta = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pRaw) ? pRaw : '';
+  const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const erroEmail = (err) => (/rate|limit|seconds/i.test(err.message) ? 'Muitos pedidos em pouco tempo. Tente de novo em alguns minutos.' : 'Não deu para enviar agora. Tente de novo.');
+  // formulário "salve seu acesso": manda o link por e-mail; na volta, o plano fica preso a esta conta (aluno_vincular)
+  const acessoForm = (txt) => `<form class="acesso" data-acesso><b>Salve seu acesso</b><small>${txt}</small><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button class="btn btn--acc btn--block" type="submit">Receber link no e-mail</button><small class="acesso__msg" aria-live="polite"></small></form>`;
+  async function cliente() { if (!window.supabase) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = erro; document.head.appendChild(s); }); return supabase.createClient(NUVEM.url, NUVEM.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }); }
+  document.addEventListener('submit', async (ev) => {
+    const f = ev.target.closest('[data-acesso]'); if (!f) return; ev.preventDefault();
+    const em = f.querySelector('input').value.trim().toLowerCase(), msg = f.querySelector('.acesso__msg'), bt = f.querySelector('button');
+    if (!emailOk(em)) { msg.textContent = 'Confira o e-mail.'; return; }
+    bt.disabled = true; msg.textContent = 'Enviando…';
+    try {
+      const c = await cliente(); if (tk) localStorage.setItem('rf-vincular', tk);
+      const { error } = await c.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+      msg.textContent = error ? erroEmail(error) : `Pronto! Abra o e-mail que mandamos para ${em} e toque no link (olhe o spam também).`;
+    } catch { msg.textContent = 'Sem internet agora. Tente de novo.'; }
+    bt.disabled = false;
+  });
+  if (pConta && window.NUVEM) return inscricao();
   if (!tk && !token && window.NUVEM) {
     try {
       if (!window.supabase) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
       au = supabase.createClient(NUVEM.url, NUVEM.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
       const { data: { session } } = await au.auth.getSession();
+      const pend = localStorage.getItem('rf-vincular');
+      if (session && pend) {
+        localStorage.removeItem('rf-vincular');
+        const v = await au.rpc('aluno_vincular', { p_token: pend });
+        if (!v.error && v.data) { const velho = localStorage.getItem('rf:t:' + pend); if (velho) localStorage.setItem('rf:t:' + v.data, velho); location.replace('aluno.html?t=' + v.data); return; }
+      }
+      if (!session && !demoPedida) return portas();
       if (session && !demoPedida) {
         const r = await au.rpc('meus_planos'), l = r.data || [];
         if (l.length === 1) { location.replace('aluno.html?t=' + l[0].token); return; }
         app.innerHTML = `<div class="empty entrar"><h1>${l.length ? 'Seus planos' : 'Nenhum plano ainda'}</h1><p>${l.length ? 'Escolha qual abrir.' : `Ainda não há plano para ${e(session.user.email)}. Peça para seu profissional cadastrar este e-mail no painel e mandar o acesso.`}</p>
           ${l.map((p) => `<a class="btn btn--acc btn--block" href="aluno.html?t=${e(p.token)}">${e(p.nome)}<small> · ${p.eu ? 'meu plano' : e(p.marca)}</small></a>`).join('')}
-          <a class="btn btn--line btn--block" href="aluno.html?demo">Ver a demonstração</a><button class="btn btn--line btn--block" type="button" id="sairLogin">Sair (${e(session.user.email)})</button></div>`;
+          <a class="btn btn--line btn--block" href="painel.html?eu">Montar meu próprio plano</a><a class="btn btn--line btn--block" href="aluno.html?demo">Ver a demonstração</a><button class="btn btn--line btn--block" type="button" id="sairLogin">Sair (${e(session.user.email)})</button></div>`;
         $('sairLogin').onclick = async () => { await au.auth.signOut(); location.replace('aluno.html'); };
         return;
       }
     } catch { au = null; }
+  }
+  function portas() {
+    app.innerHTML = `<section class="portas"><h1>Rizer Fit</h1><p>Dieta e treino no celular, num app só.</p>
+      <button class="porta" type="button" data-porta>${Fit.emo('celular')}<span><b>Tenho um convite</b><small>Abra o link que seu profissional mandou no WhatsApp. Já salvou seu acesso? Entre com o e-mail.</small></span></button>
+      <form class="acesso" id="portaLogin" hidden><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button class="btn btn--acc btn--block" type="submit">Receber link de acesso</button><small class="acesso__msg" aria-live="polite"></small></form>
+      <a class="porta" href="painel.html?eu">${Fit.emo('halter')}<span><b>Montar meu plano</b><small>Monte sua própria dieta e seu treino, de graça.</small></span></a>
+      <a class="porta" href="painel.html">${Fit.emo('lapis')}<span><b>Sou profissional</b><small>Cadastre seus alunos, mande o convite e acompanhe tudo.</small></span></a>
+      <a class="portas__demo" href="aluno.html?demo">Ver a demonstração</a></section>`;
+    app.querySelector('[data-porta]').onclick = () => { const f = $('portaLogin'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); };
+    $('portaLogin').onsubmit = async (ev) => {
+      ev.preventDefault(); const f = ev.target, em = f.querySelector('input').value.trim().toLowerCase(), msg = f.querySelector('.acesso__msg');
+      if (!emailOk(em)) { msg.textContent = 'Confira o e-mail.'; return; }
+      msg.textContent = 'Enviando…';
+      const { error } = await au.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+      msg.textContent = error ? erroEmail(error) : `Pronto! Abra o e-mail que mandamos para ${em} e toque no link (olhe o spam também).`;
+    };
+  }
+  async function inscricao() {
+    let c0; try { c0 = await cliente(); } catch { return vazio('Sem internet', 'Abra o link de novo quando tiver internet.'); }
+    const r = await c0.rpc('conta_publica', { p_conta: pConta }), c = r.data;
+    if (!c) return vazio('Link inválido', 'Peça o link de novo para o profissional.');
+    if (!c.inscricao) return vazio('Inscrições fechadas', `${e(c.marca)} não está recebendo inscrições pelo link agora.`);
+    document.title = `Inscrição · ${c.marca}`;
+    app.innerHTML = `<section class="insc"><small>Inscrição</small><h1>Comece com ${e(c.marca)}</h1><p>Preencha e responda umas perguntas rápidas. ${e(c.marca)} vê tudo e fala com você no WhatsApp.</p>
+      <form id="inscForm"><label>Seu nome<input id="iNome" autocomplete="name" maxlength="80" required></label><label>WhatsApp com DDD<input id="iFone" inputmode="tel" autocomplete="tel" placeholder="71 99999-9999" required></label>
+        <fieldset><legend>O que você quer?</legend>${[['combo', 'Dieta e treino'], ['dieta', 'Só dieta'], ['treino', 'Só treino']].map(([v, n], i) => `<label class="insc__op"><input type="radio" name="iPlano" value="${v}"${i ? '' : ' checked'}> ${n}</label>`).join('')}</fieldset>
+        <label class="insc__hp" aria-hidden="true">Site<input id="iSite" tabindex="-1" autocomplete="off"></label>
+        <label class="insc__ok"><input type="checkbox" id="iOk" required> Concordo em enviar meus dados para ${e(c.marca)}. <a href="privacidade.html" target="_blank" rel="noopener"><u>Privacidade</u></a></label>
+        <button class="btn btn--acc btn--block btn--big" type="submit">Continuar</button><small class="acesso__msg" id="iMsg" aria-live="polite"></small></form></section>`;
+    $('inscForm').onsubmit = async (ev) => {
+      ev.preventDefault(); const msg = $('iMsg'), bt = ev.target.querySelector('button'); bt.disabled = true; msg.textContent = 'Enviando…';
+      const q = await c0.rpc('inscrever', { p_conta: pConta, p_nome: $('iNome').value, p_fone: $('iFone').value, p_contrato: ev.target.iPlano.value, p_site: $('iSite').value });
+      if (q.error || !q.data) { bt.disabled = false; msg.textContent = /fechad|muitos|confira|escolha/.test(q.error?.message || '') ? q.error.message[0].toUpperCase() + q.error.message.slice(1) + '.' : 'Não deu para enviar agora. Tente de novo.'; return; }
+      location.replace('aluno.html?t=' + q.data);
+    };
   }
   if (token) { try { P = await Fit.decode(token); } catch { P = null; } } else if (!tk) P = window.PLANO_EXEMPLO;
 
@@ -77,7 +138,8 @@
     if (st.conta?.marca) F.marca = st.conta.marca;
     if (st.conta?.whatsapp) F.whatsapp = st.conta.whatsapp;
   }
-  if (!P) return vazio('Link incompleto', 'Peça o link de novo para sua equipe.');
+  const preplano = !!(tk && nuvem && (nuvem.situacao || 'ativo') !== 'ativo');
+  if (!P && !preplano) return vazio('Link incompleto', 'Peça o link de novo para sua equipe.');
 
   const ligado = () => !!(sb && nuvem && (nuvem.aceite || st.aceite) && !st.semNuvem);
   function aceite() {
@@ -94,6 +156,90 @@
         save(); app.onclick = null; pronto();
       };
     });
+  }
+  // ---- anamnese: uma pergunta por tela; as perguntas mudam com o plano (dieta, treino ou os dois)
+  const PARQ = ['Algum médico já disse que você tem problema no coração e que só deve fazer atividade física com orientação médica?', 'Você sente dor no peito quando faz atividade física?', 'No último mês, sentiu dor no peito sem estar fazendo atividade física?', 'Você perde o equilíbrio por tontura ou já desmaiou?', 'Tem algum problema nos ossos ou nas articulações que pode piorar com exercício?', 'Toma remédio para pressão ou para o coração?', 'Sabe de algum outro motivo para não fazer atividade física?'];
+  const PERG = [
+    ['objetivo', 'todos', 'Qual é o seu objetivo principal?', 'opc', ['Perder gordura', 'Ganhar massa muscular', 'Melhorar a saúde', 'Ganhar condicionamento', 'Outro']],
+    ['sexo', 'todos', 'Sexo', 'opc', ['Feminino', 'Masculino', 'Prefiro não dizer']],
+    ['idade', 'todos', 'Quantos anos você tem?', 'num', 'anos', [10, 100]],
+    ['altura', 'todos', 'Qual a sua altura?', 'num', 'em cm, ex.: 168', [120, 230]],
+    ['peso', 'todos', 'Qual o seu peso hoje?', 'num', 'em kg, ex.: 72,5', [30, 300]],
+    ['rotina', 'todos', 'Como é a sua rotina?', 'txt', 'Ex.: trabalho das 8h às 18h, sentado o dia todo'],
+    ['sono', 'todos', 'Quantas horas você dorme por noite?', 'opc', ['Menos de 5', '5 a 6', '7 a 8', 'Mais de 8']],
+    ['restricoes', 'dieta', 'Tem alergia ou intolerância a algum alimento?', 'txt', 'Ex.: lactose. Se não tiver, escreva "não"'],
+    ['naoCome', 'dieta', 'O que você não come de jeito nenhum?', 'txt', 'Ex.: peixe, fígado. Se come de tudo, escreva "nada"'],
+    ['refeicoes', 'dieta', 'Quantas refeições você faz por dia?', 'opc', ['2', '3', '4', '5', '6 ou mais']],
+    ['diaTipico', 'dieta', 'Conte um dia normal: o que você come hoje?', 'txt', 'Café, almoço, lanche e jantar'],
+    ['agua', 'dieta', 'Quanta água você bebe por dia?', 'opc', ['Menos de 1 litro', '1 a 2 litros', '2 a 3 litros', 'Mais de 3 litros']],
+    ['suplementos', 'dieta', 'Usa algum suplemento?', 'txt', 'Ex.: whey, creatina. Se não usa, escreva "não"'],
+    ['experiencia', 'treino', 'Há quanto tempo você treina?', 'opc', ['Nunca treinei', 'Menos de 6 meses', '6 meses a 2 anos', 'Mais de 2 anos']],
+    ['diasSemana', 'treino', 'Quantos dias por semana você pode treinar?', 'opc', ['2', '3', '4', '5', '6']],
+    ['tempoTreino', 'treino', 'Quanto tempo você tem por treino?', 'opc', ['30 min', '45 min', '1 hora', 'Mais de 1 hora']],
+    ['local', 'treino', 'Onde você vai treinar?', 'opc', ['Academia', 'Em casa, com alguns pesos', 'Em casa, sem nada', 'Ao ar livre']],
+    ['lesoes', 'treino', 'Tem alguma lesão ou dor?', 'txt', 'Ex.: dor no joelho direito. Se não tiver, escreva "não"'],
+    ['parq', 'treino', 'Triagem de saúde antes de treinar', 'parq'],
+    ['obs', 'todos', 'Quer contar mais alguma coisa?', 'txt', 'Opcional']
+  ];
+  function anamnese() {
+    return new Promise((pronto) => {
+      const tipo = String(nuvem.contrato || 'combo').split(':')[0], L = PERG.filter(([, b]) => b === 'todos' || tipo === 'combo' || b === tipo), KA = 'rf-anam:' + tk;
+      const r = (() => { try { return JSON.parse(localStorage.getItem(KA)) || {}; } catch { return {}; } })(); let i = Math.min(r._i || 0, L.length - 1);
+      const guarda = () => { r._i = i; localStorage.setItem(KA, JSON.stringify(r)); };
+      const BL = { todos: 'Sobre você', dieta: 'Sobre a alimentação', treino: 'Sobre o treino' };
+      const tela = () => {
+        const [k, b, q, t, o] = L[i], v = r[k];
+        const campo = t === 'opc' ? `<div class="anam__ops">${o.map((x) => `<button type="button" class="anam__op" data-op="${e(x)}" aria-pressed="${v === x}">${e(x)}</button>`).join('')}</div>`
+          : t === 'num' ? `<input class="anam__in" id="aIn" inputmode="decimal" placeholder="${e(o)}" value="${e(v ?? '')}">`
+          : t === 'parq' ? `<p class="anam__p">Responda com sinceridade. Se alguma for "sim", sua equipe vai pedir uma liberação médica antes de começar.</p>${PARQ.map((pq, j) => `<div class="parq"><span>${e(pq)}</span><div>${['nao', 'sim'].map((x) => `<button type="button" data-pq="${j}.${x}" aria-pressed="${(v || [])[j] === x}">${x === 'sim' ? 'Sim' : 'Não'}</button>`).join('')}</div></div>`).join('')}`
+          : `<textarea class="anam__in" id="aIn" rows="4" maxlength="600" placeholder="${e(o)}">${e(v ?? '')}</textarea>`;
+        app.innerHTML = `<section class="anam"><div class="anam__top"><button type="button" class="anam__volta" data-av="-1" aria-label="Pergunta anterior"${i ? '' : ' hidden'}>‹</button><div class="bar"><i style="width:${(i / L.length) * 100}%"></i></div><small class="num">${i + 1} de ${L.length}</small></div>
+          <small class="anam__b">${BL[b]}</small><h1>${e(q)}</h1>${campo}<small class="anam__err" id="aErr" aria-live="polite"></small>
+          <button type="button" class="btn btn--acc btn--block btn--big" data-av="1">${i === L.length - 1 ? 'Enviar respostas' : 'Próxima'}</button></section>`;
+        $('aIn')?.focus();
+      };
+      const valida = () => {
+        const [k, , , t, , lim] = L[i], inp = $('aIn');
+        if (t === 'num') { let n = parseFloat((inp.value || '').replace(',', '.')); if (k === 'altura' && n > 0 && n < 3) n = Math.round(n * 100); if (!(n >= lim[0] && n <= lim[1])) return `Digite um número entre ${lim[0]} e ${lim[1]}.`; r[k] = String(n).replace('.', ','); }
+        if (t === 'txt') { const x = inp.value.trim(); if (!x && k !== 'obs') return 'Escreva uma resposta curta (pode ser "não").'; r[k] = x; }
+        if (t === 'opc' && !r[k]) return 'Escolha uma opção.';
+        if (t === 'parq' && (r.parq || []).filter(Boolean).length < PARQ.length) return 'Responda as 7 perguntas.';
+        return '';
+      };
+      const envia = async () => {
+        const dados = {}; L.forEach(([k]) => { if (r[k] != null && r[k] !== '') dados[k] = r[k]; });
+        app.innerHTML = '<div class="empty"><h1>Enviando…</h1></div>';
+        const q = await sb.rpc('aluno_anamnese', { p_token: tk, p_dados: dados }).catch((err) => ({ error: err }));
+        if (q.error) { app.innerHTML = `<div class="empty"><h1>Não deu para enviar</h1><p>Suas respostas estão salvas neste celular. Confira a internet e tente de novo.</p><button class="btn btn--acc btn--block" type="button" id="aDe">Tentar de novo</button></div>`; $('aDe').onclick = envia; return; }
+        localStorage.removeItem(KA); nuvem.anamnese = true; st.aceite ||= Date.now(); save();
+        sb.functions.invoke('avisar', { body: { token: tk } }).catch(() => {});
+        app.onclick = null; pronto();
+      };
+      app.onclick = (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        const [k, , , t] = L[i];
+        if (b.dataset.op != null) { r[k] = b.dataset.op; guarda(); app.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', x === b)); setTimeout(() => { if (i < L.length - 1) { i++; guarda(); tela(); } }, 180); return; }
+        if (b.dataset.pq) { const [j, x] = b.dataset.pq.split('.'); (r.parq ||= [])[+j] = x; guarda(); b.parentNode.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', y === b)); return; }
+        if (b.dataset.av === '-1') { if (t !== 'opc' && t !== 'parq' && $('aIn')) r[k] = $('aIn').value.trim(); i = Math.max(0, i - 1); guarda(); return tela(); }
+        if (b.dataset.av === '1') { const err = valida(); if (err) { $('aErr').textContent = err; return; } guarda(); if (i < L.length - 1) { i++; guarda(); scrollTo(0, 0); return tela(); } envia(); }
+      };
+      tela();
+    });
+  }
+  // ---- antes do plano: convite ou pedido; o aluno responde a anamnese e espera o plano ser liberado
+  function espera() {
+    const pedido = nuvem.situacao === 'pedido', m = e(nuvem.marca || 'Sua equipe');
+    app.innerHTML = `<section class="espera"><div class="espera__anel" aria-hidden="true"></div><small>${pedido ? 'Pedido enviado' : 'Plano em preparação'}</small>
+      <h1>${pedido ? `Pronto! ${m} recebeu seu pedido.` : `Pronto! ${m} recebeu suas respostas.`}</h1>
+      <p>${pedido ? `Suas respostas já estão com ${m}, que vai falar com você no WhatsApp para combinar o plano.` : `Seu plano está sendo montado e aparece aqui assim que ficar pronto. Pode fechar o app: é só abrir este mesmo link depois.`}</p>
+      ${F.whatsapp ? `<a class="btn btn--acc btn--block" href="${Fit.wa(F.whatsapp, `Oi! Sou ${nuvem.nome}, respondi as perguntas no Rizer Fit.`)}" target="_blank" rel="noopener">Falar com ${m} no WhatsApp</a>` : ''}
+      ${nuvem.vinculado ? '<p class="mut">Seu acesso está salvo no seu e-mail.</p>' : acessoForm('Coloque seu e-mail para entrar em qualquer celular e não perder seu plano.')}</section>`;
+    setInterval(async () => { if (document.hidden) return; try { const q = await sb.rpc('aluno_plano', { p_token: tk }); if (q.data?.situacao === 'ativo') location.reload(); else if (q.data === null) location.reload(); } catch { /* tenta de novo */ } }, 30000);
+  }
+  if (preplano) {
+    if (!nuvem.aceite && !st.aceite) { st.semNuvem = false; await aceite(); if (st.semNuvem) { st.semNuvem = false; save(); return vazio('Tudo bem', 'Para montar seu plano, sua equipe precisa receber suas respostas. Quando quiser, abra este link de novo.'); } }
+    if (!nuvem.anamnese) await anamnese();
+    return espera();
   }
   if (sb && nuvem && !nuvem.aceite && !st.aceite && !st.semNuvem) await aceite();
   if (sb && nuvem && !nuvem.aceite && st.aceite) sb.rpc('aluno_aceitar', { p_token: tk }).then(() => {}, () => {});
@@ -301,9 +447,10 @@
     const treinouHoje = st.treinos.some((t) => dKey(new Date(t.data)) === hoje), comido = temDieta ? Fit.macros([...R.filter((_, i) => feitas.includes(i)).flatMap((r) => itensDe(r, R.indexOf(r))), ...extras()]) : null, meta = temDieta ? totalHoje() : null;
     const atalho = (go, sub, ic, t, d) => `<button class="tile" data-go="${go}"${sub ? ` data-dsub="${sub}"` : ''}>${Fit.emo(ic)}<b>${t}</b><small>${d}</small></button>`;
     return `
-      <header class="hello hello--home"><button class="tema" data-tema aria-label="Trocar tema claro/escuro">${Fit.emo(temaAtual() === 'claro' ? 'lua' : 'sol')}</button><small class="hoje-data">${dataHoje}</small><h1>${saudacao()}, ${e(primeiro)}</h1><p class="frase">${frase}</p>
+      <header class="hello hello--home"><button class="tema" data-tema aria-label="Trocar tema claro/escuro">${Fit.emo(temaAtual() === 'claro' ? 'lua' : 'sol')}</button><button class="cfg" data-cfg aria-label="Configurações">${st.foto ? `<img src="${st.foto}" alt="">` : Fit.emo('engrenagem')}</button><small class="hoje-data">${dataHoje}</small><h1>${saudacao()}, ${e(primeiro)}</h1><p class="frase">${frase}</p>
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
+      ${ligado() && nuvem && !nuvem.anamnese ? '<button class="anam__cta" data-anam><b>Responda sua anamnese</b><small>3 minutos de perguntas para a equipe ajustar seu plano.</small></button>' : ''}
       ${Dd ? `<button class="next ${treinouHoje && !st.sess ? 'is-done' : ''}" data-go="treino">${boneco(Dd.ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : treinouHoje ? 'Ver de novo' : 'Começar'}</em></button>` : ''}
       ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(fotoDe(R[prox], prox), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição${R[prox].h ? ` · ${e(R[prox].h)}` : ''}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
       ${temDieta ? `<h2 class="h2">Água</h2>${garrafa()}` : ''}
@@ -563,6 +710,47 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
     el.onclick = (ev) => { if (ev.target === el || ev.target.closest('[data-sheetx]')) { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 200); } };
   }
+  // ---- engrenagem do aluno: foto, acesso, peso, tema, baixar dados e excluir
+  function config() {
+    let el = $('sheet'); if (!el) { el = document.createElement('div'); el.id = 'sheet'; el.className = 'sheet'; document.body.appendChild(el); }
+    const real = !!(tk && sb);
+    el.innerHTML = `<div class="sheet__in cfgs" role="dialog" aria-modal="true" aria-label="Configurações"><header class="sheet__h"><span><small>${e(P.nome)}</small><b>Configurações</b></span><button type="button" class="sheet__x" data-sheetx aria-label="Fechar">×</button></header>
+      <label class="cfgs__foto"><span class="cfgs__av">${st.foto ? `<img src="${st.foto}" alt="">` : e(primeiro[0] || '?')}</span><span><b>Sua foto</b><small>${real ? 'Sua equipe vê esta foto no painel.' : 'Fica só neste celular.'}</small></span><input type="file" accept="image/*" id="cfgFoto" hidden></label>
+      ${real ? (nuvem?.vinculado ? '<p class="cfgs__ok">Seu acesso está salvo no seu e-mail. Em outro celular, abra o Rizer Fit e toque em "Tenho um convite".</p>' : acessoForm('Assim você entra em qualquer celular e ninguém mais abre seu plano pelo link.')) : ''}
+      <label class="cfgs__t"><input type="checkbox" id="cfgPeso"${st.ocultaPeso ? ' checked' : ''}> Não quero ver meu peso e medidas</label>
+      <label class="cfgs__t"><input type="checkbox" id="cfgTema"${temaAtual() === 'escuro' ? ' checked' : ''}> Tema escuro</label>
+      <button type="button" class="btn btn--line btn--block" id="cfgBaixa">Baixar meus dados</button>
+      <details class="cfgs__del"><summary>Excluir minha conta</summary><p>${real ? `Apaga seu cadastro, seus treinos e suas mensagens. ${e(nuvem?.marca || 'Sua equipe')} recebe um aviso. Não dá para desfazer.` : 'Apaga tudo que este app guardou neste celular. Não dá para desfazer.'}</p><label>Digite EXCLUIR para confirmar<input id="cfgDel" autocomplete="off"></label><button type="button" class="btn btn--block cfgs__delbtn" id="cfgDelOk">Excluir</button><small class="acesso__msg" id="cfgMsg" aria-live="polite"></small></details>
+      <a class="cfgs__priv" href="privacidade.html" target="_blank" rel="noopener">Como seus dados são cuidados</a></div>`;
+    el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+    const fecha = () => { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 200); };
+    el.onclick = (ev) => { if (ev.target === el || ev.target.closest('[data-sheetx]')) fecha(); };
+    $('cfgPeso').onchange = (ev) => { st.ocultaPeso = ev.target.checked; save(); draw(); };
+    $('cfgTema').onchange = (ev) => { localStorage.setItem('rf-tema', ev.target.checked ? 'escuro' : 'claro'); aplicaTema(); draw(); };
+    $('cfgFoto').onchange = async (ev) => {
+      const f = ev.target.files[0]; if (!f) return;
+      try {
+        const bmp = await createImageBitmap(f), c = document.createElement('canvas'), lado = Math.min(bmp.width, bmp.height); c.width = c.height = 240;
+        c.getContext('2d').drawImage(bmp, (bmp.width - lado) / 2, (bmp.height - lado) / 2, lado, lado, 0, 0, 240, 240);
+        let url = '', q = 0.82; do { url = c.toDataURL('image/jpeg', q); q -= 0.15; } while (url.length > 78000 && q > 0.2);
+        st.foto = url; save();
+        if (real) { const r = await sb.rpc('aluno_foto', { p_token: tk, p_foto: url }); if (r.error) throw r.error; }
+        toast(real ? 'Foto salva. Sua equipe já vê' : 'Foto salva'); config(); draw();
+      } catch { toast('Não deu para usar essa foto. Tente outra.'); }
+    };
+    $('cfgBaixa').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ plano: P, registros: st }, null, 2)], { type: 'application/json' })); a.download = `rizer-fit-${primeiro.toLowerCase()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    $('cfgDelOk').onclick = async () => {
+      const msg = $('cfgMsg'); if ($('cfgDel').value.trim().toUpperCase() !== 'EXCLUIR') { msg.textContent = 'Digite EXCLUIR para confirmar.'; return; }
+      if (real) {
+        let cli = sb; if (nuvem?.vinculado) { try { cli = await cliente(); const { data } = await cli.auth.getSession(); if (!data.session) { msg.textContent = 'Seu acesso está no e-mail: entre por ele neste celular e tente de novo.'; return; } } catch { msg.textContent = 'Sem internet agora.'; return; } }
+        msg.textContent = 'Excluindo…'; const r = await cli.rpc('aluno_excluir', { p_token: tk });
+        if (r.error) { msg.textContent = 'Não deu para excluir agora. Tente de novo.'; return; }
+        try { await cli.auth.signOut(); } catch { /* sem login */ }
+      }
+      localStorage.removeItem(KEY); fecha(); $('tabbar').hidden = true;
+      vazio('Conta excluída', real ? 'Seus dados foram apagados. Obrigado por usar o Rizer Fit.' : 'Os dados deste celular foram apagados.');
+    };
+  }
   const histItem = (t) => `<div class="hist"><span><b>${e(t.nome)}</b><small class="num">${new Date(t.data).toLocaleDateString('pt-BR')} · ${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></span>${t.estrelas ? estrelas(t.estrelas, 'stars--sm') : ''}</div>`;
 
   function resumoTreino(t) {
@@ -692,6 +880,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       st.pesos.push({ ...d, d: Date.now() }); st.pesos = st.pesos.slice(-60); save(); envia('peso', d); draw(); return toast(ligado() ? 'Salvo e enviado para a equipe' : 'Salvo');
     }
     if (b.dataset.ligar != null) { st.semNuvem = false; save(); aceite().then(() => { draw(); manda(); buscaMsgs(); }); return; }
+    if (b.dataset.cfg != null) return config();
+    if (b.dataset.anam != null) { anamnese().then(() => { draw(); toast('Respostas enviadas para a equipe'); }); return; }
     if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); return draw(); }
     if (b.dataset.go) { tab = b.dataset.go; if (b.dataset.dsub) dsub = b.dataset.dsub; scrollTo(0, 0); draw(); if (b.dataset.feed != null) $('feed')?.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth' }); return; }
     if (b.dataset.dsub) { dsub = b.dataset.dsub; return draw(); }

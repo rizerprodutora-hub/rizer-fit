@@ -65,13 +65,14 @@
   aplicaTema();
   $('hojeTxt').textContent = (() => { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); })();
 
+  let saidas = [];
   let aba = 'inicio', filtro = 'todos', busca = '', fichaId = null, fsub = 'resumo';
   const porId = (id) => alunos.find((a) => a.id === id);
   const primeiro = (a) => a.nome.trim().split(/\s+/)[0];
   const iniciais = (n) => n.trim().split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   const CORES = ['#2340F5', '#EF3B3B', '#FF8A00', '#10B981', '#8B5CF6', '#0EA5E9', '#E11D48'];
   const corDe = (t) => CORES[[...t].reduce((n, c) => n + c.charCodeAt(0), 0) % CORES.length];
-  const avatar = (a, cls = '') => (a.foto ? `<span class="av ${cls}"><img src="${a.foto}" alt=""></span>` : `<span class="av ${cls}" style="--av:${corDe(a.nome)}">${e(iniciais(a.nome))}</span>`);
+  const avatar = (a, cls = '') => (a.fotoAluno || a.foto ? `<span class="av ${cls}"><img src="${a.fotoAluno || a.foto}" alt=""></span>` : `<span class="av ${cls}" style="--av:${corDe(a.nome)}">${e(iniciais(a.nome))}</span>`);
   const meses = (c) => F.periodos[(c || '').split(':')[1]]?.meses || 1;
   const valorPlano = (c) => precoMes(c) * meses(c);
   const treinos = (a) => (a.ev || []).filter((x) => x.t === 'treino');
@@ -103,9 +104,12 @@
     treino: (x) => [`treinou <b>${e(x.nome)}</b>`, `${estrelas(x.estrelas || 0)} <span class="num">${x.feitas}/${x.total} séries · ${Math.round(x.ms / 6e4)} min${x.pr ? ` · recorde em ${e(x.pr)}` : ''}</span>`, 'progresso'],
     feedback: (x) => ['mandou um feedback', `“${e(x.txt)}”`, 'feedback'],
     fora: (x) => ['comeu fora do plano', `${e(x.txt)}${x.kcal ? ` · <span class="num">${x.kcal} kcal</span>` : ''}`, 'resumo'],
-    peso: (x) => [x.kg ? 'registrou o peso' : 'registrou medidas', `<span class="num">${medTxt(x)}</span>`, 'progresso']
+    peso: (x) => [x.kg ? 'registrou o peso' : 'registrou medidas', `<span class="num">${medTxt(x)}</span>`, 'progresso'],
+    anamnese: () => ['respondeu a anamnese', 'Veja as respostas na ficha e monte o plano', 'ficha'],
+    pedido: () => ['pediu para começar pelo seu link', 'Aceite ou recuse na ficha', 'resumo'],
+    acesso: () => ['salvou o acesso com e-mail', 'O link antigo dele parou de abrir o plano', 'resumo']
   };
-  const evItem = (x, novo) => { const [t, sub, alvo] = EVT[x.t](x); return `<button class="ev ev--${x.t}${novo ? ' is-new' : ''}" type="button" data-ficha="${x.a.id}" data-sub="${alvo}">${avatar(x.a, 'av--sm')}<span class="ev__t"><span><b>${e(primeiro(x.a))}</b> ${t}</span><small>${sub}</small></span><time>${quandoCurto(x.d)}</time></button>`; };
+  const evItem = (x, novo) => { if (!EVT[x.t]) return ''; const [t, sub, alvo] = EVT[x.t](x); return `<button class="ev ev--${x.t}${novo ? ' is-new' : ''}" type="button" data-ficha="${x.a.id}" data-sub="${alvo}">${avatar(x.a, 'av--sm')}<span class="ev__t"><span><b>${e(primeiro(x.a))}</b> ${t}</span><small>${sub}</small></span><time>${quandoCurto(x.d)}</time></button>`; };
 
   // o que precisa de ação: pagamento, vencimento, feedback sem resposta, aluno sumido
   function pendencias() {
@@ -116,15 +120,18 @@
       else if (k === 'venc') l.push({ a, k, txt: `Plano venceu em ${dataBR(a.ate)}` });
       else if (k === 'quase') l.push({ a, k, txt: `${txt} · renovação de ${Fit.brl(valorPlano(a.contrato))}` });
       if (pendFb(a)) l.push({ a, k: 'fb', txt: 'Feedback esperando sua resposta' });
+      if (a.sit === 'pedido') l.push({ a, k: 'pedido', txt: 'Pedido novo pelo seu link' });
+      else if (a.sit === 'convite' && a.anam?.respondida) l.push({ a, k: 'anam', txt: 'Respondeu a anamnese · montar e liberar o plano' });
       const u = ultimoTreino(a);
       if (k !== 'venc' && temTreino(a.contrato) && u && Date.now() - u > 6 * 864e5) l.push({ a, k: 'sumiu', txt: `Sem treinar ${quando(u)}` });
     });
-    const ordem = { fb: 0, pix: 1, quase: 2, venc: 3, sumiu: 4 };
+    const ordem = { pedido: -2, anam: -1, fb: 0, pix: 1, quase: 2, venc: 3, sumiu: 4 };
     return l.sort((x, y) => ordem[x.k] - ordem[y.k]);
   }
   const pendItem = (p) => {
     const b = ['pix', 'venc', 'quase'].includes(p.k) ? `<button class="pd__b" type="button" data-pago="${p.a.id}">${p.k === 'pix' ? 'Recebi' : 'Renovar'}</button>`
       : p.k === 'fb' ? `<button class="pd__b" type="button" data-ficha="${p.a.id}" data-sub="feedback">Responder</button>`
+      : p.k === 'pedido' || p.k === 'anam' ? `<button class="pd__b" type="button" data-ficha="${p.a.id}" data-sub="${p.k === 'anam' ? 'ficha' : 'resumo'}">Ver</button>`
       : `<button class="pd__b" type="button" data-chamar="${p.a.id}">Chamar</button>`;
     return `<div class="pd pd--${p.k}">${avatar(p.a, 'av--sm')}<button class="pd__t" type="button" data-ficha="${p.a.id}" data-sub="${p.k === 'fb' ? 'feedback' : 'resumo'}"><b>${e(p.a.nome)}</b><small>${p.txt}</small></button>${b}</div>`;
   };
@@ -183,7 +190,7 @@
 
   // ---- Avisos
   function vAvisos() {
-    const v = +localStorage.getItem(VISTO) || 0; let html = '', dia = '';
+    const v = +localStorage.getItem(VISTO) || 0; let html = saidas.length ? `<section class="sec"><h2>Excluíram a conta</h2>${saidas.map((x) => `<div class="hs"><span><b>${e(x.nome)}</b><small class="num">${new Date(x.criado).toLocaleDateString('pt-BR')} · os dados foram apagados</small></span></div>`).join('')}</section>` : '', dia = '';
     eventos().slice(0, 80).forEach((x) => { const q = quando(x.d); if (q !== dia) { dia = q; html += `<h2 class="dia">${q[0].toUpperCase() + q.slice(1)}</h2>`; } html += evItem(x, x.d > v); });
     return (html || '<p class="vz">Nenhum aviso ainda. Quando um aluno treinar, mandar feedback ou comer fora do plano, aparece aqui.</p>')
       + `<p class="nota">${conta ? 'Cada treino, mensagem, peso e refeição fora do plano que o aluno manda pelo app aparece aqui. A lista atualiza quando você volta para esta tela.' : `${F.demo ? 'Estes avisos são de exemplo. ' : ''}Com login, cada treino, mensagem e refeição fora do plano que o aluno manda chega aqui.`}</p>`;
@@ -227,13 +234,18 @@
 
   // ---- ficha do aluno
   function abreFicha(id, sub) { fichaId = id; fsub = sub || 'resumo'; mostra('ficha'); desenhaFicha(); }
+  const temPlano = (a) => !!(a.plano?.dieta?.refeicoes?.length || a.plano?.treino?.dias?.length);
+  const sitBox = (a) => a.sit === 'pedido' ? `<div class="sitb"><b>Pedido pelo seu link</b><small>${a.anam?.respondida ? 'Já respondeu a anamnese (veja em Ficha).' : 'Ainda respondendo a anamnese.'} Aceite para acompanhar.</small><div><button type="button" class="btn btn--acc" data-aceitar>Aceitar</button><button type="button" class="btn btn--line" data-recusar>Recusar</button></div></div>`
+    : a.sit === 'convite' ? `<div class="sitb"><b>${a.anam?.respondida ? 'Respondeu a anamnese' : 'Convite enviado'}</b><small>${a.anam?.respondida ? (temPlano(a) ? 'Plano pronto? Libere para o aluno ver.' : 'Monte o plano em Editar plano e depois libere.') : 'O aluno ainda não respondeu. O app mostra as perguntas assim que ele abrir o link.'}</small><div>${a.anam?.respondida ? '' : '<button type="button" class="btn btn--line" data-convite>Mandar convite</button>'}<button type="button" class="btn btn--acc" data-liberar>Liberar plano</button></div></div>` : '';
+  const conviteMsg = (a) => `Oi, ${primeiro(a)}! Seu acompanhamento com ${perfil?.marca || F.marca} no Rizer Fit começou. Abra o link, responda umas perguntas rápidas (3 minutos) e eu monto o seu plano: ${base}?t=${a.token}`;
+  const acessoLink = (a) => (a.vinc ? `${base} (entre com o seu e-mail)` : a.link || `${base}?t=${a.token}`);
   function desenhaFicha() {
     const a = porId(fichaId); if (!a) return irAba('alunos');
     const [cls, txt] = status(a);
     const subs = [['resumo', 'Resumo'], ['progresso', 'Progresso'], ['feedback', 'Feedback'], ['ficha', 'Ficha']];
     $('ficha').innerHTML = `<header class="fc__top"><button class="fc__back" type="button" data-voltar>‹ Voltar</button></header>
       <div class="fc__hero"><label class="fc__foto" aria-label="Trocar a foto de ${e(a.nome)}">${avatar(a, 'av--xl')}<span class="fc__cam">${Fit.emo('camera')}</span><input type="file" accept="image/*" id="foto" hidden></label>
-        <h1>${e(a.nome)}</h1><p>${e(nomeContrato(a.contrato))} · até ${dataBR(a.ate)}</p><span class="st st--${cls}">${txt}</span>
+        <h1>${e(a.nome)}</h1><p>${e(nomeContrato(a.contrato))} · até ${dataBR(a.ate)}</p><span class="st st--${cls}">${txt}</span>${sitBox(a)}
         <div class="fc__acts"><button type="button" data-wa>${Fit.emo('mensagem')}<small>WhatsApp</small></button><button type="button" data-enviar>${Fit.emo('celular')}<small>Mandar link</small></button><button type="button" data-ver>${Fit.emo('olho')}<small>Ver o app</small></button><button type="button" data-editar>${Fit.emo('lapis')}<small>Editar plano</small></button></div></div>
       <div class="seg fc__seg">${subs.map(([k, n]) => `<button type="button" data-fsub="${k}" aria-pressed="${k === fsub}">${n}${k === 'feedback' && pendFb(a) ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>
       <div class="fc__body">${{ resumo: fResumo, progresso: fProg, feedback: fFeed, ficha: fFicha }[fsub](a)}</div>`;
@@ -314,9 +326,19 @@
   }
   const CAMPOS = [['objetivo', 'Objetivo', 'Ex.: perder 6 kg até o verão'], ['idade', 'Idade', 'anos'], ['altura', 'Altura', 'cm'], ['peso', 'Peso inicial', 'kg'], ['rotina', 'Rotina e horários', 'Ex.: trabalha das 8h às 18h, treina à noite'], ['restricoes', 'Alergias e restrições', 'Ex.: intolerância à lactose'], ['lesoes', 'Lesões e dores', 'Ex.: dor no joelho direito'], ['obs', 'Observações', '']];
   const LONGOS = ['rotina', 'restricoes', 'lesoes', 'obs'], CURTOS = ['idade', 'altura', 'peso'];
+  const ANQ = [['objetivo', 'Objetivo'], ['sexo', 'Sexo'], ['idade', 'Idade'], ['altura', 'Altura (cm)'], ['peso', 'Peso (kg)'], ['rotina', 'Rotina'], ['sono', 'Sono por noite'], ['restricoes', 'Alergias e intolerâncias'], ['naoCome', 'Não come'], ['refeicoes', 'Refeições por dia'], ['diaTipico', 'Um dia normal'], ['agua', 'Água por dia'], ['suplementos', 'Suplementos'], ['experiencia', 'Treina há'], ['diasSemana', 'Dias por semana'], ['tempoTreino', 'Tempo por treino'], ['local', 'Onde treina'], ['lesoes', 'Lesões e dores'], ['obs', 'Mais alguma coisa']];
+  const PQ = ['Problema no coração', 'Dor no peito ao se exercitar', 'Dor no peito em repouso no último mês', 'Tontura ou desmaio', 'Problema nos ossos ou articulações', 'Remédio para pressão ou coração', 'Outro motivo para não se exercitar'];
+  function anamHtml(a) {
+    const r = a.anam || {}; if (!r.respondida) return a.sit && a.sit !== 'ativo' ? '<section class="sec card2"><h2>Anamnese</h2><p class="help">O aluno ainda não respondeu. As respostas aparecem aqui.</p></section>' : '';
+    const sim = (r.parq || []).map((x, i) => (x === 'sim' ? PQ[i] : '')).filter(Boolean);
+    return `<section class="sec card2 anm"><div class="sec__h"><h2>Anamnese do aluno</h2><small class="num">${new Date(r.respondida).toLocaleDateString('pt-BR')}</small></div>
+      ${r.parq ? (sim.length ? `<p class="anm__alerta"><b>Triagem de saúde: respondeu sim em</b> ${sim.map(e).join(', ')}. Peça uma liberação médica antes de começar.</p>` : '<p class="anm__ok">Triagem de saúde: respondeu não nas 7 perguntas.</p>') : ''}
+      <dl>${ANQ.filter(([k]) => r[k]).map(([k, n]) => `<dt>${n}</dt><dd>${e(r[k])}</dd>`).join('')}</dl>
+      <button type="button" class="btn btn--line btn--block" data-usaanam>Copiar para a ficha abaixo</button></section>`;
+  }
   function fFicha(a) {
     const f = a.ficha || {}, alt = num(f.altura) / 100, imc = alt && num(f.peso) ? num(f.peso) / (alt * alt) : 0;
-    return `<div class="card2 ff">${CAMPOS.map(([k, n, ph]) => `<label${CURTOS.includes(k) ? ' class="ff--meio"' : ''}>${n}${LONGOS.includes(k) ? `<textarea data-ff="${k}" rows="2" placeholder="${ph}">${e(f[k] || '')}</textarea>` : `<input data-ff="${k}" value="${e(f[k] || '')}" placeholder="${ph}"${CURTOS.includes(k) ? ' inputmode="decimal"' : ''}>`}</label>`).join('')}
+    return `${anamHtml(a)}<div class="card2 ff">${CAMPOS.map(([k, n, ph]) => `<label${CURTOS.includes(k) ? ' class="ff--meio"' : ''}>${n}${LONGOS.includes(k) ? `<textarea data-ff="${k}" rows="2" placeholder="${ph}">${e(f[k] || '')}</textarea>` : `<input data-ff="${k}" value="${e(f[k] || '')}" placeholder="${ph}"${CURTOS.includes(k) ? ' inputmode="decimal"' : ''}>`}</label>`).join('')}
         ${imc ? `<p class="ff__imc">IMC inicial <b class="num">${virgula(imc)}</b></p>` : ''}</div>
       <section class="sec card2"><div class="sec__h"><h2>Contato</h2><button type="button" data-dados>Editar</button></div><p class="help">WhatsApp: ${a.fone ? e(a.fone) : 'não informado'}<br>Aluno desde ${dataBR(a.criado || hoje())}</p></section>
       <p class="nota">A ficha salva sozinha enquanto você digita.</p>`;
@@ -415,13 +437,16 @@
   const sb = NV && window.supabase ? supabase.createClient(NV.url, NV.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
   let perfil = null, conta = null, usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
   const ehUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s || '');
-  const rowDe = (a) => ({ id: a.id, conta_id: conta, nome: a.nome, fone: a.fone || null, email: a.email || null, contrato: a.contrato, ate: a.ate, status: a.status === 'ok' ? 'ok' : 'pix', plano: a.plano || {}, ficha: a.ficha || {}, foto: a.foto || null, token: a.token });
+  // situação só vai quando o profissional muda (sitNova): o que o aluno responde não é sobrescrito
+  const rowDe = (a) => ({ id: a.id, conta_id: conta, nome: a.nome, fone: a.fone || null, email: a.email || null, contrato: a.contrato, ate: a.ate, status: a.status === 'ok' ? 'ok' : 'pix', plano: a.plano || {}, ficha: a.ficha || {}, foto: a.foto || null, token: a.token, ...(a.sitNova ? { situacao: a.sitNova } : {}) });
 
   async function carregar() {
     const c = await sb.rpc('criar_conta', { p_marca: F.marca });
     if (c.error) throw c.error;
     conta = c.data;
-    const ct = await sb.from('contas').select('marca,whatsapp').eq('id', conta).single();
+    let ct = await sb.from('contas').select('marca,whatsapp,inscricao,inscricao_max').eq('id', conta).single();
+    if (ct.error) ct = await sb.from('contas').select('marca,whatsapp').eq('id', conta).single();
+    sb.from('saidas').select('*').order('criado', { ascending: false }).limit(20).then((r) => { saidas = r.error ? [] : r.data; if (aba === 'avisos' && !fichaId) draw(); }, () => {});
     if (ct.error) throw ct.error;
     perfil = ct.data; aplicaPerfil();
     const desde = new Date(Date.now() - 120 * 864e5).toISOString();
@@ -437,7 +462,7 @@
     const lista = [];
     for (const r of al.data) {
       const a = {
-        id: r.id, nome: r.nome, fone: r.fone || '', email: r.email || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token,
+        id: r.id, nome: r.nome, fone: r.fone || '', email: r.email || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token, sit: r.situacao || 'ativo', anam: r.anamnese || {}, fotoAluno: r.foto_aluno || '', vinc: !!r.usuario_id,
         criado: r.criado.slice(0, 10), editado: r.editado.slice(0, 10),
         pags: pg.data.filter((p) => p.aluno_id === r.id).map((p) => ({ id: p.id, d: p.pago_em, v: +p.valor, ref: p.ref || '' })),
         ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, id: x.id, t: x.tipo, d: x.dados?.quando || Date.parse(x.criado) })),
@@ -480,7 +505,7 @@
       if (mudou.length) {
         const r = await sb.from('alunos').upsert(mudou.map(rowDe));
         if (r.error) throw r.error;
-        mudou.forEach((a) => ultimo.set(a.id, JSON.stringify(rowDe(a))));
+        mudou.forEach((a) => { delete a.sitNova; ultimo.set(a.id, JSON.stringify(rowDe(a))); });
       }
       const ids = new Set(alunos.map((a) => a.id)), sairam = [...ultimo.keys()].filter((id) => !ids.has(id));
       if (sairam.length) {
@@ -595,7 +620,10 @@
     if (!sb) return semear();
     let user = null;
     try { user = (await sb.auth.getSession()).data.session?.user || null; } catch { user = null; }
-    if (user) await entrou(user); else { await semear(); if (!sessionStorage.getItem('rf-entrada')) setTimeout(abreConta, 300); }
+    const querEu = new URLSearchParams(location.search).has('eu'); // "Montar meu plano": quem não é profissional monta o próprio plano
+    if (querEu && !user) localStorage.setItem('rf-painel-demo', '1');
+    if (user) await entrou(user); else if (querEu) sessionStorage.setItem('rf-entrada', '1'); else { await semear(); if (!sessionStorage.getItem('rf-entrada')) setTimeout(abreConta, 300); }
+    if (querEu) { const m = meuPlano(); if (m) abrir(alunos.indexOf(m), 2); else { novoEu = true; abrir(null); $('fNome').value = cur.nome = 'Meu plano'; $('wzTitulo').textContent = 'Meu plano'; } }
     sb.auth.onAuthStateChange((ev, s) => {
       if (ev === 'SIGNED_IN' && s?.user && !conta) entrou(s.user);
       if (ev === 'SIGNED_OUT' && conta) saiu();
@@ -621,8 +649,13 @@
           ${podeAvisar() && Notification.permission === 'granted' ? '<p class="cb__st is-ok">Avisos ligados neste aparelho</p>'
             : `<button class="btn btn--line btn--block" type="button" data-avisos>Receber avisos neste ${ehIphone ? 'iPhone' : 'aparelho'}</button>${ehIphone && !instalado ? '<p class="help">No iPhone, primeiro toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o painel pelo ícone e ative aqui.</p>' : ''}`}
           ${meuPlanoHtml()}
+          <div class="cb__insc"><b>Meu link de inscrição</b><small>Coloque na bio do Instagram. Quem abre se inscreve, responde a anamnese e aparece aqui como pedido novo.</small>
+            <label class="cb__sw"><input type="checkbox" id="cbInsc"${perfil?.inscricao ? ' checked' : ''}> Receber inscrições pelo link</label>
+            ${perfil?.inscricao ? `<code class="cb__link">${e(base)}?p=${e(conta)}</code><div class="cb__row"><button class="btn btn--acc" type="button" data-insccopia>Copiar link</button><a class="btn btn--line" href="${Fit.wa('', `Faça sua inscrição comigo pelo Rizer Fit: ${base}?p=${conta}`)}" target="_blank" rel="noopener">Mandar no WhatsApp</a></div>
+            <label>Pedidos novos por dia, no máximo<input id="cbInscMax" inputmode="numeric" value="${perfil?.inscricao_max || 10}"></label>` : ''}</div>
           <button class="btn btn--line btn--block" type="button" data-sincro>Sincronizar agora</button>
           <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>
+          <details class="cb__del"><summary>Excluir minha conta</summary><p class="help">Apaga sua conta, todos os alunos, planos, treinos e mensagens. Não dá para desfazer.</p><label>Digite EXCLUIR para confirmar<input id="cbDel" autocomplete="off"></label><button class="btn btn--block cb__delbtn" type="button" data-excluirconta>Excluir minha conta</button></details>
           <p class="help"><a href="privacidade.html" target="_blank" rel="noopener"><u>Privacidade dos alunos</u></a></p>`
         : `<h2>Entrar no seu painel</h2><p class="help">Seus alunos ficam salvos na nuvem, em qualquer celular ou computador. Sem senha: mandamos um link de acesso para o seu e-mail.</p>
           <label>Seu e-mail<input id="cbEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com"></label>
@@ -644,6 +677,10 @@
     a.token = r.data; a.link = linkDe(a.token, await Fit.encode(a.plano || {})); save(); desenhaFicha();
     toast('Link novo pronto. Toque em Mandar link para enviar');
   });
+  $('contaBox').addEventListener('change', async (ev) => {
+    if (ev.target.id === 'cbInsc') { const v = ev.target.checked, r = await sb.from('contas').update({ inscricao: v }).eq('id', conta); if (r.error) { ev.target.checked = !v; return toast('Não deu para mudar agora'); } perfil = { ...perfil, inscricao: v }; abreConta(); return toast(v ? 'Link de inscrição ligado' : 'Link de inscrição desligado'); }
+    if (ev.target.id === 'cbInscMax') { const n = Math.round(+ev.target.value); if (!(n >= 1 && n <= 100)) return toast('Entre 1 e 100'); const r = await sb.from('contas').update({ inscricao_max: n }).eq('id', conta); if (r.error) return toast('Não deu para salvar'); perfil = { ...perfil, inscricao_max: n }; toast('Limite salvo'); }
+  });
   $('contaBox').addEventListener('click', async (ev) => {
     const b = ev.target.closest('button');
     if (ev.target === ev.currentTarget || b?.dataset.fecha != null) { $('contaBox').hidden = true; sessionStorage.setItem('rf-entrada', '1'); return; }
@@ -658,6 +695,15 @@
       $('cbMsg').innerHTML = `Pronto! Abra o e-mail que mandamos para <b>${e(email)}</b> e toque no link. Pode fechar esta tela.`;
     }
     if (b.dataset.avisos != null) { b.disabled = true; await ligarAvisos(false); abreConta(); return; }
+    if (b.dataset.insccopia != null) { navigator.clipboard?.writeText(`${base}?p=${conta}`).then(() => toast('Link copiado'), () => toast('Não deu para copiar')); return; }
+    if (b.dataset.excluirconta != null) {
+      if ($('cbDel').value.trim().toUpperCase() !== 'EXCLUIR') return toast('Digite EXCLUIR para confirmar');
+      b.disabled = true; const r = await sb.rpc('conta_excluir'); b.disabled = false;
+      if (r.error) return toast('Não deu para excluir agora. Tente de novo.');
+      try { await sb.auth.signOut(); } catch { /* já saiu */ }
+      Object.keys(localStorage).filter((k) => k.startsWith('rf-painel')).forEach((k) => localStorage.removeItem(k));
+      alert('Conta excluída. Seus dados foram apagados.'); location.replace('../index.html'); return;
+    }
     if (b.dataset.sincro != null) { await sincronizarAgora(); abreConta(); if (sincOk) toast('Tudo salvo na nuvem'); }
     if (b.dataset.sair != null) { await sb.auth.signOut(); saiu(); }
     if (b.dataset.perfil != null) {
@@ -669,7 +715,7 @@
       const r = await sb.from('contas').update({ marca, whatsapp: zap }).eq('id', conta);
       b.disabled = false;
       if (r.error) return toast('Não deu para salvar. Tente de novo.');
-      perfil = { marca, whatsapp: zap }; aplicaPerfil(); $('contaBox').hidden = true; toast('Salvo. Seus alunos já veem seu nome e WhatsApp');
+      perfil = { ...perfil, marca, whatsapp: zap }; aplicaPerfil(); $('contaBox').hidden = true; toast('Salvo. Seus alunos já veem seu nome e WhatsApp');
     }
   });
 
@@ -689,7 +735,16 @@
     if (d.fsub) { fsub = d.fsub; return desenhaFicha(); }
     if (!a) return;
     if (d.wa != null) return zap(a, `Oi, ${primeiro(a)}!`);
-    if (d.enviar != null) return zap(a, `Oi, ${primeiro(a)}! Seu plano está aqui. Abra e salve nos favoritos: ${a.link}`);
+    if (d.enviar != null) return a.sit === 'convite' && !a.anam?.respondida ? zap(a, conviteMsg(a)) : zap(a, `Oi, ${primeiro(a)}! Seu plano está aqui. Abra e salve nos favoritos: ${acessoLink(a)}`);
+    if (d.convite != null) return zap(a, conviteMsg(a));
+    if (d.liberar != null) {
+      if (!temPlano(a)) { toast('Monte o plano antes de liberar'); return abrir(alunos.indexOf(a), 2); }
+      a.sit = 'ativo'; a.sitNova = 'ativo'; save(); desenhaFicha(); toast('Plano liberado');
+      return zap(a, `Oi, ${primeiro(a)}! Seu plano está pronto no Rizer Fit. Abra aqui: ${acessoLink(a)}`);
+    }
+    if (d.aceitar != null) { a.sit = 'convite'; a.sitNova = 'convite'; save(); desenhaFicha(); toast('Aceito. Monte o plano e libere'); return; }
+    if (d.recusar != null) { if (!confirm(`Recusar o pedido de ${a.nome}? Os dados dele são apagados.`)) return; alunos.splice(alunos.indexOf(a), 1); save(); toast('Pedido recusado'); return irAba('inicio'); }
+    if (d.usaanam != null) { const f = (a.ficha ||= {}); [['objetivo'], ['idade'], ['altura'], ['peso'], ['rotina'], ['restricoes'], ['lesoes'], ['obs']].forEach(([k]) => { if (!f[k] && a.anam[k]) f[k] = String(a.anam[k]); }); save(); desenhaFicha(); return toast('Respostas copiadas para a ficha'); }
     if (d.cobrar != null) return zap(a, mensagem(a));
     if (d.ver != null) return open(a.link, '_blank', 'noopener');
     if (d.editar != null) return abrir(alunos.indexOf(a), 2);
@@ -740,6 +795,16 @@
     if (b.dataset.editaeu != null) return abrir(alunos.indexOf(meuPlano()));
     novoEu = true; abrir(null); $('fNome').value = cur.nome = `${perfil?.marca && perfil.marca !== 'Equipe Pulso' ? perfil.marca : 'Meu plano'} (eu)`; novoEu = true;
   });
+  // só o convite: cadastra sem plano; o aluno responde a anamnese e o plano vem depois
+  document.addEventListener('click', (ev) => {
+    if (!ev.target.closest('#soConvite')) return;
+    const nome = $('fNome').value.trim(); if (!nome) return toast('Escreva o nome do aluno');
+    if (!conta && !F.demo) return toast('Para mandar convite, entre na sua conta (botão no topo)');
+    const contrato = $('fPlano').value, antes = alunos[idx];
+    const a = { ...(antes || {}), id: antes?.id || novoId(), token: antes?.token || novoId(), nome, fone: $('fFone').value.replace(/\D/g, ''), email: $('fEmail').value.trim().toLowerCase(), contrato, ate: $('fAte').value || ateDe(contrato), status: cur.status, plano: antes?.plano || {}, criado: antes?.criado || hoje(), editado: hoje(), sit: 'convite', sitNova: 'convite', anam: antes?.anam || {}, pags: antes?.pags || [] };
+    if (antes) alunos[idx] = a; else alunos.unshift(a);
+    save(); abreFicha(a.id); zap(a, conviteMsg(a));
+  });
   function abrir(i, p) {
     idx = i;
     const a = i == null ? null : alunos[i];
@@ -759,6 +824,9 @@
     $('fNome').value = cur.nome; $('fFone').value = cur.fone; $('fEmail').value = cur.email; $('lbEmail').hidden = !conta; $('fPlano').value = cur.contrato; $('fAte').value = cur.ate;
     $('fAgua').value = String(cur.dieta.agua ?? '').replace('.', ','); $('fObs').value = cur.obs; $('fSupl').value = suplTxt(cur.dieta.suplementos);
     marcaStatus();
+    $('wiz').classList.toggle('wz--eu', !!cur.eu); // plano para si: sem WhatsApp, pagamento nem convite
+    $('fNome').previousSibling.textContent = cur.eu ? 'Nome do plano' : 'Nome do aluno';
+    $('fPlano').previousSibling.textContent = cur.eu ? 'O que você quer montar' : 'Plano contratado';
     mostra('wiz');
     ir(p || (a ? 2 : 1));
   }
@@ -1130,7 +1198,7 @@
     const tk = alunos[idx]?.token || novoId(), link = linkDe(tk, await Fit.encode(plano));
     const antes = alunos[idx] || {}, pags = [...(antes.pags || [])];
     if (cur.status === 'ok' && (!alunos[idx] || antes.status === 'pix')) pags.push({ d: hoje(), v: valorPlano(cur.contrato), ref: nomeContrato(cur.contrato) });
-    const a = { ...antes, pags, id: antes.id || novoId(), token: tk, nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), email: cur.email.trim().toLowerCase(), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje() };
+    const a = { ...antes, pags, id: antes.id || novoId(), token: tk, nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), email: cur.email.trim().toLowerCase(), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje(), ...(alunos[idx] ? {} : { sit: 'ativo', sitNova: 'ativo' }) };
     if (idx == null || !alunos[idx]) { alunos.unshift(a); idx = 0; } else alunos[idx] = a;
     save(); cur.link = link; $('wzTitulo').textContent = a.nome;
     return true;
@@ -1145,12 +1213,22 @@
   }
   function desenharEnvio() {
     const a = alunos[idx], [, txt] = status(a);
-    $('envNome').textContent = a.nome.split(' ')[0];
+    document.querySelector('[data-passo="3"] .pn__h2').innerHTML = a.plano?.eu ? 'Seu plano está pronto' : 'Link de <span id="envNome"></span>';
+    if (!a.plano?.eu) $('envNome').textContent = a.nome.split(' ')[0];
     $('envInfo').textContent = `${nomeContrato(a.contrato)} · até ${dataBR(a.ate)} · ${txt}`;
     $('envLink').value = a.link;
     $('envMsg').textContent = `Mensagem: "${mensagem(a).replace(a.link, '[link]')}"`;
     $('enviarEmail').hidden = !(conta && a.email);
     if (a.email) $('enviarEmail').textContent = `Mandar acesso para ${a.email}`;
+    // plano para si: abrir o app em vez de mandar no WhatsApp
+    const eu = !!a.plano?.eu, p3 = document.querySelector('[data-passo="3"]');
+    p3.classList.toggle('wz--eu', eu);
+    if (eu) {
+      $('envInfo').textContent = conta ? 'Salvo na sua conta: abre em qualquer celular em que você entrar.' : 'Salvo neste celular. Abra o app e salve nos favoritos (ou na tela de início). Para não perder em outro celular, entre com seu e-mail no botão do topo.';
+      $('envMsg').textContent = '';
+    }
+    let ab = $('abrirEu'); if (!ab) { ab = document.createElement('a'); ab.id = 'abrirEu'; ab.className = 'btn btn--acc btn--block'; ab.target = '_blank'; ab.rel = 'noopener'; ab.textContent = 'Abrir meu app'; $('enviar').before(ab); }
+    ab.hidden = !eu; ab.href = a.link;
   }
   // aluno com e-mail: recebe um link de acesso; ao entrar no app, o plano dele aparece (meus_planos no banco)
   $('enviarEmail').onclick = async () => {
