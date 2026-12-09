@@ -98,6 +98,12 @@
   if (sb && nuvem && !nuvem.aceite && !st.aceite && !st.semNuvem) await aceite();
   if (sb && nuvem && !nuvem.aceite && st.aceite) sb.rpc('aluno_aceitar', { p_token: tk }).then(() => {}, () => {});
 
+  // treino vai para a nuvem com as séries (para o painel e para recuperar o histórico em outro celular)
+  function paraNuvem(t) {
+    const d = { nome: t.nome, estrelas: t.estrelas, motivos: t.motivos, feitas: t.feitas, total: t.total, ms: t.ms, vol: t.vol, pr: (t.prs || []).join(', '), sens: t.sens || 0, ex: (t.ex || []).map((x) => ({ n: x.n, s: x.s || [], ms: x.ms, nota: String(x.nota || '').slice(0, 140), pr: x.pr || 0, tempo: x.tempo || 0 })) };
+    if (JSON.stringify(d).length > 7000) d.ex.forEach((x) => { x.nota = ''; });
+    return d;
+  }
   // fila: o que o aluno faz entra aqui e sobe quando tiver internet (com a hora em que aconteceu)
   let mandando = false;
   function envia(tipo, dados) { if (!ligado()) return; st.fila.push({ tipo, dados: { ...dados, quando: Date.now() } }); save(); manda(); }
@@ -147,7 +153,7 @@
         const fez = k === 6 && x === D.ex[D.ex.length - 1] ? x.s - 1 : x.s; feitas += fez; vol += fez * kg * reps;
         if (kg && rodada) prs.push(x.n);
         if (kg) { st.evol[x.n] = [...(st.evol[x.n] || []), { kg, reps }].slice(-8); st.hist[x.n] = { kg, reps }; } });
-      const t = { nome: D.nome, data, ms: (38 + (k % 4) * 6) * 60e3 + k * 7e3, feitas, total, vol, prs: prs.slice(0, rodada % 2 ? 1 : 0), ex: D.ex.map((x) => ({ n: x.n, ms: 4 * 60e3, parcial: '', nota: '' })), exemplo: true };
+      const t = { nome: D.nome, data, ms: (38 + (k % 4) * 6) * 60e3 + k * 7e3, feitas, total, vol, prs: prs.slice(0, rodada % 2 ? 1 : 0), ex: D.ex.map((x) => { const c = doCatalogo(x.n), kg = x.tipo === 'tempo' || !BASE[c?.g] ? 0 : Math.round(BASE[c.g] * (1 + rodada * 0.05) / 2.5) * 2.5, reps = x.tipo === 'tempo' ? +x.r : parseInt(x.r) || 10; return { n: x.n, ms: 4 * 60e3, parcial: '', nota: '', s: Array.from({ length: x.s }, (_, si) => [kg, Math.max(1, reps - (si > 1 ? 1 : 0))]), ...(x.tipo === 'tempo' ? { tempo: 1 } : {}) }; }), ...(k % 3 ? { sens: 1 + (k % 4) } : {}), exemplo: true };
       Object.assign(t, avalia(t, lista.find((x) => x.nome === t.nome)));
       lista.unshift(t);
     });
@@ -216,6 +222,16 @@
   const L = (ml) => (ml / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   if (st.agua && !st.aguaMl) { st.aguaMl = {}; for (const k in st.agua) st.aguaMl[k] = st.agua[k] * 250; } // formato antigo (copos)
   st.aguaMl ||= {}; st.goles ||= {}; st.garrafa ||= 500; // tamanho da garrafa: o aluno escolhe
+  // ---- treinos que já estão na nuvem e não estão neste celular (trocou de aparelho ou de link)
+  if (ligado()) sb.rpc('aluno_treinos', { p_token: tk }).then(({ data, error }) => {
+    if (error || !data?.length) return;
+    const tem = new Set(st.treinos.map((t) => Math.round(t.data / 1000)));
+    const novos = data.filter((d) => d.quando && !tem.has(Math.round(d.quando / 1000))).map((d) => ({ nome: d.nome || 'Treino', data: d.quando, ms: d.ms || 0, feitas: d.feitas || 0, total: d.total || 0, vol: d.vol || 0, prs: d.pr ? String(d.pr).split(', ') : [], estrelas: d.estrelas || 0, motivos: d.motivos || [], ...(d.sens ? { sens: d.sens } : {}), ex: (d.ex || []).map((x) => ({ n: x.n, s: x.s || [], ms: x.ms || 0, nota: x.nota || '', parcial: '', ...(x.pr ? { pr: 1 } : {}), ...(x.tempo ? { tempo: 1 } : {}) })) }));
+    if (!novos.length) return;
+    st.treinos = [...st.treinos, ...novos].sort((a, b) => b.data - a.data).slice(0, 300);
+    novos.forEach((t) => (t.ex || []).forEach((x) => { const m = melhorSet(x); if (!x.s?.length) return; const h = st.hist[x.n]; if (!h || bateu({ kg: m[0], reps: m[1] }, h, x.tempo)) st.hist[x.n] = { kg: m[0], reps: m[1] }; }));
+    localStorage.setItem(KEY, JSON.stringify(st)); draw();
+  }, () => {});
   // ---- o dia na nuvem: refeições marcadas, água e meta (a equipe vê; trocar de celular ou de link não perde)
   if (ligado()) sb.rpc('aluno_dias', { p_token: tk }).then(({ data }) => {
     let mudou = false;
@@ -309,14 +325,15 @@
       ${ligado() ? `<h2 class="h2">Fale com a equipe</h2><div class="achat"><div class="achat__msgs" id="msgs">${conversa()}</div><div class="achat__in"><textarea id="msgTxt" rows="2" maxlength="2000" placeholder="Dúvida, como foi o treino, como está se sentindo…"></textarea><button class="btn btn--acc" data-msg>Enviar</button></div></div>`
         : sb && nuvem && st.semNuvem ? '<button class="btn btn--line btn--block" style="margin-top:20px" data-ligar>Ligar o envio para a minha equipe</button>' : ''}
       ${medidasView()}
-      ${st.treinos.length ? `<h2 class="h2">Últimos treinos</h2>${st.treinos.slice(0, 3).map(histItem).join('')}` : ''}
+      ${st.treinos.length ? `<h2 class="h2">Últimos treinos</h2>${st.treinos.slice(0, 3).map(feedCard).join('')}${st.treinos.length > 3 && temTreino ? '<button class="btn btn--line btn--block" data-go="treino" data-feed>Ver todos os treinos</button>' : ''}` : ''}
       <a class="btn btn--line btn--block" style="margin-top:20px" href="${Fit.wa(F.whatsapp, resumo())}" target="_blank" rel="noopener">Mandar meu resumo de hoje</a>`;
   }
 
   // cartão que abre e fecha na home (lembra se estava aberto)
   const dobras = new Set();
   const dobra = (k, ic, t, sub, corpo) => `<details class="fold fold--${k}" data-dobra="${k}"${dobras.has(k) ? ' open' : ''}><summary>${Fit.emo(ic)}<span><b>${t}</b><small class="num">${sub}</small></span><i class="fold__seta"></i></summary><div class="fold__body">${corpo}</div></details>`;
-  app.addEventListener('toggle', (ev) => { const d = ev.target.closest?.('[data-dobra]'); if (d) d.open ? dobras.add(d.dataset.dobra) : dobras.delete(d.dataset.dobra); }, true);
+  app.addEventListener('toggle', (ev) => { const d = ev.target.closest?.('[data-dobra]'); if (d) d.open ? dobras.add(d.dataset.dobra) : dobras.delete(d.dataset.dobra);
+    const f = ev.target.matches?.('[data-tf]') && ev.target; if (f) f.open ? feedAb.add(+f.dataset.tf) : feedAb.delete(+f.dataset.tf); }, true);
 
   // ---- DIETA: refeições (com troca por alimento), receitas, suplementos e lista de compras
   let dsub = 'refeicoes';
@@ -435,7 +452,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <div class="tstats num"><span><b>${nesta}</b>nesta semana</span><span><b>${st.treinos.length}</b>treinos feitos</span><span><b>${st.treinos[0] ? Fit.relogio(st.treinos[0].ms) : '—'}</b>último</span></div>
       ${semana((k) => (st.treinos.some((t) => dKey(new Date(t.data)) === k) ? 1 : 0), 'Treinos nos últimos 7 dias')}
       ${constancia()}${volumes(D.nome)}
-      ${st.treinos.length ? `<h2 class="h2">Histórico</h2>${st.treinos.slice(0, 5).map(histItem).join('')}` : ''}
+      ${st.treinos.length ? `<h2 class="h2" id="feed">Todos os treinos <small class="num">${st.treinos.length}</small></h2>${feedView()}` : ''}
      <p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
     }
     const total = D.ex.reduce((t, x) => t + x.s, 0), feitas = D.ex.reduce((t, _, xi) => t + feitasDe(xi), 0);
@@ -447,7 +464,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       </div>
       <h1 class="ex-title">${e(D.nome)}</h1>
       ${D.ex.map((x, xi) => exCard(x, xi, xi === s.atual)).join('')}
-      <button class="btn btn--line btn--block" style="margin-top:20px" id="fim">Finalizar treino</button><p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
+      ${s.pedeSens ? `<div class="sens" id="sensBox"><b>Como foi o treino?</b><small>Vai junto no seu histórico${ligado() ? ' e para a sua equipe' : ''}.</small><div class="sens__o">${[1, 2, 3, 4].map((n) => `<button type="button" data-sens="${n}">${SENS[n]}</button>`).join('')}</div><button type="button" class="sens__pula" data-sens="0">Finalizar sem responder</button></div>` : '<button class="btn btn--line btn--block" style="margin-top:20px" id="fim">Finalizar treino</button>'}<p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
   }
   function exCard(x, xi, aberto) {
     const s = st.sess, h = st.hist[x.n], tempo = x.tipo === 'tempo', sets = s.sets[xi] || [], f = feitasDe(xi), T = s.exT[xi];
@@ -515,6 +532,36 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <svg class="line" viewBox="-6 -6 ${w + 12} ${h + 12}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
         <path class="line__area" d="${d} L${w} ${h} L0 ${h} Z" fill="url(#gv)"/><path class="line__path" d="${d}"/>${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5"/>`).join('')}</svg>
       <div class="line__x">${l.map((t) => `<small>${new Date(t.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small>`).join('')}</div></div>`;
+  }
+  // ---- feed de treinos: cada treino com estrelas, abre e mostra as séries (carga × repetições), notas e recordes
+  let feedF = 'Todos', feedLim = 8; const feedAb = new Set();
+  const SENS = ['', 'Leve', 'No ponto', 'Pesado', 'Muito pesado'];
+  const quandoTxt = (d) => { const k = dKey(new Date(d)), ont = dKey(new Date(Date.now() - 864e5)); return k === hoje ? 'Hoje' : k === ont ? 'Ontem' : new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', ''); };
+  const setsTxt = (x) => (x.s || []).map(([kg, r]) => (x.tempo ? `${r}s` : kg ? `${vg(kg)}×${r}` : `${r} reps`));
+  const feedCard = (t) => `<details class="tf"${feedAb.has(t.data) ? ' open' : ''} data-tf="${t.data}"><summary><span class="tf__d num">${quandoTxt(t.data)}</span><span class="tf__m"><b>${e(t.nome)}</b><small class="num">${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></span><span class="tf__r">${t.estrelas ? estrelas(t.estrelas, 'stars--sm') : ''}${t.prs?.length ? '<em class="tf__pr">recorde</em>' : ''}</span><i class="fold__seta"></i></summary>
+    <div class="tf__body">${t.motivos?.length ? `<div class="tf__why">${t.motivos.map((m) => `<span>${e(m)}</span>`).join('')}</div>` : ''}${t.sens ? `<p class="tf__sens">Como você se sentiu: <b>${SENS[t.sens] || ''}</b></p>` : ''}
+      ${(t.ex || []).map((x) => `<button class="tf__ex" type="button" data-exev="${e(x.n)}">${boneco(x.n, 'tf__img')}<span><b>${e(x.n)}${x.pr ? ' <em class="tf__pr">recorde</em>' : ''}</b><small class="num">${x.s?.length ? setsTxt(x).join(' · ') : x.ms ? 'feito' : 'não feito'}${x.ms ? ` · ${Fit.relogio(x.ms)}` : ''}</small>${x.nota ? `<small class="tf__nota">“${e(x.nota)}”</small>` : ''}</span><i class="tf__go" aria-hidden="true">›</i></button>`).join('')}
+      <small class="tf__dica">Toque num exercício para ver a evolução dele.</small></div></details>`;
+  function feedView() {
+    const nomes = [...new Set(st.treinos.map((t) => t.nome))], l = st.treinos.filter((t) => feedF === 'Todos' || t.nome === feedF);
+    return `${nomes.length > 1 ? `<div class="days days--wrap tf__f">${['Todos', ...nomes].map((n) => `<button data-feedf="${e(n)}" aria-pressed="${n === feedF}">${e(n === 'Todos' ? n : n.split('·')[0].trim())}</button>`).join('')}</div>` : ''}
+      ${l.slice(0, feedLim).map(feedCard).join('')}${l.length > feedLim ? `<button class="btn btn--line btn--block" data-feedmais>Mostrar mais ${l.length - feedLim}</button>` : ''}`;
+  }
+  // evolução de um exercício em todos os treinos: melhor série de cada dia, gráfico e recorde
+  const melhorSet = (x) => (x.s || []).reduce((a, v) => (x.tempo ? (v[1] > a[1] ? v : a) : v[0] > a[0] || (v[0] === a[0] && v[1] > a[1]) ? v : a), [0, 0]);
+  function exEvol(n) {
+    const l = st.treinos.flatMap((t) => (t.ex || []).filter((x) => x.n === n && x.s?.length).map((x) => ({ d: t.data, x, b: melhorSet(x) })));
+    const tempo = l[0]?.x.tempo, val = (b) => (tempo ? b[1] : b[0] || b[1]), rec = l.reduce((a, r) => (val(r.b) > val(a.b) ? r : a), l[0] || null);
+    const pts = l.slice(0, 12).reverse(), mx = Math.max(1, ...pts.map((r) => val(r.b))), mn = Math.min(...pts.map((r) => val(r.b)), mx), W = 300, H = 90;
+    const xy = pts.map((r, i) => [pts.length > 1 ? (i / (pts.length - 1)) * W : W / 2, H - ((val(r.b) - mn) / (mx - mn || 1)) * (H - 14) - 7]);
+    const fmt = (b) => (tempo ? `${b[1]}s` : b[0] ? `${vg(b[0])} kg × ${b[1]}` : `${b[1]} reps`);
+    let el = $('sheet'); if (!el) { el = document.createElement('div'); el.id = 'sheet'; el.className = 'sheet'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="sheet__in" role="dialog" aria-modal="true" aria-label="Evolução de ${e(n)}"><header class="sheet__h">${boneco(n, 'sheet__img')}<span><small>Evolução</small><b>${e(n)}</b></span><button type="button" class="sheet__x" data-sheetx aria-label="Fechar">×</button></header>
+      ${l.length ? `<div class="sheet__nums num"><span><b>${l.length}</b>vezes</span><span><b>${fmt(rec.b)}</b>recorde</span><span><b>${fmt(l[0].b)}</b>última</span></div>
+      ${pts.length > 1 ? `<svg class="line sheet__g" viewBox="-8 -8 ${W + 16} ${H + 16}" preserveAspectRatio="none" aria-hidden="true"><path class="line__path" d="${xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}"/>${xy.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5"/>`).join('')}</svg><p class="sheet__leg">${tempo ? 'Tempo' : 'Carga'} da melhor série, dos últimos ${pts.length} treinos</p>` : ''}
+      <ul class="sheet__l">${l.map((r) => `<li><span class="num">${quandoTxt(r.d)}</span><span class="num">${setsTxt(r.x).join(' · ')}</span>${r === rec ? '<em class="tf__pr">recorde</em>' : ''}</li>`).join('')}</ul>` : '<p class="mut">Ainda sem séries registradas deste exercício. Elas aparecem aqui depois do próximo treino.</p>'}</div>`;
+    el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+    el.onclick = (ev) => { if (ev.target === el || ev.target.closest('[data-sheetx]')) { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 200); } };
   }
   const histItem = (t) => `<div class="hist"><span><b>${e(t.nome)}</b><small class="num">${new Date(t.data).toLocaleDateString('pt-BR')} · ${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></span>${t.estrelas ? estrelas(t.estrelas, 'stars--sm') : ''}</div>`;
 
@@ -646,7 +693,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     }
     if (b.dataset.ligar != null) { st.semNuvem = false; save(); aceite().then(() => { draw(); manda(); buscaMsgs(); }); return; }
     if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); return draw(); }
-    if (b.dataset.go) { tab = b.dataset.go; if (b.dataset.dsub) dsub = b.dataset.dsub; scrollTo(0, 0); return draw(); }
+    if (b.dataset.go) { tab = b.dataset.go; if (b.dataset.dsub) dsub = b.dataset.dsub; scrollTo(0, 0); draw(); if (b.dataset.feed != null) $('feed')?.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth' }); return; }
     if (b.dataset.dsub) { dsub = b.dataset.dsub; return draw(); }
     if (b.dataset.trocar) { const [i, k] = b.dataset.trocar.split('.'); const el = $(`tr-${i}-${k}`); el.hidden = !el.hidden; return; }
     if (b.dataset.sub) { const [i, k, o] = b.dataset.sub.split('.').map(Number), t = (st.sub[hoje] ||= {}); o < 0 ? delete t[`${i}.${k}`] : (t[`${i}.${k}`] = o); save(); abertas.add(i); draw(); toast(o < 0 ? 'Voltou para o original' : `Trocado por ${baseDe(R[i], i).itens[k].tr[o].a}`); return; }
@@ -715,9 +762,16 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       return;
     }
     if (b.id === 'fim') {
-      const s = st.sess, D = diaDe(s.dia), todas = Object.values(s.sets).flat().filter(Boolean);
-      const feitas = todas.filter((v) => v.feito).length, total = D.ex.reduce((t, x) => t + x.s, 0);
+      const s = st.sess, D = diaDe(s.dia), feitas = Object.values(s.sets).flat().filter((v) => v?.feito).length, total = D.ex.reduce((t, x) => t + x.s, 0);
       if (feitas < total && !confirm(`Faltam ${total - feitas} séries. Finalizar mesmo assim?`)) return;
+      s.pedeSens = true; save(); draw(); $('sensBox')?.scrollIntoView({ block: 'center', behavior: calmo ? 'auto' : 'smooth' }); return;
+    }
+    if (b.dataset.feedf) { feedF = b.dataset.feedf; feedLim = 8; return draw(); }
+    if (b.dataset.feedmais != null) { feedLim += 10; return draw(); }
+    if (b.dataset.exev) { exEvol(b.dataset.exev); return; }
+    if (b.dataset.sens != null && st.sess) {
+      const sens = +b.dataset.sens, s = st.sess, D = diaDe(s.dia), todas = Object.values(s.sets).flat().filter(Boolean);
+      const feitas = todas.filter((v) => v.feito).length, total = D.ex.reduce((t, x) => t + x.s, 0);
       const prs = [];
       D.ex.forEach((x, xi) => { const ok = (s.sets[xi] || []).filter((v) => v?.feito); if (!ok.length) return;
         const m = ok.reduce((a, v) => (+v.kg * +v.reps > +a.kg * +a.reps || +v.reps > +a.reps ? v : a));
@@ -726,10 +780,10 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
         st.evol[x.n] = [...(st.evol[x.n] || []), { kg: m.kg, reps: m.reps }].slice(-8); });
       const ant = st.treinos.find((x) => x.nome === D.nome);
       const t = { nome: D.nome, data: Date.now(), ms: Date.now() - s.ini, feitas, total, vol: Fit.volume(todas), prs,
-        ex: D.ex.map((x, xi) => ({ n: x.n, ms: feitasDe(xi) ? (s.exT[xi].fim || Date.now()) - s.exT[xi].ini : 0, parcial: feitasDe(xi) && feitasDe(xi) < x.s ? `${feitasDe(xi)}/${x.s}` : '', nota: s.notas?.[xi] || '' })) };
+        ex: D.ex.map((x, xi) => { const ok = (s.sets[xi] || []).filter((v) => v?.feito); return { n: x.n, ms: feitasDe(xi) ? (s.exT[xi].fim || Date.now()) - s.exT[xi].ini : 0, parcial: feitasDe(xi) && feitasDe(xi) < x.s ? `${feitasDe(xi)}/${x.s}` : '', nota: s.notas?.[xi] || '', s: ok.map((v) => [Math.round((+v.kg || 0) * 10) / 10, Math.round(+v.reps || 0)]), ...(ok.some((v) => v.pr) ? { pr: 1 } : {}), ...(x.tipo === 'tempo' ? { tempo: 1 } : {}) }; }), ...(sens ? { sens } : {}) };
       Object.assign(t, avalia(t, ant));
-      st.treinos = [t, ...st.treinos].slice(0, 20); st.fimVer = t;
-      envia('treino', { nome: t.nome, estrelas: t.estrelas, feitas, total, ms: t.ms, vol: t.vol, pr: prs.join(', ') });
+      st.treinos = [t, ...st.treinos].slice(0, 300); st.fimVer = t;
+      envia('treino', paraNuvem(t));
       st.ultimoDia = s.dia; st.sess = null; clearInterval(restTimer); $('rest').hidden = true; save();
       draw(); scrollTo(0, 0); confete();
     }

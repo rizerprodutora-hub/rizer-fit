@@ -335,3 +335,18 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .dd7__d .ok{color:#15803D}
 
 .ops-nota{margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:var(--elev,rgba(255,255,255,.05));color:var(--mut);font-size:13px}
+
+/* feed de treinos na ficha do aluno (09/12) */
+.tfp{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--surf,transparent);overflow:hidden}
+.tfp summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;min-height:52px}
+.tfp summary::-webkit-details-marker{display:none}
+.tfp summary>span:first-child{display:grid;min-width:0}.tfp summary b{font:700 14px var(--h)}.tfp summary small{color:var(--mut);font-size:12px}
+.tfp__r{display:grid;justify-items:end;gap:4px;flex:none}
+.tfp__s{font:700 10px/1 var(--b,inherit);font-style:normal;padding:3px 8px;border-radius:99px;color:#fff}
+.tfp__s--1{background:#10B981}.tfp__s--2{background:#2F5BFF}.tfp__s--3{background:#FF8A00}.tfp__s--4{background:#EF3B3B}
+.tfp__b{padding:0 12px 10px;display:grid;gap:6px}
+.tfp__m{margin:0;font-size:12px;color:var(--mut)}
+.tfp__e{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--mut) 10%,transparent)}
+.tfp__e b{font:600 13px var(--h)}.tfp__e small{font-size:12px;color:var(--mut)}.tfp__n{font-style:italic}
+.tfp__pr{font:700 10px inherit;font-style:normal;color:#9A6B00;background:#FFF3C4;border-radius:99px;padding:1px 6px}
+.tfp__mais>summary{cursor:pointer;color:var(--mut);font-size:13px;padding:8px 0;min-height:40px}

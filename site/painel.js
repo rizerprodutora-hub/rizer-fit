@@ -297,7 +297,12 @@
       html += `<section class="sec card2"><div class="sec__h"><h2>Constância</h2><small>meta de ${meta} por semana</small></div><div class="mbars mbars--meta" style="--meta:${(meta / mx) * 100}%">${qt.map((q, i) => `<span class="${q >= meta ? 'is-meta ' : ''}${i === 7 ? 'is-now' : ''}"><em class="num">${q || ''}</em><i style="--h:${(q / mx) * 100}%;--d:${i * 0.05}s"></i><small>${i === 7 ? 'esta' : new Date(sem[i]).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></span>`).join('')}<b class="mbars__l"></b></div></section>`;
       const v = tr.filter((x) => x.vol).slice(0, 8).reverse();
       if (v.length > 1) { const df = Math.round(((v[v.length - 1].vol - v[0].vol) / v[0].vol) * 100); html += linha('Volume levantado', `${df >= 0 ? '+' : ''}${df}% em ${v.length} treinos`, v.map((x) => [e(x.nome.split('·')[0].trim()), x.vol])); }
-      html += `<section class="sec"><h2>Últimos treinos</h2>${tr.slice(0, 6).map((x) => `<div class="hs"><span><b>${e(x.nome)}</b><small class="num">${new Date(x.d).toLocaleDateString('pt-BR')} · ${x.feitas}/${x.total} séries · ${Math.round(x.ms / 6e4)} min${x.vol ? ` · ${x.vol.toLocaleString('pt-BR')} kg` : ''}</small></span>${estrelas(x.estrelas || 0)}</div>`).join('')}</section>`;
+      // feed: cada treino abre e mostra as séries (carga × repetições), notas, recordes e como o aluno se sentiu
+      const SENS = ['', 'Leve', 'No ponto', 'Pesado', 'Muito pesado'];
+      const sets = (x) => (x.s || []).map(([kg, r]) => (x.tempo ? `${r}s` : kg ? `${String(kg).replace(".", ",")}×${r}` : `${r} reps`)).join(' · ');
+      const card = (x) => `<details class="tfp"><summary><span><b>${e(x.nome)}</b><small class="num">${new Date(x.d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${x.feitas}/${x.total} séries · ${Math.round(x.ms / 6e4)} min${x.vol ? ` · ${x.vol.toLocaleString('pt-BR')} kg` : ''}</small></span><span class="tfp__r">${estrelas(x.estrelas || 0)}${x.sens ? `<em class="tfp__s tfp__s--${x.sens}">${SENS[x.sens]}</em>` : ''}</span></summary>
+        <div class="tfp__b">${x.motivos?.length ? `<p class="tfp__m">${x.motivos.map(e).join(' · ')}</p>` : ''}${x.ex?.length ? x.ex.map((y) => `<div class="tfp__e"><b>${e(y.n)}${y.pr ? ' <em class="tfp__pr">recorde</em>' : ''}</b><small class="num">${y.s?.length ? sets(y) : y.ms ? 'feito' : 'não feito'}</small>${y.nota ? `<small class="tfp__n">“${e(y.nota)}”</small>` : ''}</div>`).join('') : `<p class="tfp__m">${x.pr ? `Recorde em ${e(x.pr)}. ` : ''}As séries aparecem nos treinos feitos com o app atualizado.</p>`}</div></details>`;
+      html += `<section class="sec"><div class="sec__h"><h2>Treinos</h2><small class="num">${tr.length} no total</small></div>${tr.slice(0, 6).map(card).join('')}${tr.length > 6 ? `<details class="tfp__mais"><summary>Ver mais ${tr.length - 6} treinos</summary>${tr.slice(6).map(card).join('')}</details>` : ''}</section>`;
     }
     return html;
   }
@@ -385,7 +390,8 @@
       g.treinos.slice().reverse().forEach((n, k) => {
         const D2 = dias[k % dias.length], total = D2.ex.reduce((t, x) => t + x.s, 0), falta = k % 5 === 3 ? 2 : 0;
         ev.push({ t: 'treino', d: em(n, 7 + ((k * 5) % 12), (k * 17) % 60), nome: D2.nome, feitas: total - falta, total, ms: (40 + (k % 4) * 7) * 6e4,
-          vol: D2.nome.startsWith('D') ? 0 : Math.round((3800 + k * 120 + (k % 3) * 90) / 10) * 10, estrelas: falta ? 3 : 3 + ((k * 7) % 3), pr: n === 0 && g.pr ? g.pr : '' });
+          vol: D2.nome.startsWith('D') ? 0 : Math.round((3800 + k * 120 + (k % 3) * 90) / 10) * 10, estrelas: falta ? 3 : 3 + ((k * 7) % 3), pr: n === 0 && g.pr ? g.pr : '', sens: 1 + ((k * 3) % 4), motivos: falta ? ['Faltaram 2 séries'] : ['Treino completo'],
+          ex: D2.ex.map((x, xi) => { const kg = x.tipo === 'tempo' ? 0 : Math.round((10 + xi * 6 + k * 0.6) / 2.5) * 2.5, r = x.tipo === 'tempo' ? +x.r : parseInt(x.r) || 10; return { n: x.n, s: Array.from({ length: x.s }, (_, si) => [kg, Math.max(1, r - (si > 1 ? 1 : 0))]), ms: 24e4, ...(x.tipo === 'tempo' ? { tempo: 1 } : {}) }; }) });
       });
       (g.peso || []).forEach((kg, i, l) => ev.push({ t: 'peso', d: em((l.length - 1 - i) * 7 + 1, 7), kg }));
       (g.fora || []).forEach(([n, txt, kcal]) => ev.push({ t: 'fora', d: em(n, 13, 10), txt, kcal }));

@@ -667,3 +667,59 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
   #imp table{width:100%;border-collapse:collapse}#imp th,#imp td{text-align:left;padding:3px 4px;border-bottom:1px solid #ddd;vertical-align:top}#imp td small{display:block;color:#666}
   #imp .imp__r{break-inside:avoid}
 }
+
+/* ---- feed de treinos (09/12): cada treino abre e mostra séries, notas e recordes */
+.h2 small{font:600 13px var(--b);color:var(--mut);margin-left:6px}
+.tf__f{margin-bottom:10px}
+.tf{margin-bottom:8px;border:1px solid var(--line);border-radius:16px;background:var(--surf);overflow:hidden}
+.tf summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;min-height:56px}
+.tf summary::-webkit-details-marker{display:none}
+.tf[open] .fold__seta{rotate:225deg;translate:0 2px}
+.tf__d{flex:none;width:58px;font:700 12px var(--b);color:var(--mut);text-transform:capitalize;line-height:1.2}
+.tf__m{flex:1;display:grid;gap:2px;min-width:0}
+.tf__m b{font:700 15px var(--h);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf__m small{color:var(--mut);font-size:12px}
+.tf__r{display:grid;justify-items:end;gap:4px;flex:none}
+.tf__pr{font:700 10px var(--b);font-style:normal;color:#9A6B00;background:#FFF3C4;border-radius:99px;padding:2px 7px;white-space:nowrap}
+.tf__body{padding:0 14px 12px;display:grid;gap:6px}
+.tf__why{display:flex;flex-wrap:wrap;gap:6px}
+.tf__why span{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--elev)}
+.tf__sens{margin:0;font-size:13px;color:var(--mut)}.tf__sens b{color:var(--fg)}
+.tf__ex{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px;border-radius:12px;background:var(--elev);border:0;color:var(--fg);min-height:52px}
+.tf__ex>span{flex:1;display:grid;gap:2px;min-width:0}
+.tf__ex b{font:600 14px var(--h)}
+.tf__ex small{color:var(--mut);font-size:12px}
+.tf__ex .tf__nota{font-style:italic}
+.tf__go{font-style:normal;font-size:20px;color:var(--mut)}
+.tf__img,.sheet__img{flex:none;border-radius:12px;background:#fff;overflow:hidden}
+.tf__img{width:48px;height:48px}
+.tf__img.is-ic,.sheet__img.is-ic{display:grid;place-items:center;color:var(--c-treino)}
+.sheet__l li span:first-child{width:78px!important}
+.tf__dica{color:var(--mut);font-size:11px;text-align:center}
+/* evolução de um exercício */
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(10,12,16,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}
+.sheet.on{opacity:1}
+.sheet__in{width:min(560px,100%);max-height:86vh;overflow:auto;background:var(--bg);color:var(--fg);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));translate:0 30px;transition:translate .25s var(--spring)}
+.sheet.on .sheet__in{translate:0 0}
+.sheet__h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sheet__h span{flex:1;display:grid}.sheet__h small{color:var(--mut);font-size:12px}.sheet__h b{font:800 19px var(--h)}
+.sheet__img{width:56px;height:56px}
+.sheet__x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surf);color:var(--fg);font-size:22px}
+.sheet__nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sheet__nums span{padding:10px;border-radius:12px;background:var(--surf);border:1px solid var(--line);font-size:11px;color:var(--mut)}
+.sheet__nums b{display:block;font:800 15px var(--h);color:var(--fg)}
+.sheet__g{color:var(--c-treino);margin-top:14px}
+.sheet__leg{font-size:11px;color:var(--mut);margin:2px 0 10px}
+.sheet__l{list-style:none;margin:8px 0 0;padding:0}
+.sheet__l li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.sheet__l li span:first-child{width:70px;flex:none;color:var(--mut);text-transform:capitalize}
+.sheet__l li span:nth-child(2){flex:1}
+/* como foi o treino */
+.sens{margin-top:20px;padding:16px;border-radius:18px;background:var(--surf);border:1px solid var(--line);display:grid;gap:8px}
+.sens b{font:800 17px var(--h)}.sens small{color:var(--mut);font-size:12px}
+.sens__o{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sens__o button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--elev);color:var(--fg);font:700 14px var(--h)}
+.sens__o button:nth-child(1){--sc:#10B981}.sens__o button:nth-child(2){--sc:#2F5BFF}.sens__o button:nth-child(3){--sc:#FF8A00}.sens__o button:nth-child(4){--sc:#EF3B3B}
+.sens__o button{border-left:4px solid var(--sc)}
+.sens__pula{background:none;border:0;color:var(--mut);font-size:13px;min-height:40px;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet__in{transition:none}}
