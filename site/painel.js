@@ -858,6 +858,12 @@
     $('wiz').classList.toggle('wz--eu', !!cur.eu); // plano para si: sem WhatsApp, pagamento nem convite
     $('fNome').previousSibling.textContent = cur.eu ? 'Nome do plano' : 'Nome do aluno';
     $('fPlano').previousSibling.textContent = cur.eu ? 'O que você quer montar' : 'Plano contratado';
+    { // plano para si: só "Dieta / Treino / Dieta + Treino", sem preço nem período (isso é coisa do profissional)
+      const pk0 = Object.keys(F.periodos)[0], k0 = String(cur.contrato || '').split(':')[0];
+      $('fPlano').innerHTML = cur.eu ? Object.entries(F.planos).map(([k, pl]) => `<option value="${k}:${pk0}">${e(pl.nome)}</option>`).join('')
+        : Object.entries(F.planos).map(([k, pl]) => `<optgroup label="${e(pl.nome)}">${Object.entries(F.periodos).map(([pk, per]) => `<option value="${k}:${pk}">${e(pl.nome)} · ${e(per.nome)} (${Fit.brl(pl[pk])}/mês)</option>`).join('')}</optgroup>`).join('');
+      $('fPlano').value = cur.eu ? `${k0}:${pk0}` : cur.contrato; if (!$('fPlano').value) $('fPlano').selectedIndex = 0;
+    }
     mostra('wiz');
     ir(p || (a ? 2 : 1));
   }
