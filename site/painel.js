@@ -985,7 +985,7 @@
   function meuPlanoHtml() {
     const m = meuPlano();
     const outros = paraMim.map((p) => `<a class="btn btn--line btn--block" href="${e(base)}?t=${e(p.token)}" target="_blank" rel="noopener">${e(p.nome)} · feito por ${e(p.marca)}</a>`).join('');
-    return `<div class="cb__eu"><b>Você também como aluno</b>${outros ? `<small>Planos que fizeram para você:</small>${outros}` : ''}<small>Monte um treino e uma dieta para você e use o mesmo app que seus alunos usam.</small>${m?.link ? `<a class="btn btn--acc btn--block" href="${e(m.link)}" target="_blank" rel="noopener">Abrir meu app</a><button class="btn btn--line btn--block" type="button" data-editaeu>Editar meu plano</button>` : '<button class="btn btn--acc btn--block" type="button" data-novoeu>Criar meu plano</button>'}</div>`;
+    return `<div class="cb__eu"><b>Modo aluno · seu treino e sua dieta</b>${outros ? `<small>Planos que fizeram para você:</small>${outros}` : ''}<small>Monte um treino e uma dieta para você e use o mesmo app que seus alunos usam.</small>${m?.link ? `<a class="btn btn--acc btn--block" href="${e(m.link)}" target="_blank" rel="noopener">Abrir meu app</a><button class="btn btn--line btn--block" type="button" data-editaeu>Editar meu plano</button>` : '<button class="btn btn--acc btn--block" type="button" data-novoeu>Criar meu plano</button>'}</div>`;
   }
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-novoeu],[data-editaeu]'); if (!b) return;
