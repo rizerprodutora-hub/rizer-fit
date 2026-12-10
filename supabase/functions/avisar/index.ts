@@ -70,9 +70,10 @@ async function lembrete(corpo: Record<string, unknown>, k: { publica: string; pr
     const tipo = String(a.contrato || 'combo').split(':')[0], dias = (a.plano?.treino?.dias ?? []) as { nome: string }[];
     const temTreino = tipo !== 'dieta' && dias.length > 0, temDieta = tipo !== 'treino' && (a.plano?.dieta?.refeicoes ?? []).length > 0;
     if (!temTreino && !temDieta) continue;
-    const ult = (await db.from('eventos').select('dados, criado').eq('aluno_id', id).eq('tipo', 'treino').order('criado', { ascending: false }).limit(1)).data?.[0];
+    const evs = (await db.from('eventos').select('dados, criado').eq('aluno_id', id).eq('tipo', 'treino').order('criado', { ascending: false }).limit(15)).data ?? [], ult = evs[0];
+    const ultDia = evs.find((x) => dias.some((d) => d.nome === (x.dados as { nome?: string })?.nome)); // treino livre e corrida não mexem na sequência A, B, C
     const treinouHoje = !!ult && diaBR(new Date(ult.criado)) === hoje, semTreino = ult ? Math.floor((Date.now() - new Date(ult.criado).getTime()) / 864e5) : 0;
-    const iu = ult ? dias.findIndex((d) => d.nome === (ult.dados as { nome?: string })?.nome) : -1, prox = dias.length ? dias[(iu + 1) % dias.length].nome : '';
+    const iu = ultDia ? dias.findIndex((d) => d.nome === (ultDia.dados as { nome?: string })?.nome) : -1, prox = dias.length ? dias[(iu + 1) % dias.length].nome : '';
     const lista_ = temTreino ? (turno === 'manha' ? (ult && semTreino >= 3 ? 'volta' : 'manha_treino') : (treinouHoje ? 'parabens' : 'tarde_treino')) : (turno === 'manha' ? 'manha_dieta' : 'tarde_dieta');
     const ops = (frases[lista_]?.length ? frases[lista_] : RESERVA[lista_]);
     const [t, b] = ops[sorteio(id + hoje + turno, ops.length)];

@@ -101,7 +101,7 @@
   }
   const novos = () => { const v = +localStorage.getItem(VISTO) || 0; return eventos().filter((x) => x.d > v).length; };
   const EVT = {
-    treino: (x) => [`treinou <b>${e(x.nome)}</b>`, `${estrelas(x.estrelas || 0)} <span class="num">${x.feitas}/${x.total} séries · ${Math.round(x.ms / 6e4)} min${x.pr ? ` · recorde em ${e(x.pr)}` : ''}</span>`, 'progresso'],
+    treino: (x) => [`${x.ativ ? 'fez' : x.livre ? 'fez treino livre:' : 'treinou'} <b>${e(x.nome)}</b>`, `${estrelas(x.estrelas || 0)} <span class="num">${x.total ? `${x.feitas}/${x.total} séries · ` : ''}${Math.round(x.ms / 6e4)} min${x.pr ? ` · recorde em ${e(x.pr)}` : ''}</span>`, 'progresso'],
     feedback: (x) => ['mandou um feedback', `“${e(x.txt)}”`, 'feedback'],
     fora: (x) => ['comeu fora do plano', `${e(x.txt)}${x.kcal ? ` · <span class="num">${x.kcal} kcal</span>` : ''}`, 'resumo'],
     peso: (x) => [x.kg ? 'registrou o peso' : 'registrou medidas', `<span class="num">${medTxt(x)}</span>`, 'progresso'],
@@ -185,6 +185,7 @@
       <div class="chips">${FILTROS.map(([k, n, fn]) => `<button type="button" data-filtro="${k}" aria-pressed="${k === filtro}">${n} <span class="num">${alunos.filter(fn).length}</span></button>`).join('')}</div>
       <div class="al-l" id="alL">${linhas()}</div>
       <button class="btn btn--acc btn--block pv__novo" type="button" data-novo>+ Novo aluno</button>
+      ${conta ? '<button class="bk__lix" type="button" data-lixeira>Lixeira: alunos apagados nos últimos 30 dias</button><div id="lixeira"></div>' : ''}
       <div class="pn__dados"><button class="btn btn--line" type="button" data-exportar>Exportar alunos</button><label class="btn btn--line">Importar alunos<input type="file" id="importar" accept="application/json,.json" hidden></label></div>
       <p class="help">Exportar baixa um arquivo com todos os alunos. Use Importar para levar para outro celular ou computador.</p>`;
   }
@@ -241,6 +242,30 @@
     : a.sit === 'convite' ? `<div class="sitb"><b>${a.anam?.respondida ? 'Respondeu a anamnese' : 'Convite enviado'}</b><small>${a.anam?.respondida ? (temPlano(a) ? 'Plano pronto? Libere para o aluno ver.' : 'Monte o plano em Editar plano e depois libere.') : 'O aluno ainda não respondeu. O app mostra as perguntas assim que ele abrir o link.'}</small><div>${a.anam?.respondida ? '' : '<button type="button" class="btn btn--line" data-convite>Mandar convite</button>'}<button type="button" class="btn btn--acc" data-liberar>Liberar plano</button></div></div>` : '';
   const conviteMsg = (a) => `Oi, ${primeiro(a)}! Seu acompanhamento com ${perfil?.marca || F.marca} no Rizer Fit começou. Abra o link, responda umas perguntas rápidas (3 minutos) e eu monto o seu plano: ${base}?t=${a.token}`;
   const acessoLink = (a) => (a.vinc ? `${base} (entre com o seu e-mail)` : a.link || `${base}?t=${a.token}`);
+  // ---- backup: versões do plano e lixeira (a nuvem guarda sozinha, ver supabase/010_backup.sql)
+  const quandoBR = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const descPlano = (p = {}) => [p.treino?.dias?.length ? `treino ${p.treino.dias.map((d) => String(d.nome || '').split('·')[0].trim()).join(', ')}` : '', p.dieta?.refeicoes?.length ? `${p.dieta.refeicoes.length} refeições` : ''].filter(Boolean).join(' · ') || 'plano vazio';
+  async function mostraBackups(motivo, a) {
+    const box = $(motivo === 'plano' ? 'versoes' : 'lixeira'); if (!box || !sb) return;
+    if (box.innerHTML) { box.innerHTML = ''; return; }
+    box.innerHTML = '<p class="help">Carregando…</p>';
+    let q = sb.from('backups').select('id, nome, criado, dados').eq('motivo', motivo).order('criado', { ascending: false }).limit(30);
+    if (a) q = q.eq('aluno_id', a.id);
+    const r = await q;
+    if (r.error) { box.innerHTML = '<p class="help">Não deu para carregar agora. Tente de novo.</p>'; return; }
+    box.innerHTML = r.data.length ? `<p class="help">${motivo === 'plano' ? 'Cada vez que o plano muda, a versão anterior fica guardada aqui (as últimas 20).' : 'Ficam aqui por 30 dias, com treinos, mensagens e pagamentos. Voltam com o mesmo link.'}</p><ul class="bk">${r.data.map((x) => `<li><span><b>${motivo === 'plano' ? quandoBR(x.criado) : e(x.nome)}</b><small>${motivo === 'plano' ? e(descPlano(x.dados.plano)) : `apagado em ${quandoBR(x.criado)} · ${(x.dados.eventos || []).length} registros`}</small></span><button type="button" data-restaura="${x.id}" data-nome="${e(x.nome)}">Restaurar</button></li>`).join('')}</ul>`
+      : `<p class="vz">${motivo === 'plano' ? 'Ainda não tem versão anterior. Ela aparece aqui depois da primeira mudança no plano.' : 'Lixeira vazia.'}</p>`;
+  }
+  async function restaura(id, nome) {
+    const plano = !!$('versoes')?.querySelector(`[data-restaura="${id}"]`);
+    if (!confirm(plano ? `Voltar o plano de ${nome} para esta versão? O plano de agora fica guardado nas versões.` : `Trazer ${nome} de volta?`)) return;
+    await sincronizarAgora();
+    const r = await sb.rpc('backup_restaurar', { p_id: id });
+    if (r.error) return toast(r.error.message.includes('não') ? r.error.message : 'Não deu para restaurar agora. Tente de novo.');
+    await carregar();
+    if (plano) desenhaFicha(); else draw();
+    toast(plano ? 'Plano restaurado. O aluno já vê esta versão.' : `${nome} voltou, com o mesmo link`);
+  }
   function desenhaFicha() {
     const a = porId(fichaId); if (!a) return irAba('alunos');
     const [cls, txt] = status(a);
@@ -271,7 +296,7 @@
   }
   function fResumo(a) {
     const [cls, txt] = status(a), tr = treinos(a).sort((x, y) => y.d - x.d), mes = tr.filter((x) => mesKey(diaKey(x.d)) === mesKey(hoje())), u = ultimoTreino(a);
-    const ult = tr.slice(0, 10), media = ult.length ? ult.reduce((t, x) => t + (x.estrelas || 0), 0) / ult.length : 0;
+    const ult = tr.filter((x) => !x.ativ).slice(0, 10), media = ult.length ? ult.reduce((t, x) => t + (x.estrelas || 0), 0) / ult.length : 0;
     return `${temTreino(a.contrato) ? `<div class="kp kp--3"><div class="kp__i"><small>Treinos no mês</small><b class="num">${mes.length}</b></div><div class="kp__i"><small>Nota média</small><b class="num">${media ? virgula(media) + ' ★' : '–'}</b></div><div class="kp__i"><small>Último treino</small><b>${u ? quando(u) : '–'}</b></div></div>` : ''}
       ${diasHtml(a)}
       <section class="sec card2"><div class="sec__h"><h2>Pagamento</h2><button type="button" data-dados>Editar</button></div>
@@ -280,7 +305,7 @@
         <button class="btn ${cls === 'ok' ? 'btn--line' : 'btn--acc'} btn--block" type="button" data-pago="${a.id}">${cls === 'pix' ? 'Recebi o Pix' : 'Registrar renovação'}</button>
         ${cls !== 'ok' ? '<button class="btn btn--line btn--block" type="button" data-cobrar>Cobrar no WhatsApp</button>' : ''}
         ${(a.pags || []).length ? `<ul class="pags">${[...a.pags].reverse().slice(0, 4).map((p) => `<li><span>${dataBR(p.d)}</span><small>${e(p.ref || '')}</small><b class="num">${Fit.brl(p.v)}</b></li>`).join('')}</ul>` : ''}</section>
-      <section class="sec card2"><div class="sec__h"><h2>Plano</h2><button type="button" data-editar>Editar</button></div>${resumoPlano(a)}</section>
+      <section class="sec card2"><div class="sec__h"><h2>Plano</h2><span>${conta ? '<button type="button" data-versoes>Versões</button> ' : ''}<button type="button" data-editar>Editar</button></span></div>${resumoPlano(a)}<div id="versoes"></div></section>
       <section class="sec"><h2>Atividade</h2>${eventos(a).slice(0, 6).map((x) => evItem(x)).join('') || '<p class="vz">Sem atividade ainda.</p>'}</section>
       ${conta ? '<button class="fc__del fc__novo" type="button" data-novolink>Gerar link novo (o link antigo para de funcionar)</button>' : ''}
       <button class="fc__del" type="button" data-apagar>Apagar aluno</button>`;
@@ -314,7 +339,7 @@
       // feed: cada treino abre e mostra as séries (carga × repetições), notas, recordes e como o aluno se sentiu
       const SENS = ['', 'Leve', 'No ponto', 'Pesado', 'Muito pesado'];
       const sets = (x) => (x.s || []).map(([kg, r]) => (x.tempo ? `${r}s` : kg ? `${String(kg).replace(".", ",")}×${r}` : `${r} reps`)).join(' · ');
-      const card = (x) => `<details class="tfp"><summary><span><b>${e(x.nome)}</b><small class="num">${new Date(x.d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${x.feitas}/${x.total} séries · ${Math.round(x.ms / 6e4)} min${x.vol ? ` · ${x.vol.toLocaleString('pt-BR')} kg` : ''}</small></span><span class="tfp__r">${estrelas(x.estrelas || 0)}${x.sens ? `<em class="tfp__s tfp__s--${x.sens}">${SENS[x.sens]}</em>` : ''}</span></summary>
+      const card = (x) => `<details class="tfp"><summary><span><b>${e(x.nome)}</b><small class="num">${new Date(x.d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${x.total ? `${x.feitas}/${x.total} séries · ` : ''}${Math.round(x.ms / 6e4)} min${x.vol ? ` · ${x.vol.toLocaleString('pt-BR')} kg` : ''}</small></span><span class="tfp__r">${estrelas(x.estrelas || 0)}${x.sens ? `<em class="tfp__s tfp__s--${x.sens}">${SENS[x.sens]}</em>` : ''}</span></summary>
         <div class="tfp__b">${x.motivos?.length ? `<p class="tfp__m">${x.motivos.map(e).join(' · ')}</p>` : ''}${x.ex?.length ? x.ex.map((y) => `<div class="tfp__e"><b>${e(y.n)}${y.pr ? ' <em class="tfp__pr">recorde</em>' : ''}</b><small class="num">${y.s?.length ? sets(y) : y.ms ? 'feito' : 'não feito'}</small>${y.nota ? `<small class="tfp__n">“${e(y.nota)}”</small>` : ''}</div>`).join('') : `<p class="tfp__m">${x.pr ? `Recorde em ${e(x.pr)}. ` : ''}As séries aparecem nos treinos feitos com o app atualizado.</p>`}</div></details>`;
       html += `<section class="sec"><div class="sec__h"><h2>Treinos</h2><small class="num">${tr.length} no total</small></div>${tr.slice(0, 6).map(card).join('')}${tr.length > 6 ? `<details class="tfp__mais"><summary>Ver mais ${tr.length - 6} treinos</summary>${tr.slice(6).map(card).join('')}</details>` : ''}</section>`;
     }
@@ -735,7 +760,10 @@
     if (d.chamar) { const x = porId(d.chamar); return zap(x, `Oi, ${primeiro(x)}! Senti sua falta nos treinos. Está tudo bem? Se precisar, a gente ajusta o plano.`); }
     if (d.voltar != null) return irAba(aba);
     if (d.fsub) { fsub = d.fsub; return desenhaFicha(); }
+    if (d.lixeira != null) return mostraBackups('apagado');
+    if (d.restaura) return restaura(+d.restaura, d.nome);
     if (!a) return;
+    if (d.versoes != null) return mostraBackups('plano', a);
     if (d.wa != null) return zap(a, `Oi, ${primeiro(a)}!`);
     if (d.enviar != null) return a.sit === 'convite' && !a.anam?.respondida ? zap(a, conviteMsg(a)) : zap(a, `Oi, ${primeiro(a)}! Seu plano está aqui. Abra e salve nos favoritos: ${acessoLink(a)}`);
     if (d.convite != null) return zap(a, conviteMsg(a));
@@ -752,7 +780,7 @@
     if (d.editar != null) return abrir(alunos.indexOf(a), 2);
     if (d.dados != null) return abrir(alunos.indexOf(a), 1);
     if (d.apagar != null) {
-      if (!confirm(`Apagar ${a.nome} deste navegador? Não dá para desfazer (o link que o aluno já tem continua funcionando).`)) return;
+      if (!confirm(conta ? `Apagar ${a.nome}? Ele vai para a Lixeira por 30 dias (em Alunos), com treinos e pagamentos, e dá para trazer de volta.` : `Apagar ${a.nome} deste navegador? Não dá para desfazer (o link que o aluno já tem continua funcionando).`)) return;
       alunos.splice(alunos.indexOf(a), 1); save(); toast('Aluno apagado'); return irAba('alunos');
     }
     if (d.fbenvia != null) {
@@ -1258,7 +1286,7 @@
   $('envLink').onfocus = (ev) => ev.target.select();
   $('apagar').onclick = () => {
     if (idx == null || !alunos[idx]) return;
-    if (!confirm(`Apagar ${alunos[idx].nome} deste navegador? Não dá para desfazer (o link que o aluno já tem continua funcionando).`)) return;
+    if (!confirm(conta ? `Apagar ${alunos[idx].nome}? Ele vai para a Lixeira por 30 dias (em Alunos), com treinos e pagamentos, e dá para trazer de volta.` : `Apagar ${alunos[idx].nome} deste navegador? Não dá para desfazer (o link que o aluno já tem continua funcionando).`)) return;
     alunos.splice(idx, 1); idx = null; save(); toast('Aluno apagado'); irAba('alunos');
   };
 

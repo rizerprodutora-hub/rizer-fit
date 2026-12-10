@@ -252,7 +252,7 @@
 
   // treino vai para a nuvem com as séries (para o painel e para recuperar o histórico em outro celular)
   function paraNuvem(t) {
-    const d = { nome: t.nome, estrelas: t.estrelas, motivos: t.motivos, feitas: t.feitas, total: t.total, ms: t.ms, vol: t.vol, pr: (t.prs || []).join(', '), sens: t.sens || 0, ex: (t.ex || []).map((x) => ({ n: x.n, s: x.s || [], ms: x.ms, nota: String(x.nota || '').slice(0, 140), pr: x.pr || 0, tempo: x.tempo || 0 })) };
+    const d = { ...(t.ativ ? { ativ: 1 } : {}), ...(t.livre ? { livre: 1 } : {}), nome: t.nome, estrelas: t.estrelas, motivos: t.motivos, feitas: t.feitas, total: t.total, ms: t.ms, vol: t.vol, pr: (t.prs || []).join(', '), sens: t.sens || 0, ex: (t.ex || []).map((x) => ({ n: x.n, s: x.s || [], ms: x.ms, nota: String(x.nota || '').slice(0, 140), pr: x.pr || 0, tempo: x.tempo || 0 })) };
     if (JSON.stringify(d).length > 7000) d.ex.forEach((x) => { x.nota = ''; });
     return d;
   }
@@ -378,7 +378,7 @@
   if (ligado()) sb.rpc('aluno_treinos', { p_token: tk }).then(({ data, error }) => {
     if (error || !data?.length) return;
     const tem = new Set(st.treinos.map((t) => Math.round(t.data / 1000)));
-    const novos = data.filter((d) => d.quando && !tem.has(Math.round(d.quando / 1000))).map((d) => ({ nome: d.nome || 'Treino', data: d.quando, ms: d.ms || 0, feitas: d.feitas || 0, total: d.total || 0, vol: d.vol || 0, prs: d.pr ? String(d.pr).split(', ') : [], estrelas: d.estrelas || 0, motivos: d.motivos || [], ...(d.sens ? { sens: d.sens } : {}), ex: (d.ex || []).map((x) => ({ n: x.n, s: x.s || [], ms: x.ms || 0, nota: x.nota || '', parcial: '', ...(x.pr ? { pr: 1 } : {}), ...(x.tempo ? { tempo: 1 } : {}) })) }));
+    const novos = data.filter((d) => d.quando && !tem.has(Math.round(d.quando / 1000))).map((d) => ({ nome: d.nome || 'Treino', data: d.quando, ms: d.ms || 0, feitas: d.feitas || 0, total: d.total || 0, vol: d.vol || 0, prs: d.pr ? String(d.pr).split(', ') : [], estrelas: d.estrelas || 0, motivos: d.motivos || [], ...(d.ativ ? { ativ: 1 } : {}), ...(d.livre ? { livre: 1 } : {}), ...(d.sens ? { sens: d.sens } : {}), ex: (d.ex || []).map((x) => ({ n: x.n, s: x.s || [], ms: x.ms || 0, nota: x.nota || '', parcial: '', ...(x.pr ? { pr: 1 } : {}), ...(x.tempo ? { tempo: 1 } : {}) })) }));
     if (!novos.length) return;
     st.treinos = [...st.treinos, ...novos].sort((a, b) => b.data - a.data).slice(0, 300);
     novos.forEach((t) => (t.ex || []).forEach((x) => { const m = melhorSet(x); if (!x.s?.length) return; const h = st.hist[x.n]; if (!h || bateu({ kg: m[0], reps: m[1] }, h, x.tempo)) st.hist[x.n] = { kg: m[0], reps: m[1] }; }));
@@ -457,7 +457,7 @@
         ${dias <= 7 ? `<div class="warn">${dias < 0 ? 'Seu plano venceu.' : `Faltam ${dias} dias para renovar.`} <a href="${Fit.wa(F.whatsapp, `Oi! Quero renovar meu plano (${P.nome}).`)}" target="_blank" rel="noopener"><u>Renovar</u></a></div>` : ''}
       </header>
       ${ligado() && nuvem && !nuvem.anamnese ? '<button class="anam__cta" data-anam><b>Responda sua anamnese</b><small>3 minutos de perguntas para a equipe ajustar seu plano.</small></button>' : ''}
-      ${Dd ? `<button class="next ${treinouHoje && !st.sess ? 'is-done' : ''}" data-go="treino">${boneco(Dd.ex[0].n, 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : treinouHoje ? 'Ver de novo' : 'Começar'}</em></button>` : ''}
+      ${Dd ? `<button class="next ${treinouHoje && !st.sess ? 'is-done' : ''}" data-go="treino">${boneco(Dd.ex[0]?.n || 'Treino livre', 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : treinouHoje ? 'Ver de novo' : 'Começar'}</em></button>` : ''}
       ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(fotoDe(R[prox], prox), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição${R[prox].h ? ` · ${e(R[prox].h)}` : ''}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
       ${temDieta ? `<h2 class="h2">Água</h2>${garrafa()}` : ''}
       <h2 class="h2">Seu dia</h2>
@@ -580,7 +580,17 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
   }
 
   // ---- treino passo a passo, com cronômetro
-  const diaDe = (d) => { const D = P.treino.dias[d], t = st.sess && st.sess.dia === d ? st.sess.troca : null; return t && Object.keys(t).length ? { ...D, ex: D.ex.map((x, i) => (t[i] ? { ...x, n: t[i] } : x)) } : D; };
+  const diaDe = (d) => {
+    const s = st.sess && st.sess.dia === d ? st.sess : null;
+    if (d === -1) return { nome: s?.nome || 'Treino livre', ex: s?.extra || [] };     // treino livre: o aluno monta na hora
+    const D = P.treino.dias[d], t = s?.troca, ex = t && Object.keys(t).length ? D.ex.map((x, i) => (t[i] ? { ...x, n: t[i] } : x)) : D.ex;
+    return s?.extra?.length ? { ...D, ex: [...ex, ...s.extra] } : ex === D.ex ? D : { ...D, ex };
+  };
+  const ATIV = [['Corrida', 'cardio'], ['Caminhada', 'cardio'], ['Bicicleta', 'cardio'], ['Natação', 'cardio'], ['Futebol', 'cardio'], ['Dança', 'cardio'], ['Luta', 'cardio'], ['Outro', 'cardio']];
+  const addExForm = (aberto) => `<div class="addex" id="addEx"${aberto ? '' : ' hidden'}><b>Adicionar exercício</b><small>Vale só para este treino. Seu plano continua o mesmo.</small>
+      <input id="axN" list="axLista" placeholder="Nome do exercício (ex.: Rosca direta)" autocomplete="off"><datalist id="axLista">${CAT.map((c) => `<option value="${e(c.n)}">`).join('')}</datalist>
+      <div class="addex__n"><label>Séries<input id="axS" inputmode="numeric" value="3"></label><label>Repetições<input id="axR" inputmode="numeric" value="12"></label><label>Descanso (s)<input id="axD" inputmode="numeric" value="60"></label></div>
+      <button type="button" class="btn btn--acc btn--block" data-axok>Adicionar</button></div>`;
   function proxDia() { return st.ultimoDia == null ? 0 : (st.ultimoDia + 1) % P.treino.dias.length; }
   let diaSel = null;
   const feitasDe = (xi) => (st.sess?.sets[xi] || []).filter((s) => s?.feito).length;
@@ -599,6 +609,14 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       </section>
       <div class="days days--big">${P.treino.dias.map((x, i) => { const [l, r] = x.nome.split('·').map((t) => t.trim()); return `<button data-dia="${i}" aria-pressed="${i === d}"><b>${e(l)}</b><small>${e(r || '')}</small></button>`; }).join('')}</div>
       <button class="btn btn--acc btn--block btn--big btn--ini" id="ini">${Fit.emo('cronometro')} Começar treino ${e(D.nome.split('·')[0].trim())}</button>
+      <button class="outro__abre" type="button" data-outro>Hoje vou fazer outra coisa</button>
+      <div class="outro" id="outro" hidden>
+        <button type="button" class="outro__op" data-livre><b>${Fit.emo('halter')} Treino livre</b><small>Monte na hora com os exercícios que você fizer. Conta carga e recorde igual.</small></button>
+        <div class="outro__op outro__ativ"><b>${Fit.emo('cardio')} Outra atividade</b><small>Corrida, bike, futebol… Só o tempo.</small>
+          <div class="days days--wrap">${ATIV.map(([n], i) => `<button type="button" data-ativ="${i}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div>
+          <div class="addex__n"><label>Minutos<input id="atMin" inputmode="numeric" value="30"></label></div>
+          <button type="button" class="btn btn--acc btn--block" data-ativok>Registrar</button></div>
+      </div>
       <h2 class="h2">Exercícios</h2>
       ${D.ex.map((x, xi) => { const h = st.hist[x.n], c = doCatalogo(x.n); return `<div class="exrow"><em class="exrow__n num">${xi + 1}</em>${boneco(x.n, 'exrow__img')}<span><b>${e(x.n)}</b><small class="num">${x.s} × ${e(quanto(x))} · ${x.d ? `descanso ${x.d}s` : 'descanso livre'}${h ? ` · melhor ${x.tipo === 'tempo' ? h.reps + 's' : `${h.kg} kg`}` : ''}</small>${c?.g ? `<i class="exrow__g">${e(c.g)}</i>` : ''}</span>${spark(st.evol[x.n])}</div>`; }).join('')}
       <h2 class="h2">Sua semana</h2>
@@ -608,7 +626,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       ${st.treinos.length ? `<h2 class="h2" id="feed">Todos os treinos <small class="num">${st.treinos.length}</small></h2>${feedView()}` : ''}
      <p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
     }
-    const total = D.ex.reduce((t, x) => t + x.s, 0), feitas = D.ex.reduce((t, _, xi) => t + feitasDe(xi), 0);
+    const total = D.ex.reduce((t, x) => t + x.s, 0) || 1, feitas = D.ex.reduce((t, _, xi) => t + feitasDe(xi), 0);
     return `<div class="clock" role="timer" aria-live="off">
         <div><small>Treino</small><b class="num" id="tTotal">${Fit.relogio(Date.now() - s.ini)}</b></div>
         <div><small>Este exercício</small><b class="num" id="tEx">${Fit.relogio(Date.now() - (s.exT[s.atual]?.ini || Date.now()))}</b></div>
@@ -617,6 +635,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       </div>
       <h1 class="ex-title">${e(D.nome)}</h1>
       ${D.ex.map((x, xi) => exCard(x, xi, xi === s.atual)).join('')}
+      ${D.ex.length ? '' : '<p class="vz">Treino livre: adicione os exercícios que você fizer.</p>'}
+      ${addExForm(!D.ex.length)}<button type="button" class="btn btn--line btn--block" data-addex${D.ex.length ? '' : ' hidden'}>+ Adicionar exercício</button>
       ${s.pedeSens ? `<div class="sens" id="sensBox"><b>Como foi o treino?</b><small>Vai junto no seu histórico${ligado() ? ' e para a sua equipe' : ''}.</small><div class="sens__o">${[1, 2, 3, 4].map((n) => `<button type="button" data-sens="${n}">${SENS[n]}</button>`).join('')}</div><button type="button" class="sens__pula" data-sens="0">Finalizar sem responder</button></div>` : '<button class="btn btn--line btn--block" style="margin-top:20px" id="fim">Finalizar treino</button>'}<p class="credito">Desenhos dos exercícios: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
   }
   function exCard(x, xi, aberto) {
@@ -624,11 +644,11 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const estado = f >= x.s ? `feito em ${Fit.relogio(T.fim - T.ini)}` : s.pulados?.includes(xi) ? 'pulado' : f ? `${f} de ${x.s} séries` : `${x.s} séries`;
     if (!aberto) return `<button class="ex ex--mini ${f >= x.s ? 'is-done' : ''}" data-ir="${xi}">${boneco(x.n, 'exrow__img')}<b>${e(x.n)}</b><small class="num">${estado}</small></button>`;
     return `<article class="ex is-on">
-      <div class="ex__hero">${boneco(x.n, 'ex__img')}<span class="ex__n num">${xi + 1}/${P.treino.dias[s.dia].ex.length}</span></div>
+      <div class="ex__hero">${boneco(x.n, 'ex__img')}<span class="ex__n num">${xi + 1}/${diaDe(s.dia).ex.length}</span>${x.extra ? '<span class="ex__extra">adicionado por você</span>' : ''}</div>
       <p class="ex__name">${e(x.n)}</p><p class="ex__meta num">${x.s} × ${e(quanto(x))} · ${x.d ? `descanso ${x.d}s` : 'descanso livre'}</p>
       ${h ? `<p class="ex__best num">${spark(st.evol[x.n])} Melhor marca: <b>${tempo ? `${h.reps}s` : `${h.kg} kg × ${h.reps}`}</b></p>` : ''}
       ${x.o ? `<p class="ex__obs">${e(x.o)}</p>` : ''}
-      ${(() => { const o = P.treino.dias[s.dia].ex[xi], op = [o.n, ...(o.alt || [])].filter((n) => n !== x.n); return o.alt?.length ? `<div class="ex__troca"><small>Aparelho ocupado? Troque por:</small>${op.map((n) => `<button type="button" data-trocaex="${xi}" data-nome="${e(n)}">${e(n)}</button>`).join('')}</div>` : ''; })()}
+      ${(() => { const o = P.treino.dias[s.dia]?.ex[xi]; if (!o) return ''; const op = [o.n, ...(o.alt || [])].filter((n) => n !== x.n); return o.alt?.length ? `<div class="ex__troca"><small>Aparelho ocupado? Troque por:</small>${op.map((n) => `<button type="button" data-trocaex="${xi}" data-nome="${e(n)}">${e(n)}</button>`).join('')}</div>` : ''; })()}
       <table class="sets"><tr><th>Série</th><th>Última</th>${tempo ? '' : '<th>kg</th>'}<th>${tempo ? 'seg' : 'reps'}</th><th><span class="sr">Feito</span></th></tr>
       ${Array.from({ length: x.s }, (_, si) => { const v = sets[si] || {}; return `<tr class="${v.feito ? 'done' : ''}"><td class="num">${si + 1}${v.pr ? '<span class="pr">recorde</span>' : ''}</td>
         <td class="prev num">${h ? (tempo ? `${h.reps}s` : `${h.kg}×${h.reps}`) : '—'}</td>
@@ -691,7 +711,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
   const SENS = ['', 'Leve', 'No ponto', 'Pesado', 'Muito pesado'];
   const quandoTxt = (d) => { const k = dKey(new Date(d)), ont = dKey(new Date(Date.now() - 864e5)); return k === hoje ? 'Hoje' : k === ont ? 'Ontem' : new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', ''); };
   const setsTxt = (x) => (x.s || []).map(([kg, r]) => (x.tempo ? `${r}s` : kg ? `${vg(kg)}×${r}` : `${r} reps`));
-  const feedCard = (t) => `<details class="tf"${feedAb.has(t.data) ? ' open' : ''} data-tf="${t.data}"><summary><span class="tf__d num">${quandoTxt(t.data)}</span><span class="tf__m"><b>${e(t.nome)}</b><small class="num">${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></span><span class="tf__r">${t.estrelas ? estrelas(t.estrelas, 'stars--sm') : ''}${t.prs?.length ? '<em class="tf__pr">recorde</em>' : ''}</span><i class="fold__seta"></i></summary>
+  const feedCard = (t) => `<details class="tf"${feedAb.has(t.data) ? ' open' : ''} data-tf="${t.data}"><summary><span class="tf__d num">${quandoTxt(t.data)}</span><span class="tf__m"><b>${e(t.nome)}</b><small class="num">${Fit.relogio(t.ms)} · ${t.total ? `${t.feitas}/${t.total} séries` : 'atividade'}${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></span><span class="tf__r">${t.estrelas ? estrelas(t.estrelas, 'stars--sm') : ''}${t.prs?.length ? '<em class="tf__pr">recorde</em>' : ''}</span><i class="fold__seta"></i></summary>
     <div class="tf__body">${t.motivos?.length ? `<div class="tf__why">${t.motivos.map((m) => `<span>${e(m)}</span>`).join('')}</div>` : ''}${t.sens ? `<p class="tf__sens">Como você se sentiu: <b>${SENS[t.sens] || ''}</b></p>` : ''}
       ${(t.ex || []).map((x) => `<button class="tf__ex" type="button" data-exev="${e(x.n)}">${boneco(x.n, 'tf__img')}<span><b>${e(x.n)}${x.pr ? ' <em class="tf__pr">recorde</em>' : ''}</b><small class="num">${x.s?.length ? setsTxt(x).join(' · ') : x.ms ? 'feito' : 'não feito'}${x.ms ? ` · ${Fit.relogio(x.ms)}` : ''}</small>${x.nota ? `<small class="tf__nota">“${e(x.nota)}”</small>` : ''}</span><i class="tf__go" aria-hidden="true">›</i></button>`).join('')}
       <small class="tf__dica">Toque num exercício para ver a evolução dele.</small></div></details>`;
@@ -786,10 +806,10 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       vazio('Conta excluída', real ? 'Seus dados foram apagados. Obrigado por usar o Rizer Fit.' : 'Os dados deste celular foram apagados.');
     };
   }
-  const histItem = (t) => `<div class="hist"><span><b>${e(t.nome)}</b><small class="num">${new Date(t.data).toLocaleDateString('pt-BR')} · ${Fit.relogio(t.ms)} · ${t.feitas}/${t.total} séries${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></span>${t.estrelas ? estrelas(t.estrelas, 'stars--sm') : ''}</div>`;
+  const histItem = (t) => `<div class="hist"><span><b>${e(t.nome)}</b><small class="num">${new Date(t.data).toLocaleDateString('pt-BR')} · ${Fit.relogio(t.ms)} · ${t.total ? `${t.feitas}/${t.total} séries` : 'atividade'}${t.vol ? ` · ${t.vol.toLocaleString('pt-BR')} kg` : ''}</small></span>${t.estrelas ? estrelas(t.estrelas, 'stars--sm') : ''}</div>`;
 
   function resumoTreino(t) {
-    return [`Treino de ${P.nome} · ${new Date(t.data).toLocaleDateString('pt-BR')}`, `${t.nome} em ${Fit.relogio(t.ms)} (${t.feitas}/${t.total} séries${t.vol ? `, ${t.vol} kg` : ''})`,
+    return [`Treino de ${P.nome} · ${new Date(t.data).toLocaleDateString('pt-BR')}`, `${t.nome} em ${Fit.relogio(t.ms)} (${t.total ? `${t.feitas}/${t.total} séries` : 'atividade'}${t.vol ? `, ${t.vol} kg` : ''})`,
       ...(t.prs?.length ? [`Recorde: ${t.prs.join(', ')}`] : []), ...t.ex.map((x) => `- ${x.n}: ${x.ms ? Fit.relogio(x.ms) : 'não feito'}${x.parcial ? ` (${x.parcial} séries)` : ''}${x.nota ? ` · "${x.nota}"` : ''}`)].join('\n');
   }
   function resumo() {
@@ -970,6 +990,24 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.pdf != null) { exportarPdf(); return; }
     if (b.dataset.copiar) { navigator.clipboard?.writeText(b.dataset.copiar).then(() => toast('Lista copiada'), () => toast('Não deu para copiar')); return; }
     if (b.dataset.dia != null) { diaSel = +b.dataset.dia; return draw(); }
+    if (b.dataset.outro != null) { const o = $('outro'); o.hidden = !o.hidden; return; }
+    if (b.dataset.ativ != null) { app.querySelectorAll('[data-ativ]').forEach((x) => x.setAttribute('aria-pressed', x === b)); return; }
+    if (b.dataset.ativok != null) {
+      const min = Math.round(+$('atMin').value), n = ATIV[+(app.querySelector('[data-ativ][aria-pressed="true"]')?.dataset.ativ || 0)][0];
+      if (!(min >= 1 && min <= 600)) return toast('Digite os minutos (1 a 600)');
+      const t = { nome: `${n} · ${min} min`, data: Date.now(), ms: min * 60e3, feitas: 0, total: 0, vol: 0, prs: [], ex: [], motivos: [], estrelas: 0, ativ: 1 };
+      st.treinos = [t, ...st.treinos].slice(0, 300); envia('treino', paraNuvem(t)); save(); draw(); confete(); return toast(ligado() ? `${n} registrado e enviado para a equipe` : `${n} registrado`);
+    }
+    if (b.dataset.livre != null) { st.sess = { dia: -1, nome: 'Treino livre', ini: Date.now(), sets: {}, exT: {}, atual: 0, pulados: [], notas: {}, extra: [] }; save(); draw(); setTimeout(() => $('axN')?.focus(), 50); return; }
+    if (b.dataset.addex != null) { $('addEx').hidden = false; b.hidden = true; $('axN').focus(); return; }
+    if (b.dataset.axok != null && st.sess) {
+      const n = $('axN').value.trim().slice(0, 80), sr = Math.round(+$('axS').value), r = Math.round(+$('axR').value), d = Math.round(+$('axD').value);
+      if (!n) return toast('Escreva o nome do exercício');
+      if (!(sr >= 1 && sr <= 12) || !(r >= 1 && r <= 100) || !(d >= 0 && d <= 600)) return toast('Confira séries (1–12), repetições (1–100) e descanso');
+      const c = doCatalogo(n), nome = c && norm(c.n) === norm(n) ? c.n : n;
+      (st.sess.extra ||= []).push({ n: nome, s: sr, r, d, tipo: 'reps', extra: 1 });
+      irPara(diaDe(st.sess.dia).ex.length - 1); save(); draw(); return toast(`${nome} adicionado a este treino`);
+    }
     if (b.id === 'ini') { st.sess = { dia: diaSel ?? proxDia(), ini: Date.now(), sets: {}, exT: {}, atual: 0, pulados: [], notas: {} }; irPara(0); return draw(); }
     if (b.id === 'fimOk') { st.fimVer = null; save(); tab = 'hoje'; scrollTo(0, 0); return draw(); }
     if (b.dataset.ir != null) { irPara(+b.dataset.ir); return draw(); }
@@ -988,6 +1026,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     }
     if (b.id === 'fim') {
       const s = st.sess, D = diaDe(s.dia), feitas = Object.values(s.sets).flat().filter((v) => v?.feito).length, total = D.ex.reduce((t, x) => t + x.s, 0);
+      if (!D.ex.length) { if (confirm('Nenhum exercício adicionado. Cancelar o treino livre?')) { st.sess = null; save(); draw(); } return; }
       if (feitas < total && !confirm(`Faltam ${total - feitas} séries. Finalizar mesmo assim?`)) return;
       s.pedeSens = true; save(); draw(); $('sensBox')?.scrollIntoView({ block: 'center', behavior: calmo ? 'auto' : 'smooth' }); return;
     }
@@ -1006,10 +1045,10 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       const ant = st.treinos.find((x) => x.nome === D.nome);
       const t = { nome: D.nome, data: Date.now(), ms: Date.now() - s.ini, feitas, total, vol: Fit.volume(todas), prs,
         ex: D.ex.map((x, xi) => { const ok = (s.sets[xi] || []).filter((v) => v?.feito); return { n: x.n, ms: feitasDe(xi) ? (s.exT[xi].fim || Date.now()) - s.exT[xi].ini : 0, parcial: feitasDe(xi) && feitasDe(xi) < x.s ? `${feitasDe(xi)}/${x.s}` : '', nota: s.notas?.[xi] || '', s: ok.map((v) => [Math.round((+v.kg || 0) * 10) / 10, Math.round(+v.reps || 0)]), ...(ok.some((v) => v.pr) ? { pr: 1 } : {}), ...(x.tipo === 'tempo' ? { tempo: 1 } : {}) }; }), ...(sens ? { sens } : {}) };
-      Object.assign(t, avalia(t, ant));
+      Object.assign(t, avalia(t, ant)); if (s.dia === -1) t.livre = 1;
       st.treinos = [t, ...st.treinos].slice(0, 300); st.fimVer = t;
       envia('treino', paraNuvem(t));
-      st.ultimoDia = s.dia; st.sess = null; clearInterval(restTimer); $('rest').hidden = true; save();
+      if (s.dia >= 0) st.ultimoDia = s.dia; st.sess = null; clearInterval(restTimer); $('rest').hidden = true; save();
       draw(); scrollTo(0, 0); confete();
     }
   });

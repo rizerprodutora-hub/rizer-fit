@@ -371,3 +371,8 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .wz__convite small{font-weight:500;font-size:12px;color:var(--mut)}
 .wz--eu label:has(#fFone),.wz--eu label:has(#fAte),.wz--eu #lbEmail,.wz--eu fieldset.opc,.wz--eu #soConvite{display:none!important}
 [data-passo="3"].wz--eu #enviar,[data-passo="3"].wz--eu #enviarEmail,[data-passo="3"].wz--eu #apagar{display:none!important}
+.bk{list-style:none;margin-top:8px;border-top:1px solid var(--line)}
+.bk li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.bk li span{display:grid;gap:2px;min-width:0}.bk li small{color:var(--mut);font-size:12.5px}
+.bk li button{flex:none;border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:700;background:none;color:inherit;cursor:pointer}
+.bk__lix{display:block;width:100%;margin-top:12px;padding:10px;border:0;background:none;color:var(--mut);font-size:13.5px;text-decoration:underline;cursor:pointer}
