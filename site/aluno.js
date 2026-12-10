@@ -98,7 +98,7 @@
   const KEY = tk ? 'rf:t:' + tk : 'rf:' + (token.slice(-24) || 'exemplo');
   const velho = 'rf:' + token.slice(-24);
   if (tk && token && !localStorage.getItem(KEY) && localStorage.getItem(velho)) localStorage.setItem(KEY, localStorage.getItem(velho));
-  const st = Object.assign({ comi: {}, agua: {}, troca: {}, hist: {}, evol: {}, sess: null, treinos: [], fimVer: null }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  const st = Object.assign({ comi: {}, agua: {}, troca: {}, hist: {}, evol: {}, sess: null, treinos: [], fimVer: null, meus: [] }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const save = () => { localStorage.setItem(KEY, JSON.stringify(st)); agendaDia(); };
   st.fila ||= []; st.msgs ||= []; st.pesos ||= [];
 
@@ -375,6 +375,9 @@
   if (st.agua && !st.aguaMl) { st.aguaMl = {}; for (const k in st.agua) st.aguaMl[k] = st.agua[k] * 250; } // formato antigo (copos)
   st.aguaMl ||= {}; st.goles ||= {}; st.garrafa ||= 500; // tamanho da garrafa: o aluno escolhe
   // ---- treinos que já estão na nuvem e não estão neste celular (trocou de aparelho ou de link)
+  // treinos que o próprio aluno montou: a nuvem é a fonte (vale em outro celular)
+  const salvaMeus = () => { save(); if (ligado()) sb.rpc('aluno_meus', { p_token: tk, p_meus: st.meus }).then(({ error }) => { if (error) toast('Seu treino ficou salvo neste celular. Vamos tentar mandar de novo.'); }, () => {}); };
+  if (ligado()) sb.rpc('aluno_meus', { p_token: tk }).then(({ data, error }) => { if (error || !Array.isArray(data)) return; if (!data.length && st.meus.length) return salvaMeus(); st.meus = data; save(); if (tab === 'treino') draw(); }, () => {});
   if (ligado()) sb.rpc('aluno_treinos', { p_token: tk }).then(({ data, error }) => {
     if (error || !data?.length) return;
     const tem = new Set(st.treinos.map((t) => Math.round(t.data / 1000)));
@@ -583,6 +586,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
   const diaDe = (d) => {
     const s = st.sess && st.sess.dia === d ? st.sess : null;
     if (d === -1) return { nome: s?.nome || 'Treino livre', ex: s?.extra || [] };     // treino livre: o aluno monta na hora
+    if (d <= -2) { const M = st.meus[-2 - d] || { nome: 'Meu treino', ex: [] }; return s?.extra?.length ? { ...M, ex: [...M.ex, ...s.extra] } : M; } // treino que o aluno salvou
     const D = P.treino.dias[d], t = s?.troca, ex = t && Object.keys(t).length ? D.ex.map((x, i) => (t[i] ? { ...x, n: t[i] } : x)) : D.ex;
     return s?.extra?.length ? { ...D, ex: [...ex, ...s.extra] } : ex === D.ex ? D : { ...D, ex };
   };
@@ -607,11 +611,12 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
           <div class="tags">${grupos.map((g) => `<span>${e(g)}</span>`).join('')}</div>
           <div class="tday__nums num"><span><b>${D.ex.length}</b>exercícios</span><span><b>${series}</b>séries</span><span><b>~${min}</b>min</span></div></div>
       </section>
-      <div class="days days--big">${P.treino.dias.map((x, i) => { const [l, r] = x.nome.split('·').map((t) => t.trim()); return `<button data-dia="${i}" aria-pressed="${i === d}"><b>${e(l)}</b><small>${e(r || '')}</small></button>`; }).join('')}</div>
+      <div class="days days--big">${P.treino.dias.map((x, i) => { const [l, r] = x.nome.split('·').map((t) => t.trim()); return `<button data-dia="${i}" aria-pressed="${i === d}"><b>${e(l)}</b><small>${e(r || '')}</small></button>`; }).join('')}${st.meus.map((x, i) => `<button class="day--meu" data-dia="${-2 - i}" aria-pressed="${-2 - i === d}"><b>${e(x.nome.slice(0, 14))}</b><small>seu treino</small></button>`).join('')}</div>
+      ${d <= -2 ? `<p class="meu__info">Treino montado por você. O plano da sua equipe continua igual. <button type="button" data-meuapaga="${-2 - d}">Apagar este treino</button></p>` : ''}
       <button class="btn btn--acc btn--block btn--big btn--ini" id="ini">${Fit.emo('cronometro')} Começar treino ${e(D.nome.split('·')[0].trim())}</button>
       <button class="outro__abre" type="button" data-outro>Hoje vou fazer outra coisa</button>
       <div class="outro" id="outro" hidden>
-        <button type="button" class="outro__op" data-livre><b>${Fit.emo('halter')} Treino livre</b><small>Monte na hora com os exercícios que você fizer. Conta carga e recorde igual.</small></button>
+        <button type="button" class="outro__op" data-livre><b>${Fit.emo('halter')} Treino livre ou treino novo</b><small>Mudou de academia ou vai treinar diferente? Monte com os exercícios que você fizer. No fim, dá para salvar e repetir quando quiser. O plano da equipe continua igual.</small></button>
         <div class="outro__op outro__ativ"><b>${Fit.emo('cardio')} Outra atividade</b><small>Corrida, bike, futebol… Só o tempo.</small>
           <div class="days days--wrap">${ATIV.map(([n], i) => `<button type="button" data-ativ="${i}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div>
           <div class="addex__n"><label>Minutos<input id="atMin" inputmode="numeric" value="30"></label></div>
@@ -669,6 +674,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       ${t.prs?.length ? `<div class="done__pr">${Fit.emo('trofeu')} Recorde em ${t.prs.map(e).join(', ')}</div>` : ''}
       <div class="done__list">${t.ex.map((x) => `<div><span>${e(x.n)}${x.nota ? `<small>“${e(x.nota)}”</small>` : ''}</span><b class="num">${x.ms ? Fit.relogio(x.ms) : 'não feito'}${x.parcial ? `<small>${x.parcial} séries</small>` : ''}</b></div>`).join('')}</div>
       ${ligado() ? '<p class="done__msg">Este treino já vai direto para a sua equipe.</p>' : F.demo ? `<p class="done__msg">Parabéns, ${e(primeiro)}! Mais um treino na conta. Seu resumo já fica salvo aqui no app e a equipe acompanha a sua evolução.</p>` : `<a class="btn btn--acc btn--block btn--big" href="${Fit.wa(F.whatsapp, resumoTreino(t))}" target="_blank" rel="noopener">Mandar para a equipe</a>`}
+      ${t.def?.length ? `<button class="btn btn--line btn--block" style="margin-top:10px" data-salvameu>${Fit.emo('halter')} Salvar como meu treino</button>` : ''}
       <button class="btn btn--line btn--block" style="margin-top:10px" id="fimOk">Fechar</button></section>`;
   }
 
@@ -990,6 +996,15 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.pdf != null) { exportarPdf(); return; }
     if (b.dataset.copiar) { navigator.clipboard?.writeText(b.dataset.copiar).then(() => toast('Lista copiada'), () => toast('Não deu para copiar')); return; }
     if (b.dataset.dia != null) { diaSel = +b.dataset.dia; return draw(); }
+    if (b.dataset.salvameu != null && st.fimVer?.def) {
+      const t = st.fimVer, novo = t.meu == null;
+      if (novo && st.meus.length >= 12) return toast('Você já tem 12 treinos seus. Apague um para salvar outro.');
+      const nome = novo ? (prompt('Nome do treino (ex.: Academia nova · Superior)', `Meu treino ${st.meus.length + 1}`) || '').trim().slice(0, 40) : st.meus[t.meu].nome;
+      if (!nome) return;
+      if (novo) st.meus.push({ nome, ex: t.def }); else st.meus[t.meu] = { nome, ex: t.def };
+      delete t.def; salvaMeus(); draw(); return toast(novo ? `“${nome}” salvo. Ele aparece junto dos seus treinos.` : `“${nome}” atualizado`);
+    }
+    if (b.dataset.meuapaga != null) { const i = +b.dataset.meuapaga, m = st.meus[i]; if (!m || !confirm(`Apagar “${m.nome}”? O histórico dos treinos feitos continua.`)) return; st.meus.splice(i, 1); diaSel = null; salvaMeus(); draw(); return toast('Treino apagado'); }
     if (b.dataset.outro != null) { const o = $('outro'); o.hidden = !o.hidden; return; }
     if (b.dataset.ativ != null) { app.querySelectorAll('[data-ativ]').forEach((x) => x.setAttribute('aria-pressed', x === b)); return; }
     if (b.dataset.ativok != null) {
@@ -1046,6 +1061,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       const t = { nome: D.nome, data: Date.now(), ms: Date.now() - s.ini, feitas, total, vol: Fit.volume(todas), prs,
         ex: D.ex.map((x, xi) => { const ok = (s.sets[xi] || []).filter((v) => v?.feito); return { n: x.n, ms: feitasDe(xi) ? (s.exT[xi].fim || Date.now()) - s.exT[xi].ini : 0, parcial: feitasDe(xi) && feitasDe(xi) < x.s ? `${feitasDe(xi)}/${x.s}` : '', nota: s.notas?.[xi] || '', s: ok.map((v) => [Math.round((+v.kg || 0) * 10) / 10, Math.round(+v.reps || 0)]), ...(ok.some((v) => v.pr) ? { pr: 1 } : {}), ...(x.tipo === 'tempo' ? { tempo: 1 } : {}) }; }), ...(sens ? { sens } : {}) };
       Object.assign(t, avalia(t, ant)); if (s.dia === -1) t.livre = 1;
+      if (s.dia === -1 || (s.dia <= -2 && s.extra?.length)) t.def = D.ex.map(({ n, s: se, r, d, tipo }) => ({ n, s: se, r, d, tipo: tipo || 'reps' })); // para salvar como treino dele
+      if (s.dia <= -2) t.meu = -2 - s.dia;
       st.treinos = [t, ...st.treinos].slice(0, 300); st.fimVer = t;
       envia('treino', paraNuvem(t));
       if (s.dia >= 0) st.ultimoDia = s.dia; st.sess = null; clearInterval(restTimer); $('rest').hidden = true; save();

@@ -796,3 +796,7 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .addex__n label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
 .ex__extra{position:absolute;left:10px;top:10px;background:var(--acc,#2340F5);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
 .addex__n input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit}
+.day--meu{border-style:dashed!important}
+.day--meu small{color:var(--acc,#2340F5)!important}
+.meu__info{margin:10px 2px 0;font-size:13px;color:var(--mut);line-height:1.45}
+.meu__info button{border:0;background:none;color:#d33;text-decoration:underline;font:inherit;cursor:pointer;padding:0 0 0 4px}
