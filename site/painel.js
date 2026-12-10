@@ -583,7 +583,6 @@
   const NV = window.NUVEM;
   // login do painel guardado à parte: entrar ou sair no app do aluno (mesmo site) não derruba mais o profissional
   const KAUTH = 'rf-painel-auth';
-  if (NV && !localStorage.getItem(KAUTH)) { const k0 = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k)); if (k0) localStorage.setItem(KAUTH, localStorage.getItem(k0)); }
   const sb = NV && window.supabase ? supabase.createClient(NV.url, NV.chave, { auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: KAUTH } }) : null;
   let perfil = null, conta = null, contas = [], usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
   const NEG_KEY = () => 'rf-negocio-' + (usuario?.id || '');
@@ -880,7 +879,11 @@
     }
     if (b.dataset.salvasenha != null) {
       const pw = $('cbNovaSenha').value; if (pw.length < 8) { $('cbSenhaMsg').textContent = 'Use pelo menos 8 caracteres.'; return; } if (/^(\d)\1+$|^(12345678|123456789|1234567890|87654321|senha123|senha1234|password|qwerty123|abcdef12|11223344)$/i.test(pw)) { $('cbSenhaMsg').textContent = 'Essa senha é fácil demais de adivinhar. Misture letras e números.'; return; }
-      b.disabled = true; const { error } = await sb.auth.updateUser({ password: pw }); b.disabled = false;
+      b.disabled = true; let { error } = await sb.auth.updateUser({ password: pw });
+      if (error && /session/i.test(error.message) && usuario?.email) { // login venceu neste aparelho: manda o link de novo em vez de mostrar erro técnico
+        const r = await sb.auth.signInWithOtp({ email: usuario.email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } }); b.disabled = false;
+        $('cbSenhaMsg').innerHTML = r.error ? 'Seu acesso venceu neste aparelho. Toque em Sair da conta e entre de novo pelo e-mail.' : `Seu acesso venceu neste aparelho. Mandamos um link para <b>${e(usuario.email)}</b>: abra, e aí crie a senha aqui.`; return; }
+      b.disabled = false;
       $('cbSenhaMsg').textContent = error ? 'Não deu para salvar: ' + error.message : 'Senha salva. Da próxima vez, entre com e-mail e senha.'; if (!error) $('cbNovaSenha').value = ''; return;
     }
     if (b.dataset.avisos != null) { b.disabled = true; await ligarAvisos(false); abreConta(); return; }
