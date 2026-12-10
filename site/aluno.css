@@ -965,3 +965,4 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .pp-ref{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--surf);border:1px solid var(--line)}
 .pp-ref input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 .pp-ref input[type=time]{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);color:var(--fg);font:inherit}
+.cfgs__senha{padding:10px 12px;border-radius:12px;background:var(--surf);border:1px solid var(--line);display:grid;gap:8px}.cfgs__senha summary{cursor:pointer;font:600 14px var(--h);color:var(--acc)}.cfgs__senha input,#portaSenha{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--fg);font:inherit}.cfgs__senha small{color:var(--mut);font-size:12px}

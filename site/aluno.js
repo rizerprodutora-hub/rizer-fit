@@ -30,7 +30,7 @@
   const erroEmail = (err) => (/rate|limit|seconds/i.test(err.message) ? 'Muitos pedidos em pouco tempo. Tente de novo em alguns minutos.' : 'Não deu para enviar agora. Tente de novo.');
   // formulário "salve seu acesso": manda o link por e-mail; na volta, o plano fica preso a esta conta (aluno_vincular)
   const acessoForm = (txt) => `<form class="acesso" data-acesso><b>Salve seu acesso</b><small>${txt}</small><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button class="btn btn--acc btn--block" type="submit">Receber link no e-mail</button><small class="acesso__msg" aria-live="polite"></small></form>`;
-  async function cliente() { if (!window.supabase) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = erro; document.head.appendChild(s); }); return supabase.createClient(NUVEM.url, NUVEM.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }); }
+  async function cliente() { if (!window.supabase) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = erro; document.head.appendChild(s); }); return (au ||= supabase.createClient(NUVEM.url, NUVEM.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } })); } // um cliente só por página: dois renovando o mesmo login ao mesmo tempo fazem o Supabase derrubar a sessão
   document.addEventListener('submit', async (ev) => {
     const f = ev.target.closest('[data-acesso]'); if (!f) return; ev.preventDefault();
     const em = f.querySelector('input').value.trim().toLowerCase(), msg = f.querySelector('.acesso__msg'), bt = f.querySelector('button');
@@ -53,7 +53,7 @@
   if (!tk && !token && !PROPRIO && window.NUVEM) {
     try {
       if (!window.supabase) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
-      au = supabase.createClient(NUVEM.url, NUVEM.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
+      au ||= supabase.createClient(NUVEM.url, NUVEM.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
       const { data: { session } } = await au.auth.getSession();
       const pend = localStorage.getItem('rf-vincular');
       if (session && pend) {
@@ -68,7 +68,7 @@
         app.innerHTML = `<div class="empty entrar"><h1>${l.length ? 'Seus planos' : 'Nenhum plano ainda'}</h1><p>${l.length ? 'Escolha qual abrir.' : `Ainda não há plano para ${e(session.user.email)}. Peça para seu profissional cadastrar este e-mail no painel e mandar o acesso.`}</p>
           ${l.map((p) => `<a class="btn btn--acc btn--block" href="aluno.html?t=${e(p.token)}">${e(p.nome)}<small> · ${p.eu ? 'meu plano' : e(p.marca)}</small></a>`).join('')}
           <a class="btn btn--line btn--block" href="painel.html?eu">Montar meu próprio plano</a><a class="btn btn--line btn--block" href="aluno.html?demo">Ver a demonstração</a><button class="btn btn--line btn--block" type="button" id="sairLogin">Sair (${e(session.user.email)})</button></div>`;
-        $('sairLogin').onclick = async () => { await au.auth.signOut(); location.replace('aluno.html'); };
+        $('sairLogin').onclick = async () => { await au.auth.signOut({ scope: 'local' }); location.replace('aluno.html'); };
         return;
       }
     } catch { au = null; }
@@ -96,8 +96,8 @@
       <label class="bv__termos"><input type="checkbox" id="bvTermos"${aceitou ? ' checked' : ''}> <span>Li e concordo com os <a href="privacidade.html#termos" target="_blank" rel="noopener">Termos de uso</a>. Sei que o Rizer Fit é uma ferramenta e não prescreve treino nem dieta.</span></label>
       <button class="btn btn--acc btn--block bv__ok" data-bv="montar"${aceitou ? '' : ' disabled'}>Montar meu treino e dieta</button>
       <button class="btn btn--line btn--block" data-bv="email"${aceitou ? '' : ' disabled'}>Tenho profissional · entrar com e-mail</button>
-      <form class="acesso" id="portaLogin" hidden><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button class="btn btn--acc btn--block" type="submit">Receber link de acesso</button><small class="acesso__msg" aria-live="polite"></small>
-        <small class="entra__mais">Use o e-mail que você passou ao profissional. Sem senha: mandamos um link.</small></form></section>`;
+      <form class="acesso" id="portaLogin" hidden><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><input type="password" id="portaSenha" autocomplete="current-password" placeholder="Senha (deixe vazio para receber o link)"><button class="btn btn--acc btn--block" type="submit">Entrar</button><small class="acesso__msg" aria-live="polite"></small>
+        <small class="entra__mais">Use o e-mail que você passou ao profissional. Ainda sem senha? Deixe vazio: mandamos um link e, lá dentro, você cria a sua em Configurações.</small></form></section>`;
     const ck = $('bvTermos'), bts = app.querySelectorAll('[data-bv]');
     ck.onchange = () => { if (ck.checked) { localStorage.setItem('rf-termos', new Date().toISOString()); Sons.comi(); } else localStorage.removeItem('rf-termos'); bts.forEach((b) => { b.disabled = !ck.checked; }); };
     app.querySelector('[data-bv="montar"]').onclick = () => { location.href = 'aluno.html?proprio'; };
@@ -105,6 +105,10 @@
     $('portaLogin').onsubmit = async (ev) => {
       ev.preventDefault(); const f = ev.target, em = f.querySelector('input').value.trim().toLowerCase(), msg = f.querySelector('.acesso__msg');
       if (!emailOk(em)) { msg.textContent = 'Confira o e-mail.'; return; }
+      const pw = $('portaSenha').value;
+      if (pw) { msg.textContent = 'Entrando…'; const r = await au.auth.signInWithPassword({ email: em, password: pw });
+        if (r.error) { msg.textContent = /invalid/i.test(r.error.message) ? 'E-mail ou senha não conferem. Sem senha ainda? Deixe vazio e receba o link.' : erroEmail(r.error); return; }
+        location.replace('aluno.html'); return; }
       msg.textContent = 'Enviando…';
       const { error } = await au.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
       msg.textContent = error ? erroEmail(error) : `Pronto! Abra o e-mail que mandamos para ${em} e toque no link (olhe o spam também).`;
@@ -894,7 +898,11 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       const box = $('cfgConta'); let em = '';
       try { const c = au || (window.supabase && window.NUVEM ? await cliente() : null); const { data } = c ? await c.auth.getSession() : { data: {} }; em = data?.session?.user?.email || ''; } catch { /* sem sessão */ }
       if (!em && real) { try { const r = await sb.rpc('aluno_perfil', { p_token: tk }); em = r.data?.email || ''; } catch { /* offline */ } }
-      if (box && em) { box.innerHTML = `<span>Seu e-mail no app (é este que você passa ao profissional):<br><b>${e(em)}</b></span><button type="button" class="cfgs__copia">Copiar</button>`; box.querySelector('button').onclick = () => { navigator.clipboard?.writeText(em).then(() => toast('E-mail copiado'), () => {}); }; return; }
+      if (box && em) { box.innerHTML = `<span>Seu e-mail no app (é este que você passa ao profissional):<br><b>${e(em)}</b></span><button type="button" class="cfgs__copia">Copiar</button>`; box.querySelector('button').onclick = () => { navigator.clipboard?.writeText(em).then(() => toast('E-mail copiado'), () => {}); };
+        let cs = null; try { cs = au || await cliente(); const { data } = await cs.auth.getSession(); if (!data.session) cs = null; } catch { cs = null; }
+        if (cs) { const d = document.createElement('details'); d.className = 'cfgs__senha'; d.innerHTML = '<summary>Criar ou trocar minha senha</summary><input type="password" autocomplete="new-password" minlength="8" placeholder="Nova senha (mínimo 8)"><button type="button" class="btn btn--acc btn--block">Salvar senha</button><small></small>'; box.after(d);
+          d.querySelector('button').onclick = async () => { const pw = d.querySelector('input').value, m = d.querySelector('small'); if (pw.length < 8) { m.textContent = 'Use pelo menos 8 caracteres.'; return; } const { error } = await cs.auth.updateUser({ password: pw }); m.textContent = error ? 'Não deu para salvar: ' + error.message : 'Senha salva. Da próxima vez, entre com e-mail e senha.'; }; }
+        return; }
       if (box) box.innerHTML = em ? '' : real ? 'Você entrou pelo link do seu profissional, ainda sem e-mail.' : 'Seu plano fica salvo só neste celular.';
     })();
     if ($('cfgProf')) $('cfgProf').onclick = () => { const bx = $('profBox'); bx.hidden = !bx.hidden; if (!bx.hidden) meuProfissional(bx); };
@@ -919,7 +927,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
         let cli = sb; if (nuvem?.vinculado) { try { cli = await cliente(); const { data } = await cli.auth.getSession(); if (!data.session) { msg.textContent = 'Seu acesso está no e-mail: entre por ele neste celular e tente de novo.'; return; } } catch { msg.textContent = 'Sem internet agora.'; return; } }
         msg.textContent = 'Excluindo…'; const r = await cli.rpc('aluno_excluir', { p_token: tk });
         if (r.error) { msg.textContent = 'Não deu para excluir agora. Tente de novo.'; return; }
-        try { await cli.auth.signOut(); } catch { /* sem login */ }
+        try { await cli.auth.signOut({ scope: 'local' }); } catch { /* sem login */ }
       }
       localStorage.removeItem(KEY); fecha(); $('tabbar').hidden = true;
       vazio('Conta excluída', real ? 'Seus dados foram apagados. Obrigado por usar o Rizer Fit.' : 'Os dados deste celular foram apagados.');

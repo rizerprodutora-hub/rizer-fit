@@ -52,9 +52,10 @@
     <label>WhatsApp com DDD<input id="fFone" inputmode="tel" autocomplete="off" placeholder="71 99999-9999"></label>
     <label id="lbEmail" hidden>E-mail do aluno (opcional)<input id="fEmail" type="email" inputmode="email" autocomplete="off" placeholder="aluno@email.com"><small class="help">Com e-mail, o aluno entra no app com login e o plano fica salvo na conta dele.</small></label>
     <label>Plano contratado<select id="fPlano"></select></label>
+    <label id="lbValor">Valor por mês (só se for diferente da tabela)<input id="fValor" inputmode="decimal" autocomplete="off" placeholder="Valor da tabela"></label>
     <label>Válido até<input type="date" id="fAte"></label>
     <fieldset class="opc"><legend>Pagamento</legend>
-      <div class="seg" id="fStatus"><button type="button" data-v="ok">Pago</button><button type="button" data-v="pix">Aguardando Pix</button></div>
+      <div class="seg" id="fStatus"><button type="button" data-v="ok">Pago</button><button type="button" data-v="pix">Aguardando Pix</button><button type="button" data-v="gratis">Sem cobrança</button></div>
     </fieldset>
     <button class="btn btn--line btn--block wz__convite" type="button" id="soConvite">Só mandar o convite<small>O aluno responde a anamnese no app e você monta o plano depois</small></button>
   </section>

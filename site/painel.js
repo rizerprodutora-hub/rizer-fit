@@ -43,10 +43,13 @@
   const tipoDe = (contrato) => (contrato || '').split(':')[0];
   const temDieta = (c) => tipoDe(c) !== 'treino';
   const temTreino = (c) => tipoDe(c) !== 'dieta';
-  const precoMes = (c) => { const [k, pk] = c.split(':'); return F.planos[k]?.[pk] || 0; };
-  const nomeContrato = (c) => { const [k, pk] = c.split(':'); return `${F.planos[k]?.nome || ''} · ${F.periodos[pk]?.nome || ''}`; };
+  const precoMes = (c) => { const [k, pk, v] = String(c || '').split(':'); return v != null && v !== '' && Number.isFinite(+v) ? +v : F.planos[k]?.[pk] || 0; };
+  const baseContrato = (c) => String(c || 'combo:mensal').split(':').slice(0, 2).join(':'), valorProprio = (c) => String(c || '').split(':')[2];
+  const semCobranca = (c) => valorProprio(c) === '0';
+  const nomeContrato = (c) => { const [k, pk] = String(c || '').split(':'); return semCobranca(c) ? `${F.planos[k]?.nome || ''} · sem cobrança` : `${F.planos[k]?.nome || ''} · ${F.periodos[pk]?.nome || ''}`; };
 
   function status(a) {
+    if (semCobranca(a.contrato)) return ['ok', 'Sem cobrança'];
     if (a.status === 'pix') return ['pix', 'Aguardando Pix'];
     const d = diasPara(a.ate);
     return d < 0 ? ['venc', 'Vencido'] : d <= 7 ? ['quase', d === 0 ? 'Vence hoje' : `Vence em ${d}d`] : ['ok', 'Ativo'];
@@ -138,7 +141,7 @@
     return `<div class="pd pd--${p.k}">${avatar(p.a, 'av--sm')}<button class="pd__t" type="button" data-ficha="${p.a.id}" data-sub="${p.k === 'fb' ? 'feedback' : 'resumo'}"><b>${e(p.a.nome)}</b><small>${p.txt}</small></button>${b}</div>`;
   };
   const pagsDe = () => alunos.flatMap((a) => (a.pags || []).map((p) => ({ ...p, a }))).sort((x, y) => y.d.localeCompare(x.d));
-  const cobra = (a) => !a.plano?.eu && a.sit !== 'pedido'; // próprio plano e pedido ainda não aceito ficam fora das contas
+  const cobra = (a) => !a.plano?.eu && a.sit !== 'pedido' && !semCobranca(a.contrato); // próprio plano e pedido ainda não aceito ficam fora das contas
 
   // ---- evolução: tudo calculado dos dados salvos (pagamentos, status e registros do aluno), nada estimado
   const ultimosMeses = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (n - 1) + i); return d.toLocaleDateString('sv').slice(0, 7); });
@@ -578,7 +581,10 @@
   // ---------- nuvem (Supabase): login do profissional por link no e-mail + sincronização ----------
   // Sem login, tudo segue como antes (só neste navegador). Com login, os alunos vêm da conta e cada mudança sobe sozinha.
   const NV = window.NUVEM;
-  const sb = NV && window.supabase ? supabase.createClient(NV.url, NV.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
+  // login do painel guardado à parte: entrar ou sair no app do aluno (mesmo site) não derruba mais o profissional
+  const KAUTH = 'rf-painel-auth';
+  if (NV && !localStorage.getItem(KAUTH)) { const k0 = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k)); if (k0) localStorage.setItem(KAUTH, localStorage.getItem(k0)); }
+  const sb = NV && window.supabase ? supabase.createClient(NV.url, NV.chave, { auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: KAUTH } }) : null;
   let perfil = null, conta = null, contas = [], usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
   const NEG_KEY = () => 'rf-negocio-' + (usuario?.id || '');
   // troca de negócio: manda o que falta, troca o canal de avisos e carrega só os alunos do outro negócio
@@ -825,12 +831,14 @@
             ${perfil?.inscricao ? `<code class="cb__link">${e(base)}?p=${e(conta)}</code><div class="cb__row"><button class="btn btn--acc" type="button" data-insccopia>Copiar link</button><a class="btn btn--line" href="${Fit.wa('', `Faça sua inscrição comigo pelo Rizer Fit: ${base}?p=${conta}`)}" target="_blank" rel="noopener">Mandar no WhatsApp</a></div>
             <label>Pedidos novos por dia, no máximo<input id="cbInscMax" inputmode="numeric" value="${perfil?.inscricao_max || 10}"></label>` : ''}</div>
           <button class="btn btn--line btn--block" type="button" data-sincro>Sincronizar agora</button>
+          <details class="cb__senha"><summary>Criar ou trocar minha senha</summary><p class="help">Com senha você entra direto com e-mail e senha, sem esperar o link.</p><label>Nova senha (mínimo 8)<input id="cbNovaSenha" type="password" autocomplete="new-password" minlength="8"></label><button class="btn btn--acc btn--block" type="button" data-salvasenha>Salvar senha</button><p class="help" id="cbSenhaMsg"></p></details>
           <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>
           <details class="cb__del"><summary>Excluir minha conta</summary><p class="help">Apaga sua conta, todos os alunos, planos, treinos e mensagens. Não dá para desfazer.</p><label>Digite EXCLUIR para confirmar<input id="cbDel" autocomplete="off"></label><button class="btn btn--block cb__delbtn" type="button" data-excluirconta>Excluir minha conta</button></details>
           <p class="help"><a href="privacidade.html" target="_blank" rel="noopener"><u>Privacidade dos alunos</u></a></p>`
-        : `<h2>Entrar no seu painel</h2><p class="help">Seus alunos ficam salvos na nuvem, em qualquer celular ou computador. Sem senha: mandamos um link de acesso para o seu e-mail.</p>
+        : `<h2>Entrar no seu painel</h2><p class="help">Seus alunos ficam salvos na nuvem, em qualquer celular ou computador. Entre com e-mail e senha, ou deixe a senha vazia e receba um link no e-mail.</p>
           <label>Seu e-mail<input id="cbEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com"></label>
-          <button class="btn btn--acc btn--block" type="button" data-entrar>Receber link de acesso</button>
+          <label>Senha <small>(se já criou uma)</small><input id="cbSenha" type="password" autocomplete="current-password" placeholder="Deixe vazio para receber o link"></label>
+          <button class="btn btn--acc btn--block" type="button" data-entrar>Entrar</button>
           <p class="help" style="font-size:12px">Ao entrar, você concorda com os <a href="privacidade.html#termos" target="_blank" rel="noopener"><u>Termos de uso</u></a>. O Rizer Fit é uma ferramenta: os treinos e dietas que você monta são de sua responsabilidade como profissional habilitado.</p>
           <p class="help" id="cbMsg"></p>
           ${F.demo ? '<button class="btn btn--line btn--block" type="button" data-fecha>Só ver a demonstração</button><p class="help">Na demonstração, os alunos são de exemplo e nada vai para a sua conta.</p>' : ''}`;
@@ -860,11 +868,20 @@
     if (b.dataset.entrar != null) {
       const email = $('cbEmail').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Digite um e-mail válido'); return; }
+      const senha = $('cbSenha')?.value || '';
+      if (senha) { b.disabled = true; const r = await sb.auth.signInWithPassword({ email, password: senha }); b.disabled = false;
+        if (r.error) { $('cbMsg').textContent = /invalid/i.test(r.error.message) ? 'E-mail ou senha não conferem. Sem senha ainda? Deixe a senha vazia e receba o link.' : 'Não deu para entrar: ' + r.error.message; return; }
+        location.reload(); return; }
       b.disabled = true;
       const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
       b.disabled = false;
       if (error) { $('cbMsg').textContent = /rate|seconds|limit/i.test(error.message) ? 'Muitos pedidos seguidos. Espere um pouco e tente de novo.' : 'Não deu para mandar o link: ' + error.message; return; }
       $('cbMsg').innerHTML = `Pronto! Abra o e-mail que mandamos para <b>${e(email)}</b> e toque no link. Pode fechar esta tela.`;
+    }
+    if (b.dataset.salvasenha != null) {
+      const pw = $('cbNovaSenha').value; if (pw.length < 8) { $('cbSenhaMsg').textContent = 'Use pelo menos 8 caracteres.'; return; }
+      b.disabled = true; const { error } = await sb.auth.updateUser({ password: pw }); b.disabled = false;
+      $('cbSenhaMsg').textContent = error ? 'Não deu para salvar: ' + error.message : 'Senha salva. Da próxima vez, entre com e-mail e senha.'; if (!error) $('cbNovaSenha').value = ''; return;
     }
     if (b.dataset.avisos != null) { b.disabled = true; await ligarAvisos(false); abreConta(); return; }
     if (b.dataset.insccopia != null) { navigator.clipboard?.writeText(`${base}?p=${conta}`).then(() => toast('Link copiado'), () => toast('Não deu para copiar')); return; }
@@ -872,12 +889,12 @@
       if ($('cbDel').value.trim().toUpperCase() !== 'EXCLUIR') return toast('Digite EXCLUIR para confirmar');
       b.disabled = true; const r = await sb.rpc('conta_excluir'); b.disabled = false;
       if (r.error) return toast('Não deu para excluir agora. Tente de novo.');
-      try { await sb.auth.signOut(); } catch { /* já saiu */ }
+      try { await sb.auth.signOut({ scope: 'local' }); } catch { /* já saiu */ }
       Object.keys(localStorage).filter((k) => k.startsWith('rf-painel')).forEach((k) => localStorage.removeItem(k));
       alert('Conta excluída. Seus dados foram apagados.'); location.replace('../index.html'); return;
     }
     if (b.dataset.sincro != null) { await sincronizarAgora(); abreConta(); if (sincOk) toast('Tudo salvo na nuvem'); }
-    if (b.dataset.sair != null) { await sb.auth.signOut(); saiu(); }
+    if (b.dataset.sair != null) { await sb.auth.signOut({ scope: 'local' }); saiu(); }
     if (b.dataset.trocaconta) return trocarConta(b.dataset.trocaconta);
     if (b.dataset.perfil != null) {
       const marca = $('cbMarca').value.trim(); let zap = $('cbZap').value.replace(/\D/g, '');
@@ -899,7 +916,7 @@
     if (b.id === 'tema') { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); return aplicaTema(); }
     if (d.aba) return irAba(d.aba, d.filtro);
     if (d.negocios != null) return abreNegocios();
-    if (d.sairconta != null) { if (confirm('Sair da conta neste aparelho? Para voltar, é só entrar de novo com o seu e-mail.')) { clearTimeout(sincTimer); sincronizarAgora().finally(() => sb.auth.signOut().finally(saiu)); } return; }
+    if (d.sairconta != null) { if (confirm('Sair da conta neste aparelho? Para voltar, é só entrar de novo com o seu e-mail.')) { clearTimeout(sincTimer); sincronizarAgora().finally(() => sb.auth.signOut({ scope: 'local' }).finally(saiu)); } return; }
     if (d.filtro) { filtro = d.filtro; return draw(); }
     if (d.ficha) return abreFicha(d.ficha, d.sub);
     if (d.novo != null) return abrir(null);
@@ -978,7 +995,7 @@
     if (!ev.target.closest('#soConvite')) return;
     const nome = $('fNome').value.trim(); if (!nome) return toast('Escreva o nome do aluno');
     if (!conta && !F.demo) return toast('Para mandar convite, entre na sua conta (botão no topo)');
-    const contrato = $('fPlano').value, antes = alunos[idx];
+    juntaContrato(); const contrato = cur.contrato, antes = alunos[idx];
     const a = { ...(antes || {}), id: antes?.id || novoId(), token: antes?.token || novoId(), nome, fone: $('fFone').value.replace(/\D/g, ''), email: $('fEmail').value.trim().toLowerCase(), contrato, ate: $('fAte').value || ateDe(contrato), status: cur.status, plano: antes?.plano || {}, criado: antes?.criado || hoje(), editado: hoje(), sit: 'convite', sitNova: 'convite', anam: antes?.anam || {}, pags: antes?.pags || [] };
     if (antes) alunos[idx] = a; else alunos.unshift(a);
     save(); abreFicha(a.id); zap(a, conviteMsg(a));
@@ -999,7 +1016,7 @@
     if (!cur.treino.dias?.length) cur.treino.dias = [vazioDia()];
     dataManual = !!a;
     $('wzTitulo').textContent = a ? a.nome : 'Novo aluno';
-    $('fNome').value = cur.nome; $('fFone').value = cur.fone; $('fEmail').value = cur.email; $('lbEmail').hidden = !conta; $('fPlano').value = cur.contrato; $('fAte').value = cur.ate;
+    $('fNome').value = cur.nome; $('fFone').value = cur.fone; $('fEmail').value = cur.email; $('lbEmail').hidden = !conta; $('fPlano').value = baseContrato(cur.contrato); $('fAte').value = cur.ate; $('fValor').value = semCobranca(cur.contrato) ? '' : String(valorProprio(cur.contrato) ?? '').replace('.', ','); $('lbValor').hidden = !!cur.eu || semCobranca(cur.contrato);
     $('fAgua').value = String(cur.dieta.agua ?? '').replace('.', ','); $('fObs').value = cur.obs; $('fSupl').value = suplTxt(cur.dieta.suplementos);
     marcaStatus();
     $('wiz').classList.toggle('wz--eu', !!cur.eu); // plano para si: sem WhatsApp, pagamento nem convite
@@ -1009,14 +1026,15 @@
       const pk0 = Object.keys(F.periodos)[0], k0 = String(cur.contrato || '').split(':')[0];
       $('fPlano').innerHTML = cur.eu ? Object.entries(F.planos).map(([k, pl]) => `<option value="${k}:${pk0}">${e(pl.nome)}</option>`).join('')
         : Object.entries(F.planos).map(([k, pl]) => `<optgroup label="${e(pl.nome)}">${Object.entries(F.periodos).map(([pk, per]) => `<option value="${k}:${pk}">${e(pl.nome)} · ${e(per.nome)} (${Fit.brl(pl[pk])}/mês)</option>`).join('')}</optgroup>`).join('');
-      $('fPlano').value = cur.eu ? `${k0}:${pk0}` : cur.contrato; if (!$('fPlano').value) $('fPlano').selectedIndex = 0;
+      $('fPlano').value = cur.eu ? `${k0}:${pk0}` : baseContrato(cur.contrato); if (!$('fPlano').value) $('fPlano').selectedIndex = 0;
     }
     mostra('wiz');
     ir(p || (a ? 2 : 1));
   }
   function fechar() { const a = alunos[idx]; if (a) abreFicha(a.id, fsub === 'ficha' ? 'ficha' : 'resumo'); else irAba(aba); }
 
-  function marcaStatus() { $('fStatus').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === cur.status)); }
+  function marcaStatus() { const g = semCobranca(cur.contrato); $('fStatus').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', g ? b.dataset.v === 'gratis' : b.dataset.v === cur.status)); }
+  const juntaContrato = () => { const b = $('fPlano').value, g = $('fStatus').querySelector('[data-v="gratis"]')?.getAttribute('aria-pressed') === 'true', v = String($('fValor').value || '').replace(/[^\d,.]/g, '').replace(',', '.'); cur.contrato = b + (g ? ':0' : v && +v > 0 ? ':' + (+v) : ''); };
 
   function ir(p) {
     passo = p; $('err').textContent = '';
@@ -1034,8 +1052,9 @@
   $('fFone').oninput = (ev) => (cur.fone = ev.target.value);
   $('fEmail').oninput = (ev) => (cur.email = ev.target.value);
   $('fAte').oninput = (ev) => { cur.ate = ev.target.value; dataManual = true; };
-  $('fPlano').onchange = (ev) => { cur.contrato = ev.target.value; if (!dataManual) $('fAte').value = cur.ate = ateDe(cur.contrato); };
-  $('fStatus').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { cur.status = b.dataset.v; marcaStatus(); } };
+  $('fPlano').onchange = () => { juntaContrato(); if (!dataManual) $('fAte').value = cur.ate = ateDe(cur.contrato); };
+  $('fValor').oninput = () => juntaContrato();
+  $('fStatus').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.v === 'gratis') { cur.status = 'ok'; $('fStatus').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('lbValor').hidden = true; } else { cur.status = b.dataset.v; $('fStatus').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('lbValor').hidden = !!cur.eu; } juntaContrato(); };
 
   // ---- passo 2
   const campo = (rot, path, val, extra = '') => `<label>${rot}<input data-path="${path}" value="${e(val ?? '')}" ${extra}></label>`;
@@ -1381,8 +1400,9 @@
     if (erros.length) { $('err').textContent = erros.join('\n'); return false; }
     const tk = alunos[idx]?.token || novoId(), link = linkDe(tk, await Fit.encode(plano));
     const antes = alunos[idx] || {}, pags = [...(antes.pags || [])];
-    if (cur.status === 'ok' && (!alunos[idx] || antes.status === 'pix')) pags.push({ d: hoje(), v: valorPlano(cur.contrato), ref: nomeContrato(cur.contrato) });
+    if (cur.status === 'ok' && !semCobranca(cur.contrato) && (!alunos[idx] || antes.status === 'pix')) pags.push({ d: hoje(), v: valorPlano(cur.contrato), ref: nomeContrato(cur.contrato) });
     const a = { ...antes, pags, id: antes.id || novoId(), token: tk, nome: plano.nome, fone: cur.fone.replace(/\D/g, ''), email: cur.email.trim().toLowerCase(), contrato: cur.contrato, ate: cur.ate, status: cur.status, plano, link, criado: alunos[idx]?.criado || hoje(), editado: hoje(), ...(alunos[idx] ? {} : { sit: 'ativo', sitNova: 'ativo' }) };
+    if (a.sit === 'convite' && temPlano(a)) { a.sit = 'ativo'; a.sitNova = 'ativo'; toast('Plano liberado: o aluno já vê no app'); } // montou o plano = liberou (antes ficava preso em "em preparação")
     if (idx == null || !alunos[idx]) { alunos.unshift(a); idx = 0; } else alunos[idx] = a;
     save(); cur.link = link; $('wzTitulo').textContent = a.nome;
     return true;
