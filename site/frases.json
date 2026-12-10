@@ -1,47 +1,57 @@
 {
-  "_leia": "Frases dos lembretes do app do aluno. {nome} = primeiro nome, {treino} = próximo treino. Pode editar à vontade: a função lê este arquivo do site a cada envio. Cada lista precisa de pelo menos 1 frase.",
+  "_leia": "Frases dos lembretes do app do aluno: metade motivação, metade sarcasmo estilo Duolingo (sem ofender). {nome} = primeiro nome, {treino} = próximo treino. Pode editar à vontade: a função lê este arquivo do site a cada envio. Cada lista precisa de pelo menos 1 frase.",
   "manha_treino": [
     ["Bom dia, {nome}!", "Hoje é dia de {treino}. Já separa a roupa do treino."],
-    ["{treino} te esperando", "Um treino de cada vez. Hoje é esse."],
-    ["Bora, {nome}", "Quem treina de manhã ganha o dia. Quem treina à noite também. Só não vale não treinar."],
-    ["Seu treino de hoje", "{treino}. Abra o app e veja as cargas da última vez."],
+    ["{treino} te esperando", "Ele acordou cedo. E você?"],
     ["Constância > intensidade", "Não precisa ser o melhor treino da vida. Precisa ser o de hoje: {treino}."],
-    ["Bom dia!", "Seu corpo muda no que você repete. Hoje tem {treino}."],
+    ["Oi, sou seu treino 👋", "Só passando pra lembrar que eu existo. {treino}. Hoje."],
+    ["Seu corpo muda no que você repete", "Hoje tem {treino}. Bora repetir."],
+    ["Spoiler do seu dia", "Você vai treinar {treino} e sair se sentindo melhor. Confia."],
     ["{nome}, hoje tem treino", "{treino}. Tente bater uma carga da semana passada."],
-    ["Lembrete do dia", "Treino marcado: {treino}. Depois me conta como foi nas estrelas."],
-    ["Começa leve, termina forte", "{treino} hoje. O aquecimento é parte do treino."],
-    ["Mais um dia, mais uma série", "Sua próxima sessão: {treino}."]
+    ["Os halteres perguntaram de você", "Disse que hoje você aparece pro {treino}. Não me faz passar vergonha."],
+    ["Começa leve, termina forte", "{treino} hoje. O aquecimento também é treino."],
+    ["A desculpa de hoje já tá pronta?", "Guarda ela. Hoje é {treino} e ela não vai precisar."],
+    ["Mais um dia, mais uma série", "Sua próxima sessão: {treino}. Depois conta nas estrelas."],
+    ["Lembrete amigável 🙂", "Por enquanto amigável. {treino} hoje, combinado?"]
   ],
   "tarde_treino": [
     ["Ainda dá tempo, {nome}", "{treino} não foi marcado hoje. Até 30 minutos já contam."],
-    ["E o treino?", "Se o dia foi corrido, faça só os 3 primeiros exercícios. Feito é melhor que perfeito."],
-    ["Bora fechar o dia bem", "{treino} te esperando. Depois é banho e descanso."],
-    ["Só um lembrete", "Hoje ainda não teve treino. Seu eu de amanhã agradece."],
     ["Treino curto também vale", "Sem tempo? Faça metade das séries de {treino} e marque no app."],
-    ["{nome}, cadê você?", "Ainda dá para treinar hoje. Abra o app e comece pelo primeiro exercício."]
+    ["O sofá tá ganhando de 1 a 0", "Ainda dá pra virar esse jogo. {treino} te esperando."],
+    ["Esses lembretes não funcionam?", "Então vou parar de mandar… mentira. Bora, {nome}: {treino}."],
+    ["Bora fechar o dia bem", "{treino}, depois banho e descanso. Ordem perfeita."],
+    ["Seu eu de amanhã mandou recado", "\"Treina hoje, por favor.\" Assinado: você, com menos culpa."],
+    ["Fiquei te esperando o dia todo", "Tá tudo bem. Ainda dá pra aparecer no {treino}. 🥲"],
+    ["{nome}, cadê você?", "Abra o app e comece pelo primeiro exercício. O resto vem."]
   ],
   "volta": [
     ["Sentimos sua falta, {nome}", "Faz uns dias sem treino. Volta com {treino}, sem pressa e sem culpa."],
     ["Recomeçar é normal", "Todo mundo para às vezes. O que importa é voltar. Que tal hoje?"],
-    ["Um passo de cada vez", "Volte com carga mais leve. O importante é quebrar a pausa."],
-    ["Bora voltar?", "Seu plano continua aqui: {treino} é o próximo."]
+    ["Seu treino tá triste 😢", "Ele olha pra porta todo dia esperando você. Volta com {treino}?"],
+    ["Ok, a gente precisa conversar", "Faz dias que você sumiu. Vamos com carga leve hoje: {treino}."],
+    ["Não vou desistir de você", "Mesmo que você tenha desistido do {treino} essa semana. Bora voltar?"],
+    ["Um passo de cada vez", "Volte com carga mais leve. O importante é quebrar a pausa."]
   ],
   "parabens": [
     ["Mandou bem, {nome}!", "Treino feito hoje. Agora é comer bem e dormir."],
+    ["Quem é você e o que fez com o preguiçoso?", "Treino feito! Tô orgulhoso. Não vou mentir."],
+    ["Dia ganho 🏆", "Você treinou hoje. Beba água e descanse."],
     ["Treino concluído", "Mais um dia na conta. É assim que o resultado aparece."],
-    ["Dia ganho", "Você treinou hoje. Beba água e descanse."]
+    ["Olha só quem treinou", "Pode se achar um pouquinho hoje. Merecido."]
   ],
   "manha_dieta": [
     ["Bom dia, {nome}!", "Café da manhã do plano é o primeiro passo do dia. Marque no app quando comer."],
     ["Dia novo, prato certo", "Siga o plano hoje. Se sair, anote: sua equipe ajusta com você."],
-    ["Lembrete do dia", "Deixe as refeições do dia planejadas. Fica bem mais fácil seguir."],
+    ["O pão de queijo da padaria mandou oi", "Diz que hoje não. Seu plano tem coisa melhor."],
     ["{nome}, bora", "Não precisa ser perfeito. Precisa ser na maior parte das vezes."],
-    ["Começa com água", "Um copo de água agora e o café da manhã do plano. Bom dia!"]
+    ["Começa com água", "Um copo agora e o café da manhã do plano. Seu corpo agradece."],
+    ["Seu plano alimentar se sente ignorado", "Dá uma olhadinha nele hoje. Ele fica feliz."]
   ],
   "tarde_dieta": [
     ["Como foi o dia?", "Marque as refeições que você fez. Ajuda sua equipe a ver o que funciona."],
-    ["Água em dia?", "Confira sua garrafa no app. Ainda dá tempo de bater a meta."],
+    ["Sua garrafa de água tá com saudade", "Ela tá aí, cheia, te olhando. Bate a meta no app."],
     ["Jantar do plano", "Falta pouco para fechar o dia bem. Abra o app e veja o jantar."],
-    ["Saiu do plano hoje?", "Sem drama: anote em \"Comi fora do plano\". Amanhã é outro dia."]
+    ["Saiu do plano hoje?", "Sem drama: anote em \"Comi fora do plano\". Amanhã é outro dia."],
+    ["O delivery não é refeição do plano", "Por mais que ele insista. Confere o jantar no app."]
   ]
 }
