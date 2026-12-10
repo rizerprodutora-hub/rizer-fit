@@ -687,6 +687,7 @@
         : `<h2>Entrar no seu painel</h2><p class="help">Seus alunos ficam salvos na nuvem, em qualquer celular ou computador. Sem senha: mandamos um link de acesso para o seu e-mail.</p>
           <label>Seu e-mail<input id="cbEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com"></label>
           <button class="btn btn--acc btn--block" type="button" data-entrar>Receber link de acesso</button>
+          <p class="help" style="font-size:12px">Ao entrar, você concorda com os <a href="privacidade.html#termos" target="_blank" rel="noopener"><u>Termos de uso</u></a>. O Rizer Fit é uma ferramenta: os treinos e dietas que você monta são de sua responsabilidade como profissional habilitado.</p>
           <p class="help" id="cbMsg"></p>
           ${F.demo ? '<button class="btn btn--line btn--block" type="button" data-fecha>Só ver a demonstração</button><p class="help">Na demonstração, os alunos são de exemplo e nada vai para a sua conta.</p>' : ''}`;
     box.hidden = false;

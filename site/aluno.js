@@ -160,7 +160,9 @@
     return new Promise((pronto) => {
       app.innerHTML = `<section class="lgpd"><h1>Antes de começar</h1>
         <p>Para <b>${e(nuvem.marca || 'sua equipe')}</b> acompanhar sua evolução, este app envia para ela ${nuvem.situacao && nuvem.situacao !== 'ativo' ? 'suas respostas sobre saúde e rotina, ' : ''}os treinos que você fizer, seu peso, as refeições fora do plano e as mensagens que você escrever.</p>
-        <p>Só a sua equipe vê esses dados. Você pode pedir para apagar quando quiser. <a href="privacidade.html" target="_blank" rel="noopener"><u>Como seus dados são cuidados</u></a></p>
+        <p>Só a sua equipe vê esses dados. Você pode pedir para apagar quando quiser.</p>
+        <p class="lgpd__aviso">O Rizer Fit é só a ferramenta: quem monta seu treino e sua dieta é <b>${e(nuvem.marca || 'sua equipe')}</b>. Antes de começar, confira com um médico se você pode treinar, e pare se sentir dor ou mal-estar.</p>
+        <p style="font-size:13px">Ao continuar, você concorda com os <a href="privacidade.html#termos" target="_blank" rel="noopener"><u>Termos de uso e a Privacidade</u></a>.</p>
         <button class="btn btn--acc btn--block btn--big" data-aceito>Concordo e continuar</button>
         <button class="btn btn--line btn--block" data-agoranao>Agora não (fica só no meu celular)</button></section>`;
       app.onclick = async (ev) => {
@@ -773,11 +775,37 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const reg = pushOk() && await navigator.serviceWorker.getRegistration('sw.js'), sub = reg && await reg.pushManager.getSubscription();
     if (sub) { await sb.rpc('aluno_push_sair', { p_token: tk, p_endpoint: sub.endpoint }); }
   }
+  // ---- Meu profissional: quem acompanha, linha do tempo, encerrar/retomar e como adicionar outro (nada é apagado)
+  async function meuProfissional(bx) {
+    bx.innerHTML = '<p class="mut">Carregando…</p>';
+    const { data: p, error } = await sb.rpc('aluno_perfil', { p_token: tk });
+    if (error || !p) { bx.innerHTML = '<p class="mut">Sem internet agora. Tente de novo.</p>'; return; }
+    const dt = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const ICO = { inicio: '🤝', plano: '📝', treinos: '🏋️', encerrou: '⏸️' };
+    const zap = p.whatsapp ? `https://wa.me/${p.whatsapp}?text=${encodeURIComponent('Oi! Sou ' + primeiro + ', seu aluno no Rizer Fit.')}` : '';
+    const convite = `Oi! Uso o Rizer Fit para treino e dieta.${p.email ? ` Pode me cadastrar com o e-mail ${p.email}?` : ''} Assim você monta meu plano direto no app e meu histórico continua comigo.`;
+    bx.innerHTML = `<p class="profbox__st">${p.encerrado ? `<b>Acompanhamento encerrado em ${dt(p.encerrado)}.</b> Seu histórico e o último plano continuam aqui. A equipe não altera mais seu plano.` : `Acompanha você desde <b>${dt(p.desde)}</b>.`}</p>
+      ${zap ? `<a class="btn btn--line btn--block" href="${zap}" target="_blank" rel="noopener">${Fit.emo('celular')} Falar no WhatsApp</a>` : ''}
+      <p class="profbox__t">Linha do tempo</p>
+      <ol class="linha">${p.linha.map((x) => `<li><i>${ICO[x.tipo] || '•'}</i><span><b>${e(x.txt)}</b><small>${dt(x.quando)}</small></span></li>`).join('')}</ol>
+      ${p.outros.length ? `<p class="profbox__t">Seus outros acompanhamentos</p>${p.outros.map((o) => `<a class="linha__outro" href="aluno.html?t=${e(o.token)}"><b>${e(o.marca)}</b><small>desde ${dt(o.desde)}${o.encerrado ? ' · encerrado' : ''}</small></a>`).join('')}` : ''}
+      <details class="profbox__mais"><summary>Adicionar outro profissional</summary><p>Passe seu e-mail para o novo profissional. Quando ele te cadastrar no Rizer Fit, o plano novo aparece aqui junto deste, e todo o seu histórico continua com você.</p>
+        <a class="btn btn--line btn--block" href="https://wa.me/?text=${encodeURIComponent(convite)}" target="_blank" rel="noopener">Mandar convite pelo WhatsApp</a></details>
+      <button type="button" class="btn btn--line btn--block profbox__enc" id="profEnc">${p.encerrado ? 'Retomar acompanhamento' : 'Encerrar acompanhamento'}</button>`;
+    $('profEnc').onclick = async () => {
+      const sim = !p.encerrado;
+      if (sim && !confirm(`Encerrar o acompanhamento com ${p.marca}?\n\nA equipe para de alterar seu plano. Você continua com o último plano, seus treinos e todo o histórico. Dá para retomar quando quiser.`)) return;
+      const r = await sb.rpc('aluno_encerrar', { p_token: tk, p_sim: sim });
+      if (r.error) return toast('Não deu agora. Tente de novo.');
+      if (!sim) Sons.meta(); toast(sim ? 'Acompanhamento encerrado. Nada foi apagado.' : 'Acompanhamento retomado'); meuProfissional(bx);
+    };
+  }
   function config() {
     let el = $('sheet'); if (!el) { el = document.createElement('div'); el.id = 'sheet'; el.className = 'sheet'; document.body.appendChild(el); }
     const real = !!(tk && sb);
     el.innerHTML = `<div class="sheet__in cfgs" role="dialog" aria-modal="true" aria-label="Configurações"><header class="sheet__h"><span><small>${e(P.nome)}</small><b>Configurações</b></span><button type="button" class="sheet__x" data-sheetx aria-label="Fechar">×</button></header>
       <label class="cfgs__foto"><span class="cfgs__av">${st.foto ? `<img src="${st.foto}" alt="">` : e(primeiro[0] || '?')}</span><span><b>Sua foto</b><small>${real ? 'Sua equipe vê esta foto no painel.' : 'Fica só neste celular.'}</small></span><input type="file" accept="image/*" id="cfgFoto" hidden></label>
+      ${real ? `<button type="button" class="prof" id="cfgProf"><span class="prof__av">${e((nuvem?.marca || 'E')[0])}</span><span><small>Meu profissional</small><b>${e(nuvem?.marca || 'Sua equipe')}</b></span><span class="prof__seta" aria-hidden="true">›</span></button><div class="profbox" id="profBox" hidden></div>` : ''}
       ${real ? (nuvem?.vinculado ? '<p class="cfgs__ok">Seu acesso está salvo no seu e-mail. Em outro celular, abra o Rizer Fit e toque em "Tenho um convite".</p>' : acessoForm('Assim você entra em qualquer celular e ninguém mais abre seu plano pelo link.')) : ''}
       <label class="cfgs__t"><input type="checkbox" id="cfgPeso"${st.ocultaPeso ? ' checked' : ''}> Não quero ver meu peso e medidas</label>
       <div class="apar"><small>Aparência</small>
@@ -798,6 +826,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       catch (err) { ev.target.checked = !liga; msg.textContent = err.message || 'Não deu agora. Tente de novo.'; }
       ev.target.disabled = false;
     };
+    if ($('cfgProf')) $('cfgProf').onclick = () => { const bx = $('profBox'); bx.hidden = !bx.hidden; if (!bx.hidden) meuProfissional(bx); };
     $('cfgSons').onchange = (ev) => { Sons.liga(ev.target.checked); if (ev.target.checked) Sons.comi(); };
     document.querySelectorAll('.apar [data-fundo]').forEach((b) => b.onclick = () => { localStorage.setItem('rf-tema', b.dataset.fundo); aplicaTema(); aplicaCor(); document.querySelectorAll('.apar [data-fundo]').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); });
     document.querySelectorAll('.apar [data-cor]').forEach((b) => b.onclick = () => { localStorage.setItem('rf-cor', b.dataset.cor); aplicaCor(); Sons.serie(); document.querySelectorAll('.apar [data-cor]').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
