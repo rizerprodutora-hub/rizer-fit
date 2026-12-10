@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rizer Fit · treino e dieta no celular</title>
 <meta name="description" content="App de treino e dieta: o aluno recebe o plano num link, o profissional acompanha tudo pelo painel.">
-<meta name="theme-color" content="#0B0D0F">
+<meta name="theme-color" content="#2340F5">
 <link rel="icon" type="image/png" sizes="192x192" href="img/aluno-192.png">
 <link rel="apple-touch-icon" href="img/aluno-apple.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,18 +13,19 @@
 <link rel="stylesheet" href="fit.css">
 <style>
   /* tela de entrada do rizerfit.site: só duas portas (a vitrine de exemplo ficou em bio.html, para a futura página de vendas) */
+  :root{--bg:#2340F5;--acc:#FFFFFF;--mut:rgba(255,255,255,.78)} /* azul da marca, como o resto do Rizer Fit */
   body{display:grid;place-items:center;padding:28px 18px calc(28px + env(safe-area-inset-bottom))}
   .ent{width:min(100%,420px);display:grid;gap:28px}
   .ent__marca{text-align:center}
   .ent__marca h1{font:800 34px var(--h);letter-spacing:-.03em}
-  .ent__marca h1 span{color:var(--acc)}
+  .ent__marca h1 span{opacity:.75}
   .ent__marca p{color:var(--mut);margin-top:6px}
   .ent__portas{display:grid;gap:12px}
-  .porta{display:grid;grid-template-columns:52px 1fr 20px;align-items:center;gap:14px;padding:18px;border-radius:var(--r);background:var(--surf);border:1px solid var(--line);transition:border-color .2s,transform .2s var(--ease)}
+  .porta{display:grid;grid-template-columns:52px 1fr 20px;align-items:center;gap:14px;padding:18px;border-radius:var(--r);background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.22);transition:border-color .2s,transform .2s var(--ease)}
   .porta:hover{border-color:var(--acc)}
   .porta:active{transform:scale(.98)}
-  .porta__ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--elev)}
-  .porta__ic svg{width:26px;height:26px;fill:var(--acc)}
+  .porta__ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#fff}
+  .porta__ic svg{width:26px;height:26px;fill:#2340F5}
   .porta b{display:block;font:700 18px var(--h)}
   .porta small{display:block;color:var(--mut);font-size:14px;line-height:1.4;margin-top:2px}
   .porta__seta{color:var(--mut);font-size:20px}
