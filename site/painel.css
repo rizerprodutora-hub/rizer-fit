@@ -479,3 +479,7 @@ html:not(.claro) .sm__bar--d i{background:linear-gradient(90deg,#9AA3B2,#fff)}
 @media (min-width:640px){.sm__g{grid-template-columns:1fr 1fr}.pv--largo .sm__g{grid-template-columns:1fr}}
 @media (min-width:1280px){.pv--largo .sm__g{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.sm__bar i{animation:none}}
+/* senha do profissional */
+.cb__senha{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf);display:grid;gap:10px}
+.cb__senha summary{cursor:pointer;font:700 15px var(--h);color:var(--acc)}
+.cb__senha[open] summary{margin-bottom:4px}
