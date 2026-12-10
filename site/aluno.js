@@ -220,6 +220,7 @@
     ['sono', 'todos', 'Quantas horas você dorme por noite?', 'opc', ['Menos de 5', '5 a 6', '7 a 8', 'Mais de 8']],
     ['restricoes', 'dieta', 'Tem alergia ou intolerância a algum alimento?', 'txt', 'Ex.: lactose. Se não tiver, escreva "não"'],
     ['naoCome', 'dieta', 'O que você não come de jeito nenhum?', 'txt', 'Ex.: peixe, fígado. Se come de tudo, escreva "nada"'],
+    ['gosta', 'dieta', 'Quais alimentos você mais gosta de comer? Pode incluir doces.', 'txt', 'Ex.: pão, açaí, chocolate, pizza, brigadeiro'],
     ['refeicoes', 'dieta', 'Quantas refeições você faz por dia?', 'opc', ['2', '3', '4', '5', '6 ou mais']],
     ['diaTipico', 'dieta', 'Conte um dia normal: o que você come hoje?', 'txt', 'Café, almoço, lanche e jantar'],
     ['agua', 'dieta', 'Quanta água você bebe por dia?', 'opc', ['Menos de 1 litro', '1 a 2 litros', '2 a 3 litros', 'Mais de 3 litros']],
@@ -230,6 +231,8 @@
     ['local', 'treino', 'Onde você vai treinar?', 'opc', ['Academia', 'Em casa, com alguns pesos', 'Em casa, sem nada', 'Ao ar livre']],
     ['lesoes', 'treino', 'Tem alguma lesão ou dor?', 'txt', 'Ex.: dor no joelho direito. Se não tiver, escreva "não"'],
     ['parq', 'treino', 'Triagem de saúde antes de treinar', 'parq'],
+    ['hormonios', 'todos', 'Você usa ou pensa em usar hormônios ou remédios para emagrecer (ex.: Mounjaro, Ozempic)?', 'opc', ['Não uso e não penso em usar', 'Já uso', 'Penso em usar', 'Outro', 'Prefiro não dizer']],
+    ['remedios', 'todos', 'Usa algum remédio? Inclua os de uso contínuo e os de tarja preta.', 'txt', 'Ex.: Mounjaro, testosterona, anticoncepcional, antidepressivo. Se não usa nenhum, escreva "nenhum"'],
     ['obs', 'todos', 'Quer contar mais alguma coisa?', 'txt', 'Opcional']
   ];
   function anamnese() {
@@ -240,7 +243,7 @@
       const BL = { todos: 'Sobre você', dieta: 'Sobre a alimentação', treino: 'Sobre o treino' };
       const tela = () => {
         const [k, b, q, t, o] = L[i], v = r[k];
-        const campo = t === 'opc' ? `<div class="anam__ops">${o.map((x) => `<button type="button" class="anam__op" data-op="${e(x)}" aria-pressed="${v === x}">${e(x)}</button>`).join('')}</div>`
+        const campo = t === 'opc' ? `<div class="anam__ops">${o.map((x) => `<button type="button" class="anam__op" data-op="${e(x)}" aria-pressed="${v === x || (x === 'Outro' && String(v || '').startsWith('Outro'))}">${e(x)}</button>`).join('')}</div>${o.includes('Outro') ? `<input class="anam__in" id="aOutro" placeholder="Escreva aqui" maxlength="200" value="${e(String(v || '').startsWith('Outro: ') ? v.slice(7) : '')}"${String(v || '').startsWith('Outro') ? '' : ' hidden'}>` : ''}`
           : t === 'num' ? `<input class="anam__in" id="aIn" inputmode="decimal" placeholder="${e(o)}" value="${e(v ?? '')}">`
           : t === 'parq' ? `<p class="anam__p">Responda com sinceridade. Se alguma for "sim", sua equipe vai pedir uma liberação médica antes de começar.</p>${PARQ.map((pq, j) => `<div class="parq"><span>${e(pq)}</span><div>${['nao', 'sim'].map((x) => `<button type="button" data-pq="${j}.${x}" aria-pressed="${(v || [])[j] === x}">${x === 'sim' ? 'Sim' : 'Não'}</button>`).join('')}</div></div>`).join('')}`
           : `<textarea class="anam__in" id="aIn" rows="4" maxlength="600" placeholder="${e(o)}">${e(v ?? '')}</textarea>`;
@@ -254,6 +257,7 @@
         if (t === 'num') { let n = parseFloat((inp.value || '').replace(',', '.')); if (k === 'altura' && n > 0 && n < 3) n = Math.round(n * 100); if (!(n >= lim[0] && n <= lim[1])) return `Digite um número entre ${lim[0]} e ${lim[1]}.`; r[k] = String(n).replace('.', ','); }
         if (t === 'txt') { const x = inp.value.trim(); if (!x && k !== 'obs') return 'Escreva uma resposta curta (pode ser "não").'; r[k] = x; }
         if (t === 'opc' && !r[k]) return 'Escolha uma opção.';
+        if (t === 'opc' && String(r[k]).startsWith('Outro')) { const x = ($('aOutro')?.value || '').trim(); if (!x) return 'Escreva qual é.'; r[k] = 'Outro: ' + x; }
         if (t === 'parq' && (r.parq || []).filter(Boolean).length < PARQ.length) return 'Responda as 7 perguntas.';
         return '';
       };
@@ -269,7 +273,8 @@
       app.onclick = (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         const [k, , , t] = L[i];
-        if (b.dataset.op != null) { r[k] = b.dataset.op; guarda(); app.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', x === b)); setTimeout(() => { if (i < L.length - 1) { i++; guarda(); tela(); } }, 180); return; }
+        if (b.dataset.op === 'Outro' && $('aOutro')) { r[k] = 'Outro'; guarda(); app.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('aOutro').hidden = false; $('aOutro').focus(); return; }
+        if (b.dataset.op != null) { r[k] = b.dataset.op; guarda(); if ($('aOutro')) $('aOutro').hidden = true; app.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', x === b)); setTimeout(() => { if (i < L.length - 1) { i++; guarda(); tela(); } }, 180); return; }
         if (b.dataset.pq) { const [j, x] = b.dataset.pq.split('.'); (r.parq ||= [])[+j] = x; guarda(); b.parentNode.querySelectorAll('button').forEach((y) => y.setAttribute('aria-pressed', y === b)); return; }
         if (b.dataset.av === '-1') { if (t !== 'opc' && t !== 'parq' && $('aIn')) r[k] = $('aIn').value.trim(); i = Math.max(0, i - 1); guarda(); return tela(); }
         if (b.dataset.av === '1') { const err = valida(); if (err) { $('aErr').textContent = err; return; } guarda(); if (i < L.length - 1) { i++; guarda(); scrollTo(0, 0); return tela(); } envia(); }
