@@ -137,8 +137,34 @@
       : `<button class="pd__b" type="button" data-chamar="${p.a.id}">Chamar</button>`;
     return `<div class="pd pd--${p.k}">${avatar(p.a, 'av--sm')}<button class="pd__t" type="button" data-ficha="${p.a.id}" data-sub="${p.k === 'fb' ? 'feedback' : 'resumo'}"><b>${e(p.a.nome)}</b><small>${p.txt}</small></button>${b}</div>`;
   };
-  const kpi = (t, v, sub, dest, filt) => `<button class="kp__i" type="button" data-aba="${dest}"${filt ? ` data-filtro="${filt}"` : ''}><small>${t}</small><b class="num">${v}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
   const pagsDe = () => alunos.flatMap((a) => (a.pags || []).map((p) => ({ ...p, a }))).sort((x, y) => y.d.localeCompare(x.d));
+  const cobra = (a) => !a.plano?.eu && a.sit !== 'pedido'; // próprio plano e pedido ainda não aceito ficam fora das contas
+
+  // ---- evolução: tudo calculado dos dados salvos (pagamentos, status e registros do aluno), nada estimado
+  const ultimosMeses = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (n - 1) + i); return d.toLocaleDateString('sv').slice(0, 7); });
+  const idxMes = (k) => +k.slice(0, 4) * 12 + +k.slice(5, 7);
+  const entrouNoMes = (k) => pagsDe().filter((p) => mesKey(p.d) === k).reduce((t, p) => t + p.v, 0);
+  // ativo no mês: no mês de hoje, plano em dia; nos meses antes, um pagamento cobria aquele mês (pago no mês ou dentro do período do plano)
+  const ativoNoMes = (a, k) => {
+    if (!cobra(a)) return false;
+    if (k === mesKey(hoje())) return ativo(a);
+    const m = meses(a.contrato), alvo = idxMes(k);
+    return (a.pags || []).some((p) => { const ini = idxMes(mesKey(p.d)); return alvo >= ini && alvo < ini + m; });
+  };
+  const ativosNoMes = (k) => alunos.filter((a) => ativoNoMes(a, k)).length;
+  // seta + percentual em relação ao mês anterior (sem mês anterior não tem comparação)
+  const variacao = (agora, antes, mesAntes, dinheiro) => {
+    if (!antes && !agora) return '';
+    if (!antes) return `<span class="vr vr--novo">novo · sem ${dinheiro ? 'entrada' : 'alunos'} em ${mesAntes}</span>`;
+    const dif = agora - antes, pct = Math.round((dif / antes) * 100);
+    if (!dif) return `<span class="vr vr--igual">= igual a ${mesAntes}</span>`;
+    const quanto = dinheiro ? Fit.brl(Math.abs(dif)) : `${Math.abs(dif)} ${Math.abs(dif) === 1 ? 'aluno' : 'alunos'}`;
+    return `<span class="vr vr--${dif > 0 ? 'sobe' : 'desce'}" aria-label="${dif > 0 ? 'mais' : 'menos'} que em ${mesAntes}"><i aria-hidden="true">${dif > 0 ? '▲' : '▼'}</i> ${dif > 0 ? '+' : '−'}${Math.abs(pct)}% <small>${dif > 0 ? '+' : '−'}${quanto} vs ${mesAntes}</small></span>`;
+  };
+  const curto = (v) => (v >= 1000 ? virgula(v / 1000).replace(',0', '') + ' mil' : String(Math.round(v)));
+  // gráfico de barras dos últimos meses (o mês de hoje em destaque)
+  const barras = (ms, vals, fmt, cls) => { const mx = Math.max(1, ...vals), mk = mesKey(hoje());
+    return `<div class="mbars ${cls || ''}" role="img" aria-label="${ms.map((k, i) => `${nomeMes(k)}: ${fmt(vals[i])}`).join(', ')}">${ms.map((k, i) => `<span class="${k === mk ? 'is-now' : ''}"><em class="num">${vals[i] ? fmt(vals[i]) : ''}</em><i style="--h:${(vals[i] / mx) * 100}%;--d:${i * 0.06}s"></i><small>${nomeMes(k, 'short')}</small></span>`).join('')}</div>`; };
 
   // ---- Início
   // passo a passo do primeiro uso (some quando a conta já tem aluno)
@@ -160,30 +186,110 @@
   // dia 100%: todas as refeições do plano marcadas e água na meta (mesmo critério do servidor, dia_100)
   const fechouDieta = (a, dia) => { const x = (a.dias || []).find((y) => y.dia === dia), ref = +x?.ref || 0, meta = +x?.meta || 0;
     return !!x && ref > 0 && new Set((x.comi || []).map(Number).filter((i) => i >= 0 && i < ref)).size >= ref && (meta <= 0 || (+x.agua || 0) >= meta); };
-  const nomes = (l) => l.slice(0, 4).map((a) => e(primeiro(a))).join(', ') + (l.length > 4 ? ` e mais ${l.length - 4}` : '');
-  function hojeHtml(hj, treinaram) {
-    const ontem = new Date(Date.now() - 864e5).toLocaleDateString('sv');
-    const comTreino = alunos.filter((a) => !a.plano?.eu && (a.sit || 'ativo') === 'ativo' && ativo(a) && temTreino(a.contrato));
-    const faltam = comTreino.filter((a) => !treinaram.includes(a));
-    const comDieta = alunos.filter((a) => !a.plano?.eu && (a.sit || 'ativo') === 'ativo' && temDieta(a.contrato));
-    const d100 = comDieta.filter((a) => fechouDieta(a, hj)), d100o = comDieta.filter((a) => fechouDieta(a, ontem));
-    const treino = treinaram.length ? `<section class="sec"><h2>Treinaram hoje</h2><div class="faces">${treinaram.map((a) => `<button type="button" data-ficha="${a.id}" data-sub="progresso">${avatar(a, 'av--lg')}<small>${e(primeiro(a))}</small></button>`).join('')}</div>${faltam.length ? `<p class="help">Ainda não treinaram hoje: ${nomes(faltam)}.</p>` : comTreino.length ? '<p class="help">Todos os alunos com treino já treinaram hoje.</p>' : ''}</section>`
-      : comTreino.length ? `<section class="sec"><h2>Treino de hoje</h2><p class="help">Ninguém registrou treino ainda hoje (${comTreino.length} ${comTreino.length > 1 ? 'alunos com treino' : 'aluno com treino'}).</p></section>` : '';
-    const dieta = d100.length || d100o.length ? `<section class="sec"><h2>Dieta 100%</h2><p class="help">${d100.length ? `<b>Hoje:</b> ${nomes(d100)}. ` : ''}${d100o.length ? `<b>Ontem:</b> ${nomes(d100o)}.` : ''}</p></section>` : '';
-    return treino + dieta;
+  const ultimos7 = () => Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (6 - i) * 864e5).toLocaleDateString('sv'));
+  const emAcompanhamento = (a) => cobra(a) && (a.sit || 'ativo') === 'ativo';
+  const aReceber = () => alunos.filter((a) => cobra(a) && ['pix', 'quase', 'venc'].includes(status(a)[0]));
+  // rosto com selo (ex.: 4x na semana); "apagado" para quem ainda não treinou
+  const rosto = (a, selo, sub, apagado) => `<button type="button" class="${apagado ? 'is-off' : ''}" data-ficha="${a.id}" data-sub="${sub}">${avatar(a, 'av--lg')}${selo ? `<i class="num">${selo}</i>` : ''}<small>${e(primeiro(a))}</small></button>`;
+
+  // semana: quem treinou e quem não treinou, quem fechou 100% da dieta (critério do servidor, dia_100)
+  function semanaHtml(hj) {
+    const sem = ultimos7();
+    const comTreino = alunos.filter((a) => emAcompanhamento(a) && ativo(a) && temTreino(a.contrato));
+    const vezes = (a) => new Set(treinos(a).map((x) => diaKey(x.d)).filter((d) => sem.includes(d))).size;
+    const foram = comTreino.filter((a) => vezes(a)).sort((x, y) => vezes(y) - vezes(x)), faltam = comTreino.filter((a) => !vezes(a));
+    const comDieta = alunos.filter((a) => emAcompanhamento(a) && temDieta(a.contrato));
+    const dias100 = (a) => sem.filter((d) => fechouDieta(a, d)).length;
+    const d100 = comDieta.filter((a) => dias100(a)).sort((x, y) => dias100(y) - dias100(x)), hoje100 = comDieta.filter((a) => fechouDieta(a, hj)).length;
+    if (!comTreino.length && !comDieta.length) return '';
+    const treino = comTreino.length ? `<div class="sm__b">
+        <div class="sm__h"><h3>Treino</h3><b class="num">${foram.length}<small>/${comTreino.length}</small></b></div>
+        <div class="sm__bar" role="img" aria-label="${foram.length} de ${comTreino.length} treinaram"><i style="--p:${(foram.length / comTreino.length) * 100}%"></i></div>
+        ${foram.length ? `<p class="sm__l">Treinaram</p><div class="faces">${foram.map((a) => rosto(a, `${vezes(a)}x`, 'progresso')).join('')}</div>` : ''}
+        ${faltam.length ? `<p class="sm__l">Não treinaram</p><div class="faces">${faltam.map((a) => rosto(a, '', 'resumo', true)).join('')}</div>` : '<p class="help">Todos os alunos com treino treinaram nesta semana.</p>'}
+      </div>` : '';
+    const dieta = comDieta.length ? `<div class="sm__b">
+        <div class="sm__h"><h3>Dieta 100%</h3><b class="num">${d100.length}<small>/${comDieta.length}</small></b></div>
+        <div class="sm__bar sm__bar--d" role="img" aria-label="${d100.length} de ${comDieta.length} fecharam a dieta pelo menos um dia"><i style="--p:${(d100.length / comDieta.length) * 100}%"></i></div>
+        ${d100.length ? `<div class="faces">${d100.map((a) => rosto(a, `${dias100(a)}d`, 'resumo')).join('')}</div><p class="help">${hoje100 ? `${hoje100} ${hoje100 > 1 ? 'fecharam' : 'fechou'} hoje. ` : ''}O número é quantos dias da semana a pessoa marcou todas as refeições e a água.</p>`
+          : '<p class="vz">Ninguém fechou 100% da dieta nesta semana ainda. Conta quando o aluno marca todas as refeições e a água no app.</p>'}
+      </div>` : '';
+    return `<section class="sec card2 sm"><div class="sec__h"><h2>Últimos 7 dias</h2><small>${dataBR(sem[0]).slice(0, 5)} a ${dataBR(sem[6]).slice(0, 5)}</small></div><div class="sm__g">${treino}${dieta}</div></section>`;
   }
+
+  // dinheiro do mês: o que entrou (verde, grande) e, à parte, o que falta receber
+  function heroHtml(mk, mAnt, link = true) {
+    const fat = entrouNoMes(mk), antes = entrouNoMes(mAnt), rec = aReceber(), falta = rec.reduce((t, a) => t + valorPlano(a.contrato), 0);
+    const recorr = alunos.filter((a) => ativo(a) && cobra(a)).reduce((t, a) => t + precoMes(a.contrato), 0);
+    return `<${link ? 'button type="button" data-aba="financeiro"' : 'div'} class="hero">
+        <small class="hero__k">Entrou em ${nomeMes(mk)}</small>
+        <b class="hero__v num">${Fit.brl(fat)}</b>
+        ${variacao(fat, antes, nomeMes(mAnt), true) || '<span class="vr vr--novo">Os pagamentos que você marca como recebidos aparecem aqui</span>'}
+        <span class="hero__row">
+          <span class="hero__c hero__c--falta"><small>Falta receber</small><b class="num">${Fit.brl(falta)}</b><em>${rec.length ? `${rec.length} ${rec.length > 1 ? 'alunos' : 'aluno'}` : 'nada pendente'}</em></span>
+          <span class="hero__c"><small>Recorrente por mês</small><b class="num">${Fit.brl(recorr)}</b><em>planos ativos</em></span>
+        </span>
+      </${link ? 'button' : 'div'}>`;
+  }
+
+  // evolução: alunos ativos e faturamento nos últimos 6 meses
+  function evolucaoHtml(ms) {
+    const at = ms.map(ativosNoMes), fat = ms.map(entrouNoMes);
+    const vazioA = !at.some(Boolean), vazioF = !fat.some(Boolean);
+    return `<section class="sec card2 evo"><div class="sec__h"><h2>Evolução</h2><small>últimos 6 meses</small></div>
+      <div class="evo__g">
+        <div><h3>Alunos ativos</h3>${vazioA ? '<p class="vz">O gráfico aparece quando tiver aluno com plano pago.</p>' : barras(ms, at, String, 'mbars--al')}</div>
+        <div><h3>Faturamento</h3>${vazioF ? '<p class="vz">O gráfico aparece quando você marcar o primeiro pagamento.</p>' : barras(ms, fat, curto, 'mbars--fat')}</div>
+      </div>
+      <p class="help">Ativo no mês = aluno com plano pago naquele mês. Faturamento = pagamentos marcados como recebidos.</p></section>`;
+  }
+
+  // atalho: o profissional também treina e faz dieta no mesmo app
+  function meuAtalho() {
+    const m = meuPlano();
+    return `<div class="eu"><span class="eu__ic">${Fit.emo('halter')}</span><span class="eu__t"><b>Seu treino e sua dieta</b><small>${m ? 'Registre seus treinos e refeições no mesmo app dos seus alunos.' : 'Monte um plano para você e registre no mesmo app dos seus alunos.'}</small></span>
+      ${m?.link ? `<a class="eu__b" href="${e(m.link)}" target="_blank" rel="noopener">Abrir</a>` : '<button class="eu__b" type="button" data-novoeu>Montar</button>'}</div>`;
+  }
+
+  // topo: negócio aberto (troca quando tem mais de um), sair da conta ou entrar
+  function barraConta() {
+    const atual = contas.find((c) => c.id === conta), nome = atual?.marca || perfil?.marca || (F.demo ? 'Demonstração' : F.marca), varios = contas.length > 1;
+    const neg = `<span class="cbar__av" style="--av:${corDe(nome)}">${e(iniciais(nome) || 'R')}</span><span class="cbar__t"><small>${varios ? `Negócio · ${contas.length} contas` : conta ? 'Seu negócio' : 'Modo'}</small><b>${e(nome)}</b></span>${varios ? '<span class="cbar__tr">Trocar ▾</span>' : ''}`;
+    return `<div class="cbar">${varios ? `<button class="cbar__neg" type="button" data-negocios aria-label="Trocar de negócio. Aberto: ${e(nome)}">${neg}</button>` : `<span class="cbar__neg">${neg}</span>`}
+      ${conta ? '<button class="cbar__x" type="button" data-sairconta>Sair</button>' : '<button class="cbar__x cbar__x--in" type="button" data-guia>Entrar</button>'}</div>`;
+  }
+
   function vInicio() {
-    const hj = hoje(), treinaram = alunos.filter((a) => treinos(a).some((x) => diaKey(x.d) === hj));
-    const fat = pagsDe().filter((p) => mesKey(p.d) === mesKey(hj)).reduce((t, p) => t + p.v, 0);
+    const hj = hoje(), mk = mesKey(hj), ms = ultimosMeses(6), mAnt = ms[4];
+    const treinaram = alunos.filter((a) => treinos(a).some((x) => diaKey(x.d) === hj));
     const pend = pendencias(), h = new Date().getHours(), ev = eventos();
-    const quase = alunos.filter((a) => status(a)[0] === 'quase').length;
+    const quase = alunos.filter((a) => cobra(a) && status(a)[0] === 'quase').length;
+    const atv = ativosNoMes(mk), atvAntes = ativosNoMes(mAnt), total = alunos.filter(cobra).length;
+    const comTreino = alunos.filter((a) => emAcompanhamento(a) && ativo(a) && temTreino(a.contrato));
     const ola = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-    return `${guia()}${avisoPerfil()}<div class="hi"><h1>${ola}</h1><p>${treinaram.length ? `${treinaram.length} ${treinaram.length > 1 ? 'alunos treinaram' : 'aluno treinou'} hoje. ` : 'Ninguém treinou ainda hoje. '}${pend.length ? `${pend.length} ${pend.length > 1 ? 'coisas precisam' : 'coisa precisa'} de você.` : 'Tudo em dia.'}</p></div>
-      <div class="kp">${kpi('Alunos ativos', alunos.filter(ativo).length, `de ${alunos.length} no total`, 'alunos', 'ativos')}${kpi('Treinaram hoje', treinaram.length, 'ver avisos', 'avisos')}${kpi('Vencem em 7 dias', quase, quase ? 'renovar' : 'nenhum', 'alunos', 'vencendo')}${kpi(`Faturado em ${nomeMes(mesKey(hj))}`, Fit.brl(fat), 'ver financeiro', 'financeiro')}</div>
-      ${hojeHtml(hj, treinaram)}
-      <section class="sec"><h2>Precisa de você</h2>${pend.length ? pend.slice(0, 6).map(pendItem).join('') : '<p class="vz">Nada pendente. Bom trabalho.</p>'}</section>
-      <section class="sec"><div class="sec__h"><h2>Últimos avisos</h2><button type="button" data-aba="avisos">Ver todos</button></div>${ev.slice(0, 4).map((x) => evItem(x)).join('') || '<p class="vz">Quando seus alunos treinarem, aparece aqui.</p>'}</section>
-      <button class="btn btn--acc btn--block pv__novo" type="button" data-novo>+ Novo aluno</button>`;
+    const quem = perfil?.marca && perfil.marca !== 'Equipe Pulso' ? `, ${e(perfil.marca.split(/\s+/)[0])}` : '';
+    const card = (t, v, extra, dest, filt) => `<button class="kp__i" type="button" data-aba="${dest}"${filt ? ` data-filtro="${filt}"` : ''}><small>${t}</small><b class="num">${v}</b>${extra}</button>`;
+    return `${barraConta()}${guia()}${avisoPerfil()}
+      <div class="hi"><h1>${ola}${quem}</h1><p>${treinaram.length ? `${treinaram.length} ${treinaram.length > 1 ? 'alunos treinaram' : 'aluno treinou'} hoje. ` : 'Ninguém treinou ainda hoje. '}${pend.length ? `${pend.length} ${pend.length > 1 ? 'coisas precisam' : 'coisa precisa'} de você.` : 'Tudo em dia.'}</p></div>
+      <div class="ini">
+        <div class="ini__a">
+          ${heroHtml(mk, mAnt)}
+          <div class="kp kp--ini">
+            ${card('Alunos ativos', atv, variacao(atv, atvAntes, nomeMes(mAnt)) || `<span>de ${total} no total</span>`, 'alunos', 'ativos')}
+            ${card('Treinaram hoje', treinaram.length, `<span>${comTreino.length ? `de ${comTreino.length} com treino` : 'ver avisos'}</span>`, 'avisos')}
+            ${card('Vencem em 7 dias', quase, `<span>${quase ? 'tocar para renovar' : 'nenhum'}</span>`, 'alunos', 'vencendo')}
+            ${card('Total de alunos', total, `<span>${alunos.filter((a) => cobra(a) && status(a)[0] === 'pix').length} aguardando Pix</span>`, 'alunos', 'todos')}
+          </div>
+          ${evolucaoHtml(ms)}
+          ${meuAtalho()}
+        </div>
+        <div class="ini__b">
+          ${semanaHtml(hj)}
+          <section class="sec"><h2>Precisa de você</h2>${pend.length ? pend.slice(0, 6).map(pendItem).join('') : '<p class="vz">Nada pendente. Bom trabalho.</p>'}</section>
+          <section class="sec"><div class="sec__h"><h2>Últimos avisos</h2><button type="button" data-aba="avisos">Ver todos</button></div>${ev.slice(0, 4).map((x) => evItem(x)).join('') || '<p class="vz">Quando seus alunos treinarem, aparece aqui.</p>'}</section>
+          <button class="btn btn--acc btn--block pv__novo" type="button" data-novo>+ Novo aluno</button>
+        </div>
+      </div>`;
   }
 
   // ---- Alunos
@@ -216,16 +322,10 @@
 
   // ---- Financeiro
   function vFin() {
-    const mk = mesKey(hoje()), pags = pagsDe(), fat = pags.filter((p) => mesKey(p.d) === mk).reduce((t, p) => t + p.v, 0);
-    const cobra = (a) => !a.plano?.eu && a.sit !== 'pedido'; // próprio plano e pedido ainda não aceito ficam fora das contas
-    const recorr = alunos.filter((a) => ativo(a) && cobra(a)).reduce((t, a) => t + precoMes(a.contrato), 0);
-    const receber = alunos.filter((a) => cobra(a) && ['pix', 'quase', 'venc'].includes(status(a)[0])), aRec = receber.reduce((t, a) => t + valorPlano(a.contrato), 0);
-    const ms = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d.toLocaleDateString('sv').slice(0, 7); });
-    const vals = ms.map((k) => pags.filter((p) => mesKey(p.d) === k).reduce((t, p) => t + p.v, 0)), mx = Math.max(1, ...vals);
-    const curto = (v) => (v >= 1000 ? virgula(v / 1000).replace(',0', '') + ' mil' : String(v));
-    return `<div class="fin"><small>Faturado em ${nomeMes(mk)}</small><b class="num">${Fit.brl(fat)}</b>
-        <div class="fin__row"><span><small>Recorrente por mês</small><b class="num">${Fit.brl(recorr)}</b></span><span><small>A receber</small><b class="num">${Fit.brl(aRec)}</b></span></div></div>
-      <section class="sec card2"><h2>Últimos 6 meses</h2><div class="mbars">${ms.map((k, i) => `<span class="${k === mk ? 'is-now' : ''}"><em class="num">${vals[i] ? curto(vals[i]) : ''}</em><i style="--h:${(vals[i] / mx) * 100}%;--d:${i * 0.06}s"></i><small>${nomeMes(k, 'short')}</small></span>`).join('')}</div></section>
+    const mk = mesKey(hoje()), pags = pagsDe(), ms = ultimosMeses(6), mAnt = ms[4], vals = ms.map(entrouNoMes);
+    const receber = aReceber();
+    return `${heroHtml(mk, mAnt, false)}
+      <section class="sec card2"><div class="sec__h"><h2>Faturamento por mês</h2><small>últimos 6 meses</small></div>${vals.some(Boolean) ? barras(ms, vals, curto, 'mbars--fat') : '<p class="vz">O gráfico aparece quando você marcar o primeiro pagamento.</p>'}</section>
       <section class="sec"><h2>A receber</h2>${receber.length ? receber.map((a) => { const [k, txt] = status(a); return `<div class="pd pd--${k}">${avatar(a, 'av--sm')}<button class="pd__t" type="button" data-ficha="${a.id}"><b>${e(a.nome)}</b><small>${txt} · ${Fit.brl(valorPlano(a.contrato))}</small></button><button class="pd__b" type="button" data-pago="${a.id}">${k === 'pix' ? 'Recebi' : 'Renovar'}</button></div>`; }).join('') : '<p class="vz">Nada a receber agora.</p>'}</section>
       <section class="sec card2"><h2>Ativos por plano</h2>${Object.entries(F.planos).map(([k, p]) => { const l = alunos.filter((a) => ativo(a) && tipoDe(a.contrato) === k); return `<div class="pp"><span>${e(p.nome)}</span><b class="num">${l.length} ${l.length === 1 ? 'aluno' : 'alunos'}</b><small class="num">${Fit.brl(l.reduce((t, a) => t + precoMes(a.contrato), 0))}/mês</small></div>`; }).join('')}</section>
       <section class="sec"><h2>Pagamentos</h2>${pags.slice(0, 12).map((p) => `<div class="pg">${avatar(p.a, 'av--sm')}<span><b>${e(p.a.nome)}</b><small>${dataBR(p.d)} · ${e(p.ref || '')}</small></span><b class="num">${Fit.brl(p.v)}</b></div>`).join('') || '<p class="vz">Nenhum pagamento registrado ainda.</p>'}</section>
@@ -235,6 +335,7 @@
   function draw() {
     const v = { inicio: vInicio, alunos: vAlunos, avisos: vAvisos, financeiro: vFin }[aba];
     $('vista').innerHTML = (TIT[aba] ? `<h1 class="pv__h1">${TIT[aba]}</h1>` : '') + v();
+    $('home').classList.toggle('pv--largo', aba === 'inicio');
     if (aba === 'avisos') localStorage.setItem(VISTO, Date.now());
     tabs();
   }
@@ -265,7 +366,7 @@
     const box = $(motivo === 'plano' ? 'versoes' : 'lixeira'); if (!box || !sb) return;
     if (box.innerHTML) { box.innerHTML = ''; return; }
     box.innerHTML = '<p class="help">Carregando…</p>';
-    let q = sb.from('backups').select('id, nome, criado, dados').eq('motivo', motivo).order('criado', { ascending: false }).limit(30);
+    let q = sb.from('backups').select('id, nome, criado, dados').eq('motivo', motivo).eq('conta_id', conta).order('criado', { ascending: false }).limit(30);
     if (a) q = q.eq('aluno_id', a.id);
     const r = await q;
     if (r.error) { box.innerHTML = '<p class="help">Não deu para carregar agora. Tente de novo.</p>'; return; }
@@ -478,7 +579,30 @@
   // Sem login, tudo segue como antes (só neste navegador). Com login, os alunos vêm da conta e cada mudança sobe sozinha.
   const NV = window.NUVEM;
   const sb = NV && window.supabase ? supabase.createClient(NV.url, NV.chave, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
-  let perfil = null, conta = null, usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
+  let perfil = null, conta = null, contas = [], usuario = null, ultimo = new Map(), sincTimer = 0, sincOk = true, sincRodando = false, sincDeNovo = false, entrando = false;
+  const NEG_KEY = () => 'rf-negocio-' + (usuario?.id || '');
+  // troca de negócio: manda o que falta, troca o canal de avisos e carrega só os alunos do outro negócio
+  async function trocarConta(id) {
+    if (!id || id === conta || !contas.some((x) => x.id === id)) { $('contaBox').hidden = true; return; }
+    clearTimeout(sincTimer); await sincronizarAgora();
+    if (!sincOk && !confirm('Algumas mudanças ainda não foram para a nuvem. Trocar mesmo assim? Elas ficam guardadas e sobem quando você voltar para este negócio.')) return;
+    const antes = conta;
+    try {
+      conta = id; localStorage.setItem(NEG_KEY(), id);
+      if (canal) { sb.removeChannel(canal); canal = null; }
+      await carregar(); ouvir();
+      $('contaBox').hidden = true; filtro = 'todos'; busca = ''; irAba('inicio');
+      toast(`Agora em ${contas.find((x) => x.id === id)?.marca || 'outro negócio'}`);
+    } catch (err) { console.warn('[nuvem]', err); conta = antes; localStorage.setItem(NEG_KEY(), antes); toast('Não deu para trocar agora. Tente de novo.'); try { await carregar(); ouvir(); draw(); } catch { /* segue no cache */ } }
+  }
+  function abreNegocios() {
+    const box = $('contaBox');
+    box.querySelector('.cb__in').innerHTML = `<h2>Trocar de negócio</h2><p class="help">Cada negócio tem os próprios alunos, pagamentos e avisos. Nada se mistura.</p>
+      <div class="ng">${contas.map((c) => `<button type="button" class="ng__i${c.id === conta ? ' is-on' : ''}" data-trocaconta="${c.id}"><span class="cbar__av" style="--av:${corDe(c.marca)}">${e(iniciais(c.marca) || 'R')}</span><b>${e(c.marca)}</b><small>${c.id === conta ? 'aberto agora' : 'abrir'}</small></button>`).join('')}</div>
+      <button class="btn btn--line btn--block" type="button" data-sair>Sair da conta</button>
+      <button class="btn btn--line btn--block" type="button" data-fecha>Fechar</button>`;
+    box.hidden = false;
+  }
   const ehUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s || '');
   // situação só vai quando o profissional muda (sitNova): o que o aluno responde não é sobrescrito
   const rowDe = (a) => ({ id: a.id, conta_id: conta, nome: a.nome, fone: a.fone || null, email: a.email || null, contrato: a.contrato, ate: a.ate, status: a.status === 'ok' ? 'ok' : 'pix', plano: a.plano || {}, ficha: a.ficha || {}, foto: a.foto || null, token: a.token, ...(a.sitNova ? { situacao: a.sitNova } : {}) });
@@ -486,21 +610,25 @@
   async function carregar() {
     const c = await sb.rpc('criar_conta', { p_marca: F.marca });
     if (c.error) throw c.error;
-    conta = c.data;
+    // a pessoa pode ser de mais de um negócio (membros): abre o último que usou e cada consulta pega só o dele, sem misturar
+    const cs = await sb.from('contas').select('id,marca').order('criado');
+    contas = cs.error ? [{ id: c.data, marca: F.marca }] : cs.data;
+    const salvo = localStorage.getItem(NEG_KEY());
+    conta = conta && contas.some((x) => x.id === conta) ? conta : contas.some((x) => x.id === salvo) ? salvo : c.data;
     let ct = await sb.from('contas').select('marca,whatsapp,inscricao,inscricao_max').eq('id', conta).single();
     if (ct.error) ct = await sb.from('contas').select('marca,whatsapp').eq('id', conta).single();
-    sb.from('saidas').select('*').order('criado', { ascending: false }).limit(20).then((r) => { saidas = r.error ? [] : r.data; if (aba === 'avisos' && !fichaId) draw(); }, () => {});
+    sb.from('saidas').select('*').eq('conta_id', conta).order('criado', { ascending: false }).limit(20).then((r) => { saidas = r.error ? [] : r.data; if (aba === 'avisos' && !fichaId) draw(); }, () => {});
     if (ct.error) throw ct.error;
     perfil = ct.data; aplicaPerfil();
     const desde = new Date(Date.now() - 120 * 864e5).toISOString();
     const [al, pg, ev, ms] = await Promise.all([
-      sb.from('alunos').select('*').order('criado', { ascending: false }),
-      sb.from('pagamentos').select('*').order('pago_em'),
-      sb.from('eventos').select('*').gte('criado', desde),
-      sb.from('mensagens').select('*').order('criado')
+      sb.from('alunos').select('*').eq('conta_id', conta).order('criado', { ascending: false }),
+      sb.from('pagamentos').select('*').eq('conta_id', conta).order('pago_em'),
+      sb.from('eventos').select('*').eq('conta_id', conta).gte('criado', desde),
+      sb.from('mensagens').select('*').eq('conta_id', conta).order('criado')
     ]);
     for (const r of [al, pg, ev, ms]) if (r.error) throw r.error;
-    const dd = await sb.from('dias').select('aluno_id,dia,dados').gte('dia', new Date(Date.now() - 14 * 864e5).toLocaleDateString('sv')); // refeições e água do aluno (sem a tabela, segue sem)
+    const dd = await sb.from('dias').select('aluno_id,dia,dados').eq('conta_id', conta).gte('dia', new Date(Date.now() - 14 * 864e5).toLocaleDateString('sv')); // refeições e água do aluno (sem a tabela, segue sem)
     const diasDe = (id) => (dd.error ? [] : dd.data).filter((x) => x.aluno_id === id).map((x) => ({ dia: x.dia, ...x.dados }));
     const lista = [];
     for (const r of al.data) {
@@ -750,6 +878,7 @@
     }
     if (b.dataset.sincro != null) { await sincronizarAgora(); abreConta(); if (sincOk) toast('Tudo salvo na nuvem'); }
     if (b.dataset.sair != null) { await sb.auth.signOut(); saiu(); }
+    if (b.dataset.trocaconta) return trocarConta(b.dataset.trocaconta);
     if (b.dataset.perfil != null) {
       const marca = $('cbMarca').value.trim(); let zap = $('cbZap').value.replace(/\D/g, '');
       if (zap.length === 10 || zap.length === 11) zap = '55' + zap;
@@ -759,7 +888,7 @@
       const r = await sb.from('contas').update({ marca, whatsapp: zap }).eq('id', conta);
       b.disabled = false;
       if (r.error) return toast('Não deu para salvar. Tente de novo.');
-      perfil = { ...perfil, marca, whatsapp: zap }; aplicaPerfil(); $('contaBox').hidden = true; toast('Salvo. Seus alunos já veem seu nome e WhatsApp');
+      perfil = { ...perfil, marca, whatsapp: zap }; contas = contas.map((x) => (x.id === conta ? { ...x, marca } : x)); aplicaPerfil(); $('contaBox').hidden = true; toast('Salvo. Seus alunos já veem seu nome e WhatsApp');
     }
   });
 
@@ -769,6 +898,8 @@
     const d = b.dataset, a = porId(fichaId);
     if (b.id === 'tema') { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); return aplicaTema(); }
     if (d.aba) return irAba(d.aba, d.filtro);
+    if (d.negocios != null) return abreNegocios();
+    if (d.sairconta != null) { if (confirm('Sair da conta neste aparelho? Para voltar, é só entrar de novo com o seu e-mail.')) { clearTimeout(sincTimer); sincronizarAgora().finally(() => sb.auth.signOut().finally(saiu)); } return; }
     if (d.filtro) { filtro = d.filtro; return draw(); }
     if (d.ficha) return abreFicha(d.ficha, d.sub);
     if (d.novo != null) return abrir(null);
@@ -840,7 +971,7 @@
     const b = ev.target.closest('[data-novoeu],[data-editaeu]'); if (!b) return;
     $('contaBox').hidden = true;
     if (b.dataset.editaeu != null) return abrir(alunos.indexOf(meuPlano()));
-    novoEu = true; abrir(null); $('fNome').value = cur.nome = `${perfil?.marca && perfil.marca !== 'Equipe Pulso' ? perfil.marca : 'Meu plano'} (eu)`; novoEu = true;
+    novoEu = true; abrir(null); $('fNome').value = cur.nome = `${perfil?.marca && perfil.marca !== 'Equipe Pulso' ? perfil.marca : 'Meu plano'} (eu)`; novoEu = true; $('wzTitulo').textContent = 'Meu plano';
   });
   // só o convite: cadastra sem plano; o aluno responde a anamnese e o plano vem depois
   document.addEventListener('click', (ev) => {
