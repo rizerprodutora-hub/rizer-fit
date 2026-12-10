@@ -49,9 +49,25 @@ const RESERVA: Record<string, string[][]> = {
 };
 const diaBR = (d: Date) => d.toLocaleDateString('sv', { timeZone: 'America/Bahia' });
 const sorteio = (s: string, n: number) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % n; };
+// aviso para todos os aparelhos ligados (alunos e profissionais): teste ou recado geral, com o segredo do agendador
+async function avisoGeral(corpo: Record<string, unknown>, k: { publica: string; privada: string }) {
+  const titulo = String(corpo.titulo || '').slice(0, 80), texto = String(corpo.texto || '').slice(0, 200);
+  if (!titulo) return json({ erro: 'titulo' }, 400);
+  webpush.setVapidDetails('https://rizerprodutora-hub.github.io/rizer-fit/', k.publica, k.privada);
+  const al = (await db.from('aluno_push').select('endpoint, sub, alunos!inner(token)')).data ?? [], pro = (await db.from('push_subs').select('endpoint, sub')).data ?? [];
+  let enviados = 0;
+  const vai = async (tabela: string, s: { endpoint: string; sub: any }, url: string) => {
+    try { await webpush.sendNotification(s.sub, JSON.stringify({ title: titulo, body: texto, url, tag: 'aviso' }), { TTL: 3600 }); enviados++; }
+    catch (err) { const c = (err as { statusCode?: number }).statusCode; if (c === 404 || c === 410) await db.from(tabela).delete().eq('endpoint', s.endpoint); }
+  };
+  for (const s of al) await vai('aluno_push', s, 'aluno.html?t=' + (s as unknown as { alunos: { token: string } }).alunos.token);
+  for (const s of pro) await vai('push_subs', s, 'painel.html');
+  return json({ ok: true, aparelhos: al.length + pro.length, enviados });
+}
 async function lembrete(corpo: Record<string, unknown>, k: { publica: string; privada: string }) {
   const cfg = await db.from('push_cfg').select('segredo').eq('id', 1).single();
   if (!cfg.data?.segredo || corpo.segredo !== cfg.data.segredo) return json({ erro: 'segredo' }, 403);
+  if (corpo.lembrete === 'aviso') return await avisoGeral(corpo, k);
   const turno = corpo.lembrete === 'tarde' ? 'tarde' : 'manha';
   let frases = RESERVA;
   try { const r = await fetch(FRASES_URL + '?v=' + Date.now()); if (r.ok) frases = { ...RESERVA, ...(await r.json()) }; } catch { /* usa a reserva */ }
