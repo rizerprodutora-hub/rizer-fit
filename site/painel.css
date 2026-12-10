@@ -186,7 +186,7 @@ html:not(.claro) .mbars span.is-now i{background:linear-gradient(180deg,#fff,#C9
 .pp{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
 .pp:first-of-type{border-top:0}
 .pp b{font:800 15px var(--h);text-align:right}.pp small{grid-column:1/-1;color:var(--mut);font-size:12px}
-.pg>span{flex:1;min-width:0;display:grid}
+.pg>span:not(.av){flex:1;min-width:0;display:grid}
 .pg>b{font:800 15px var(--h)}
 
 /* ficha */
