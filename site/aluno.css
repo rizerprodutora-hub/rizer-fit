@@ -800,3 +800,37 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .day--meu small{color:var(--acc,#2340F5)!important}
 .meu__info{margin:10px 2px 0;font-size:13px;color:var(--mut);line-height:1.45}
 .meu__info button{border:0;background:none;color:#d33;text-decoration:underline;font:inherit;cursor:pointer;padding:0 0 0 4px}
+/* boas-vindas (tutorial) */
+.tut{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;grid-template-rows:auto 1fr auto;padding:calc(14px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));animation:tutEntra .4s var(--ease)}
+.tut--sai{animation:tutSai .35s var(--ease) forwards}
+@keyframes tutEntra{from{opacity:0}}@keyframes tutSai{to{opacity:0;transform:scale(1.03)}}
+.tut__pular{justify-self:end;color:var(--mut);font:600 15px var(--h);padding:8px 4px}
+.tut__palco{display:grid;place-items:center;overflow:hidden}
+.tut__tela{text-align:center;max-width:340px;animation:tutTela .5s var(--ease)}
+@keyframes tutTela{from{opacity:0;transform:translateX(28px)}}
+.tut__ic{width:120px;height:120px;margin:0 auto 26px;border-radius:36px;display:grid;place-items:center;background:var(--surf);border:1px solid var(--line);font-size:56px;animation:tutFlutua 3.2s ease-in-out infinite;box-shadow:0 20px 50px -20px var(--acc)}
+.tut__ic svg,.tut__ic img{width:58px;height:58px}
+@keyframes tutFlutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.tut__tela h2{font:800 28px var(--h);margin-bottom:10px}
+.tut__tela p{color:var(--mut);font-size:16px;line-height:1.5}
+.tut__pe{display:grid;gap:18px}
+.tut__dots{display:flex;justify-content:center;gap:8px}
+.tut__dots i{width:8px;height:8px;border-radius:9px;background:var(--line);transition:width .3s var(--ease),background .3s}
+.tut__dots i.on{width:26px;background:var(--acc)}
+@media (prefers-reduced-motion:reduce){.tut,.tut__tela,.tut__ic{animation:none}}
+/* aparência: escolha de fundo e cor */
+.apar{display:grid;gap:10px;margin:6px 0 4px}
+.apar small{color:var(--mut);font-size:13px}
+.apar__fundo{display:flex;gap:8px}
+.apar__fundo button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf);font:600 14px var(--h)}
+.apar__fundo button[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.apar__cores{display:flex;flex-wrap:wrap;gap:10px}
+.apar__cores button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);position:relative}
+.apar__cores button[aria-pressed="true"]{outline:2px solid var(--fg);outline-offset:2px}
+.apar__cores button span{position:absolute;inset:-22px -10px auto;font-size:10px;color:var(--mut);white-space:nowrap;display:none}
+/* entrada do aluno (sem conta) */
+.entra{display:grid;gap:16px;padding:48px 0 30px}
+.entra h1{font:800 30px var(--h)}
+.entra p{color:var(--mut)}
+.entra__mais{color:var(--mut);font-size:14px;line-height:1.5}
+.entra__mais a{color:var(--fg);text-decoration:underline}

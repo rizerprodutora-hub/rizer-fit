@@ -14,14 +14,19 @@
 <style>
   /* tela de entrada do rizerfit.site: só duas portas (a vitrine de exemplo ficou em bio.html, para a futura página de vendas) */
   :root{--bg:#000;--acc:#2340F5;--azul-claro:#5B73FF;--raio:#FFD60A;--mut:#A1A1AA} /* preto e branco, azul da marca só nos detalhes */
-  body{display:grid;place-items:center;padding:28px 18px calc(28px + env(safe-area-inset-bottom))}
-  .ent{width:min(100%,420px);display:grid;gap:28px}
+  body{display:grid;padding:calc(22px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom))}
+  .ent{width:min(100%,420px);margin:0 auto;min-height:calc(100dvh - 44px);display:grid;grid-template-rows:auto 1fr auto;gap:18px}
+  .ent__base{display:grid;gap:14px;text-align:center}
+  .ent__base h2{font:800 32px/1.1 var(--h);letter-spacing:-.03em}
+  .ent__base>p{color:var(--mut)}
+  .comecar{min-height:58px;font-size:18px;margin-top:6px;box-shadow:0 14px 40px -14px rgba(35,64,245,.9)}
+  .ent__marca h1{font-size:24px!important}
   .ent__marca{text-align:center}
   .ent__marca h1{font:800 34px var(--h);letter-spacing:-.03em}
   .ent__marca h1 span{color:var(--azul-claro)}
   .ent__marca p{color:var(--mut);margin-top:6px}
   .ent__portas{display:grid;gap:12px}
-  .porta{display:grid;grid-template-columns:52px 1fr 20px;align-items:center;gap:14px;padding:18px;border-radius:var(--r);background:#111214;border:1px solid #26282D;transition:border-color .2s,transform .2s var(--ease)}
+  .porta{display:grid;grid-template-columns:52px 1fr 20px;align-items:center;gap:14px;padding:18px;border-radius:var(--r);background:rgba(17,18,20,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #26282D;transition:border-color .2s,transform .2s var(--ease)}
   .porta:hover{border-color:var(--acc)}
   .porta:active{transform:scale(.98)}
   .porta__ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--acc)}
@@ -31,19 +36,20 @@
   .porta__seta{color:var(--mut);font-size:20px}
   .ent__pe{text-align:center;font-size:13px;color:var(--mut)}
   .ent__pe a{text-decoration:underline}
-  .ver{justify-self:center;margin-top:-12px;font:600 15px var(--h);color:var(--azul-claro);padding:8px 12px}
+  .ver{justify-self:center;font:600 15px var(--h);color:var(--azul-claro);padding:8px 12px}
   .ver span{display:inline-block;transition:translate .25s var(--ease)}
   .ver:hover span{translate:4px 0;color:var(--raio)}
   /* vida: fundo com brilho que respira, partículas, entrada em sequência, raio que pisca */
   body{overflow:hidden;position:relative}
-  #fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  #fx3d{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;animation:aparece 1.6s ease .3s forwards}
+  @keyframes aparece{to{opacity:1}}
   .glow{position:fixed;width:120vmax;height:120vmax;left:50%;top:50%;translate:-50% -55%;z-index:0;pointer-events:none;
     background:radial-gradient(closest-side,rgba(35,64,245,.30),rgba(35,64,245,.08) 55%,transparent 70%);animation:respira 9s ease-in-out infinite}
   @keyframes respira{0%,100%{scale:1;opacity:.85}50%{scale:1.08;opacity:1}}
   .ent{position:relative;z-index:1}
   .ent__marca h1{display:inline-flex;align-items:center;gap:8px}
-  .raio{width:26px;height:34px;fill:var(--raio);filter:drop-shadow(0 0 10px rgba(255,214,10,.55));animation:pisca 5s ease-in-out infinite 1.6s;transform-origin:50% 50%}
-  @keyframes pisca{0%,86%,100%{opacity:1;transform:none}89%{opacity:.35;transform:scale(.92)}92%{opacity:1;transform:scale(1.12) rotate(-6deg);filter:drop-shadow(0 0 22px rgba(255,214,10,.95))}95%{transform:none}}
+  .raio{width:22px;height:33px;filter:drop-shadow(0 0 6px rgba(255,190,10,.45));animation:pisca 5s ease-in-out infinite 1.6s;transform-origin:50% 50%}
+  @keyframes pisca{0%,86%,100%{opacity:1;transform:none}89%{opacity:.35;transform:scale(.92)}92%{opacity:1;transform:scale(1.12) rotate(-6deg);filter:drop-shadow(0 0 14px rgba(255,200,10,.9))}95%{transform:none}}
   .sobe{opacity:0;translate:0 14px;animation:sobe .7s var(--ease) forwards}
   @keyframes sobe{to{opacity:1;translate:0 0}}
   .porta{position:relative;overflow:hidden}
@@ -52,55 +58,27 @@
   .porta:hover{box-shadow:0 0 0 1px var(--acc),0 10px 40px -12px rgba(35,64,245,.7)}
   .porta:hover .porta__seta{color:var(--raio);translate:3px 0}
   .porta__seta{transition:translate .25s var(--ease),color .25s}
-  @media (prefers-reduced-motion:reduce){.glow,.raio{animation:none}.sobe{animation:none;opacity:1;translate:none}#fx{display:none}}
+  @media (prefers-reduced-motion:reduce){.glow,.raio{animation:none}.sobe{animation:none;opacity:1;translate:none}#fx3d{display:none}}
 </style>
 </head>
 <body>
-<div class="glow" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>
+<script>/* quem já começou uma vez vai direto para o app (a boas-vindas é só na primeira visita); ?ver mostra de novo */
+if (localStorage.getItem('rf-comecou') && !/[?&]ver/.test(location.search)) location.replace('aluno.html' + location.hash);</script>
+<div class="glow" aria-hidden="true"></div><canvas id="fx3d" aria-hidden="true"></canvas>
 <main class="ent">
   <header class="ent__marca sobe">
-    <h1><svg class="raio" viewBox="0 0 26 34" aria-hidden="true"><path d="M16 0 1 20h10L8 34 25 12H14z"/></svg>Rizer <span>Fit</span></h1>
-    <p>Treino e dieta no celular</p>
+    <h1><svg class="raio" viewBox="0 0 24 36" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFF3A3"/><stop offset=".45" stop-color="#FFD60A"/><stop offset="1" stop-color="#FF9F0A"/></linearGradient></defs><path d="M17.5 0 2 20.5h8.2L5.5 36 22.5 13.2h-8.6z" fill="url(#rg)"/></svg> Rizer <span>Fit</span></h1>
   </header>
-  <nav class="ent__portas" aria-label="Entrar">
-    <a class="porta sobe" style="animation-delay:.15s" href="aluno.html?entrar">
-      <span class="porta__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5z"/></svg></span>
-      <span><b>Sou aluno</b><small>Entre com o e-mail que você passou ao seu profissional.</small></span>
-      <span class="porta__seta" aria-hidden="true">›</span>
-    </a>
-    <a class="porta sobe" style="animation-delay:.27s" href="painel.html">
-      <span class="porta__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v5h-8zM3 13h8v8H3zm10-3h8v11h-8z"/></svg></span>
-      <span><b>Sou profissional</b><small>Monte treino e dieta e acompanhe seus alunos.</small></span>
-      <span class="porta__seta" aria-hidden="true">›</span>
-    </a>
-  </nav>
-  <a class="ver sobe" style="animation-delay:.34s" href="../apresentacao.html">Só quero ver como funciona <span aria-hidden="true">→</span></a>
-  <p class="ent__pe sobe" style="animation-delay:.4s">Recebeu um link do seu profissional? É só abrir ele. · <a href="privacidade.html">Privacidade</a></p>
+  <div class="ent__vazio" aria-hidden="true"></div>
+  <section class="ent__base">
+    <h2 class="sobe" style="animation-delay:.15s">Seu treino e sua dieta,<br>no bolso.</h2>
+    <p class="sobe" style="animation-delay:.25s">Cronômetro, séries, refeições e água. Seu profissional acompanha tudo.</p>
+    <a class="btn btn--acc btn--block comecar sobe" style="animation-delay:.35s" href="aluno.html" data-comecar>Começar</a>
+    <a class="ver sobe" style="animation-delay:.45s" href="../apresentacao.html">Só quero ver como funciona <span aria-hidden="true">→</span></a>
+    <p class="ent__pe sobe" style="animation-delay:.55s">Recebeu um link do seu profissional? É só abrir ele. · <a href="privacidade.html">Privacidade</a></p>
+  </section>
 </main>
-<script>
-// partículas leves: poucos pontos azuis e alguns amarelos subindo devagar; pausa com a aba escondida
-(() => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const c = document.getElementById('fx'), x = c.getContext('2d'); let W, H, P = [], dpr = Math.min(devicePixelRatio || 1, 2);
-  const tam = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; };
-  const novo = (y) => ({ x: Math.random() * W, y: y ?? H + 10, r: (Math.random() * 1.8 + .9) * dpr, v: (Math.random() * .25 + .08) * dpr, d: Math.random() * 6.28, am: Math.random() < .14 });
-  tam(); addEventListener('resize', tam);
-  const n = Math.round(Math.min(60, innerWidth * innerHeight / 14000));
-  for (let i = 0; i < n; i++) P.push(novo(Math.random() * H));
-  (function quadro(t) {
-    if (!document.hidden) {
-      x.clearRect(0, 0, W, H);
-      for (const p of P) {
-        p.y -= p.v; p.x += Math.sin(t / 2400 + p.d) * .15 * dpr;
-        if (p.y < -10) Object.assign(p, novo());
-        const a = Math.min(1, p.y / H * 1.4) * (.55 + .3 * Math.sin(t / 900 + p.d));
-        x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28);
-        x.fillStyle = p.am ? `rgba(255,214,10,${a})` : `rgba(91,115,255,${a})`; x.fill();
-      }
-    }
-    requestAnimationFrame(quadro);
-  })(0);
-})();
-</script>
+<script type="module" src="fx/atleta3d.js"></script>
+<script>document.querySelector('[data-comecar]').addEventListener('click', () => localStorage.setItem('rf-comecou', '1'));</script>
 </body>
 </html>

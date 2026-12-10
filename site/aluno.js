@@ -7,6 +7,17 @@
   const temaAtual = () => localStorage.getItem('rf-tema') || 'claro'; // claro é o padrão; o aluno pode trocar
   const aplicaTema = () => { document.documentElement.classList.toggle('claro', temaAtual() === 'claro'); document.querySelector('meta[name=theme-color]')?.setAttribute('content', temaAtual() === 'claro' ? '#F3F5F9' : '#0B0D0F'); };
   aplicaTema();
+  // cor escolhida pelo aluno (por cima da cor da equipe); 'equipe' = a do profissional
+  const CORES = [['equipe', 'Da equipe', ''], ['pb', 'Preto e branco', ''], ['azul', 'Azul', '#2340F5'], ['verde', 'Verde', '#16A34A'], ['vermelho', 'Vermelho', '#E11D48'], ['laranja', 'Laranja', '#F97316'], ['roxo', 'Roxo', '#7C3AED'], ['rosa', 'Rosa', '#DB2777'], ['amarelo', 'Amarelo', '#FACC15']];
+  const corAtual = () => localStorage.getItem('rf-cor') || 'equipe';
+  const aplicaCor = () => {
+    let el = document.getElementById('corAluno'); if (!el) { el = document.createElement('style'); el.id = 'corAluno'; document.head.appendChild(el); }
+    const k = corAtual(), c = CORES.find((x) => x[0] === k), claro = temaAtual() === 'claro';
+    const acc = k === 'pb' ? (claro ? '#0E1116' : '#FFFFFF') : c?.[2], on = k === 'pb' ? (claro ? '#FFFFFF' : '#0E1116') : k === 'amarelo' ? '#1A1500' : '#FFFFFF';
+    el.textContent = acc ? `:root{--acc:${acc}!important;--on-acc:${on}!important}` : '';
+  };
+  aplicaCor();
+  if (!new URLSearchParams(location.search).has('demo')) Tutorial.mostraSePrecisa(Fit.emo); // boas-vindas na primeira vez (dá para pular)
   const veioDoLogin = /access_token=|error_description=/.test(location.hash); // volta do link de acesso do e-mail
   const token = veioDoLogin ? '' : location.hash.slice(1);
   const tkRaw = new URLSearchParams(location.search).get('t') || '', tk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tkRaw) ? tkRaw : '';
@@ -57,14 +68,11 @@
       }
     } catch { au = null; }
   }
-  function portas() {
-    app.innerHTML = `<section class="portas"><h1>Rizer Fit</h1><p>Dieta e treino no celular, num app só.</p>
-      <button class="porta" type="button" data-porta>${Fit.emo('celular')}<span><b>Tenho um convite</b><small>Abra o link que seu profissional mandou no WhatsApp. Já salvou seu acesso? Entre com o e-mail.</small></span></button>
-      <form class="acesso" id="portaLogin" hidden><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button class="btn btn--acc btn--block" type="submit">Receber link de acesso</button><small class="acesso__msg" aria-live="polite"></small></form>
-      <a class="porta" href="painel.html?eu">${Fit.emo('halter')}<span><b>Montar meu plano</b><small>Monte sua própria dieta e seu treino, de graça.</small></span></a>
-      <a class="porta" href="painel.html">${Fit.emo('lapis')}<span><b>Sou profissional</b><small>Cadastre seus alunos, mande o convite e acompanhe tudo.</small></span></a>
-      <a class="portas__demo" href="aluno.html?demo">Ver a demonstração</a></section>`;
-    app.querySelector('[data-porta]').onclick = () => { const f = $('portaLogin'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); };
+  function portas() { // aluno sem conta: entra com o e-mail (o mesmo que passou ao profissional) ou cria a conta com ele
+    app.innerHTML = `<section class="entra"><h1>Entrar</h1><p>Digite seu e-mail. Mandamos um link de acesso, sem senha.</p>
+      <form class="acesso" id="portaLogin"><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button class="btn btn--acc btn--block" type="submit">Receber link de acesso</button><small class="acesso__msg" aria-live="polite"></small></form>
+      <p class="entra__mais">Se seu profissional já cadastrou esse e-mail, seu plano aparece aqui. Se não, sua conta é criada e você pode <a href="painel.html?eu">montar seu próprio plano</a> enquanto isso.</p></section>`;
+    $('portaLogin').querySelector('input').focus();
     $('portaLogin').onsubmit = async (ev) => {
       ev.preventDefault(); const f = ev.target, em = f.querySelector('input').value.trim().toLowerCase(), msg = f.querySelector('.acesso__msg');
       if (!emailOk(em)) { msg.textContent = 'Confira o e-mail.'; return; }
@@ -772,7 +780,10 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <label class="cfgs__foto"><span class="cfgs__av">${st.foto ? `<img src="${st.foto}" alt="">` : e(primeiro[0] || '?')}</span><span><b>Sua foto</b><small>${real ? 'Sua equipe vê esta foto no painel.' : 'Fica só neste celular.'}</small></span><input type="file" accept="image/*" id="cfgFoto" hidden></label>
       ${real ? (nuvem?.vinculado ? '<p class="cfgs__ok">Seu acesso está salvo no seu e-mail. Em outro celular, abra o Rizer Fit e toque em "Tenho um convite".</p>' : acessoForm('Assim você entra em qualquer celular e ninguém mais abre seu plano pelo link.')) : ''}
       <label class="cfgs__t"><input type="checkbox" id="cfgPeso"${st.ocultaPeso ? ' checked' : ''}> Não quero ver meu peso e medidas</label>
-      <label class="cfgs__t"><input type="checkbox" id="cfgTema"${temaAtual() === 'escuro' ? ' checked' : ''}> Tema escuro</label>
+      <div class="apar"><small>Aparência</small>
+        <div class="apar__fundo"><button type="button" data-fundo="claro" aria-pressed="${temaAtual() === 'claro'}">${Fit.emo('sol')} Claro</button><button type="button" data-fundo="escuro" aria-pressed="${temaAtual() === 'escuro'}">${Fit.emo('lua')} Escuro</button></div>
+        <div class="apar__cores">${CORES.map(([k, n, h]) => `<button type="button" data-cor="${k}" aria-pressed="${corAtual() === k}" aria-label="${n}" title="${n}" style="background:${k === 'equipe' ? 'conic-gradient(from 0deg,#2340F5,#16A34A,#FACC15,#E11D48,#2340F5)' : k === 'pb' ? 'linear-gradient(135deg,#fff 50%,#0E1116 50%)' : h}"></button>`).join('')}</div></div>
+      <label class="cfgs__t"><input type="checkbox" id="cfgSons"${Sons.ligado() ? ' checked' : ''}> Sons (água, refeição, série e treino)</label>
       ${real ? `<label class="cfgs__t"><input type="checkbox" id="cfgLembra"${localStorage.getItem('rf-lembra:' + tk) ? ' checked' : ''}> Lembretes de treino e dieta no celular</label><small class="cfgs__aj" id="cfgLembraMsg">${lembraAjuda()}</small>` : ''}
       <button type="button" class="btn btn--line btn--block" id="cfgBaixa">Baixar meus dados</button>
       <details class="cfgs__del"><summary>Excluir minha conta</summary><p>${real ? `Apaga seu cadastro, seus treinos e suas mensagens. ${e(nuvem?.marca || 'Sua equipe')} recebe um aviso. Não dá para desfazer.` : 'Apaga tudo que este app guardou neste celular. Não dá para desfazer.'}</p><label>Digite EXCLUIR para confirmar<input id="cfgDel" autocomplete="off"></label><button type="button" class="btn btn--block cfgs__delbtn" id="cfgDelOk">Excluir</button><small class="acesso__msg" id="cfgMsg" aria-live="polite"></small></details>
@@ -787,7 +798,9 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       catch (err) { ev.target.checked = !liga; msg.textContent = err.message || 'Não deu agora. Tente de novo.'; }
       ev.target.disabled = false;
     };
-    $('cfgTema').onchange = (ev) => { localStorage.setItem('rf-tema', ev.target.checked ? 'escuro' : 'claro'); aplicaTema(); draw(); };
+    $('cfgSons').onchange = (ev) => { Sons.liga(ev.target.checked); if (ev.target.checked) Sons.comi(); };
+    document.querySelectorAll('.apar [data-fundo]').forEach((b) => b.onclick = () => { localStorage.setItem('rf-tema', b.dataset.fundo); aplicaTema(); aplicaCor(); document.querySelectorAll('.apar [data-fundo]').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); });
+    document.querySelectorAll('.apar [data-cor]').forEach((b) => b.onclick = () => { localStorage.setItem('rf-cor', b.dataset.cor); aplicaCor(); Sons.serie(); document.querySelectorAll('.apar [data-cor]').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
     $('cfgFoto').onchange = async (ev) => {
       const f = ev.target.files[0]; if (!f) return;
       try {
@@ -943,7 +956,9 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.ligar != null) { st.semNuvem = false; save(); aceite().then(() => { draw(); manda(); buscaMsgs(); }); return; }
     if (b.dataset.cfg != null) return config();
     if (b.dataset.anam != null) { anamnese().then(() => { draw(); toast('Respostas enviadas para a equipe'); }); return; }
-    if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); return draw(); }
+    if (b.dataset.fundo) { localStorage.setItem('rf-tema', b.dataset.fundo); aplicaTema(); aplicaCor(); app.querySelectorAll('[data-fundo]').forEach((x) => x.setAttribute('aria-pressed', x === b)); return; }
+    if (b.dataset.cor) { localStorage.setItem('rf-cor', b.dataset.cor); aplicaCor(); Sons.serie(); app.querySelectorAll('[data-cor]').forEach((x) => x.setAttribute('aria-pressed', x === b)); return; }
+    if (b.dataset.tema != null) { localStorage.setItem('rf-tema', temaAtual() === 'claro' ? 'escuro' : 'claro'); aplicaTema(); aplicaCor(); return draw(); }
     if (b.dataset.go) { tab = b.dataset.go; if (b.dataset.dsub) dsub = b.dataset.dsub; scrollTo(0, 0); draw(); if (b.dataset.feed != null) $('feed')?.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth' }); return; }
     if (b.dataset.dsub) { dsub = b.dataset.dsub; return draw(); }
     if (b.dataset.trocar) { const [i, k] = b.dataset.trocar.split('.'); const el = $(`tr-${i}-${k}`); el.hidden = !el.hidden; return; }
@@ -980,7 +995,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       $('fill').style.setProperty('--lvl', Math.min(100, (n / metaMl) * 100) + '%'); $('litros').textContent = L(n);
       $('aguaFalta').textContent = n >= metaMl ? 'Meta do dia batida' : `faltam ${L(metaMl - n)} L de ${L(metaMl)} L`;
       app.querySelector('[data-agua="-1"]').disabled = !n;
-      if (v > 0) { const d = document.createElement('i'); d.className = 'drop'; app.querySelector('.bottle').appendChild(d); setTimeout(() => d.remove(), 900); if (n >= metaMl && n - v < metaMl) { toast('Meta de água batida!'); confete(['#1E9BFF', '#7CC4FF', '#FFFFFF']); } }
+      if (v > 0) { (n >= metaMl && n - v < metaMl ? Sons.meta : Sons.agua)(); const d = document.createElement('i'); d.className = 'drop'; app.querySelector('.bottle').appendChild(d); setTimeout(() => d.remove(), 900); if (n >= metaMl && n - v < metaMl) { toast('Meta de água batida!'); confete(['#1E9BFF', '#7CC4FF', '#FFFFFF']); } }
       return;
     }
     if (b.dataset.gcfg != null) { const c = $('gcfg'); c.hidden = !c.hidden; b.setAttribute('aria-expanded', !c.hidden); return; }
@@ -992,7 +1007,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     }
     if (b.dataset.gsize) { const v = b.dataset.gsize === 'own' ? Math.round(+$('gOwn').value) : +b.dataset.gsize; if (!(v >= 100 && v <= 5000)) return toast('Digite entre 100 e 5000 ml'); st.garrafa = v; save(); draw(); toast('Garrafa salva'); return; }
     if (b.dataset.open != null) { const m = b.closest('.meal'), oi = +b.dataset.open; m.classList.toggle('open'); m.classList.contains('open') ? abertas.add(oi) : abertas.delete(oi); m.querySelector('.meal__open').setAttribute('aria-expanded', m.classList.contains('open')); return; }
-    if (b.dataset.comi != null) { const i = +b.dataset.comi, l = (st.comi[hoje] ||= []), on = !l.includes(i); on ? l.push(i) : l.splice(l.indexOf(i), 1); save(); draw(); if (on) { toast(l.length === R.length ? 'Dieta do dia completa!' : `${R[i].t} feita`); if (l.length === R.length) confete(['#FF8A00', '#F5B700', '#16A34A']); } return; }
+    if (b.dataset.comi != null) { const i = +b.dataset.comi, l = (st.comi[hoje] ||= []), on = !l.includes(i); on ? l.push(i) : l.splice(l.indexOf(i), 1); save(); draw(); if (on) { (l.length === R.length ? Sons.meta : Sons.comi)(); toast(l.length === R.length ? 'Dieta do dia completa!' : `${R[i].t} feita`); if (l.length === R.length) confete(['#FF8A00', '#F5B700', '#16A34A']); } return; }
     if (b.dataset.pdf != null) { exportarPdf(); return; }
     if (b.dataset.copiar) { navigator.clipboard?.writeText(b.dataset.copiar).then(() => toast('Lista copiada'), () => toast('Não deu para copiar')); return; }
     if (b.dataset.dia != null) { diaSel = +b.dataset.dia; return draw(); }
@@ -1031,7 +1046,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       const xi = +b.dataset.x, si = +b.dataset.s, x = diaDe(st.sess.dia).ex[xi], tempo = x.tipo === 'tempo';
       const row = b.closest('tr'), get = (f) => row.querySelector(`[data-f="${f}"]`)?.value.replace(',', '.') ?? '';
       const arr = (st.sess.sets[xi] ||= []), feito = !arr[si]?.feito;
-      arr[si] = { kg: get('kg'), reps: get('reps'), tipo: x.tipo, feito };
+      arr[si] = { kg: get('kg'), reps: get('reps'), tipo: x.tipo, feito }; if (feito) Sons.serie();
       if (feito && bateu(arr[si], st.hist[x.n], tempo)) { arr[si].pr = true; toast(tempo ? 'Recorde de tempo!' : 'Recorde de carga!'); }
       save();
       if (feito && feitasDe(xi) >= x.s) { fechaExercicio(xi); save(); draw(); return; }
@@ -1063,7 +1078,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       Object.assign(t, avalia(t, ant)); if (s.dia === -1) t.livre = 1;
       if (s.dia === -1 || (s.dia <= -2 && s.extra?.length)) t.def = D.ex.map(({ n, s: se, r, d, tipo }) => ({ n, s: se, r, d, tipo: tipo || 'reps' })); // para salvar como treino dele
       if (s.dia <= -2) t.meu = -2 - s.dia;
-      st.treinos = [t, ...st.treinos].slice(0, 300); st.fimVer = t;
+      st.treinos = [t, ...st.treinos].slice(0, 300); st.fimVer = t; Sons.treino();
       envia('treino', paraNuvem(t));
       if (s.dia >= 0) st.ultimoDia = s.dia; st.sess = null; clearInterval(restTimer); $('rest').hidden = true; save();
       draw(); scrollTo(0, 0); confete();
