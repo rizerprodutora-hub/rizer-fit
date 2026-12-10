@@ -45,7 +45,7 @@ window.Fit = (() => {
     if (!window.FIT?.demo || window.self !== window.top) return; // dentro da moldura da LP não aparece
     const qs = new URLSearchParams(location.search);
     if (qs.has('app') || qs.has('t')) return; // ?app = só o app; ?t = link de aluno de verdade: nada da demonstração
-    if (atual === 'aluno' && !qs.has('demo')) return; // app do aluno de verdade (entrada do rizerfit.site): sem barra de demonstração
+    if ((atual === 'aluno' || atual === 'painel') && !qs.has('demo')) return; // app do aluno de verdade (entrada do rizerfit.site): sem barra de demonstração
     document.body.classList.add('has-dock');
     const t = TELAS[atual], d = document.createElement('div'), ks = Object.keys(TELAS), prox = TELAS[ks[ks.indexOf(atual) + 1]];
     d.className = 'dock';
