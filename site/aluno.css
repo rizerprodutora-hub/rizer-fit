@@ -853,3 +853,14 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .profbox__mais p{font-size:14px;color:var(--mut);margin:6px 0 10px;line-height:1.5}
 .profbox__enc{color:var(--err)}
 .lgpd__aviso{padding:12px 14px;border-radius:14px;background:var(--elev);font-size:14px;line-height:1.5}
+/* compartilhar treinos */
+.partilha__btn{display:inline-flex;align-items:center;gap:6px;margin:10px 2px 0;font:600 14px var(--h);color:var(--acc)}
+.partilha__btn img,.partilha__btn svg{width:18px;height:18px}
+.partilha{display:grid;gap:12px;padding:36px 0 30px}
+.partilha>small{color:var(--mut)}
+.partilha h1{font:800 30px var(--h)}
+.partilha__t{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.partilha__t summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer}
+.partilha__t summary small{color:var(--mut)}
+.partilha__t ol{margin:10px 0 2px 18px;display:grid;gap:6px;font-size:14px}
+.partilha__t ol small{color:var(--mut)}

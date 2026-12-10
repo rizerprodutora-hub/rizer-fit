@@ -44,6 +44,9 @@
     } catch { msg.textContent = 'Sem internet agora. Tente de novo.'; }
     bt.disabled = false;
   });
+  // ---- treinos compartilhados: o link leva os treinos (A, B, C…) compactados no próprio endereço, sem servidor
+  const QS_TREINOS = new URLSearchParams(location.search).get('treinos');
+  if (QS_TREINOS) return recebeTreinos(QS_TREINOS);
   if (pConta && window.NUVEM) return inscricao();
   if (!tk && !token && window.NUVEM) {
     try {
@@ -67,6 +70,20 @@
         return;
       }
     } catch { au = null; }
+  }
+  async function recebeTreinos(cod) {
+    let pac; try { pac = await Partilha.abre(cod); } catch { return vazio('Link quebrado', 'Peça para a pessoa mandar o link de novo.'); }
+    const lista = (pac.t || []).filter((x) => x?.nome && Array.isArray(x.ex)).slice(0, 12);
+    if (!lista.length) return vazio('Link vazio', 'Esse link não tem treinos.');
+    const temPlano = Object.keys(localStorage).find((k) => k.startsWith('rf:t:'));
+    app.innerHTML = `<section class="partilha"><small>${pac.de ? `${e(pac.de)} compartilhou` : 'Compartilharam'} com você</small><h1>${lista.length} ${lista.length === 1 ? 'treino' : 'treinos'}</h1>
+      ${lista.map((x) => `<details class="partilha__t"><summary><b>${e(x.nome)}</b><small>${x.ex.length} ${x.ex.length === 1 ? "exercício" : "exercícios"}</small></summary><ol>${x.ex.map((y) => `<li>${e(y.n)}<small> · ${y.tipo === 'tempo' ? e(y.r || '') : `${y.s || 3}×${e(y.r || '10')}`}</small></li>`).join('')}</ol></details>`).join('')}
+      <button class="btn btn--acc btn--block" data-importa>Adicionar aos meus treinos</button>
+      <p class="mut" style="font-size:13px">Eles entram junto dos seus treinos, sem mudar o plano da sua equipe. ${temPlano ? '' : 'Ainda não tem plano? Entre com seu e-mail e monte o seu: os treinos já entram nele.'}</p></section>`;
+    app.querySelector('[data-importa]').onclick = () => {
+      localStorage.setItem('rf-importar', JSON.stringify(lista)); Sons.comi();
+      location.href = temPlano ? 'aluno.html?t=' + temPlano.slice(5) : 'aluno.html';
+    };
   }
   function portas() { // aluno sem conta: entra com o e-mail (o mesmo que passou ao profissional) ou cria a conta com ele
     app.innerHTML = `<section class="entra"><h1>Entrar</h1><p>Digite seu e-mail. Mandamos um link de acesso, sem senha.</p>
@@ -387,6 +404,8 @@
   // ---- treinos que já estão na nuvem e não estão neste celular (trocou de aparelho ou de link)
   // treinos que o próprio aluno montou: a nuvem é a fonte (vale em outro celular)
   const salvaMeus = () => { save(); if (ligado()) sb.rpc('aluno_meus', { p_token: tk, p_meus: st.meus }).then(({ error }) => { if (error) toast('Seu treino ficou salvo neste celular. Vamos tentar mandar de novo.'); }, () => {}); };
+  { const imp = localStorage.getItem('rf-importar'); // treinos recebidos por link esperando um plano aberto
+    if (imp && !demoPedida) { try { const l = JSON.parse(imp).slice(0, Math.max(0, 12 - st.meus.length)); if (l.length) { st.meus.push(...l); salvaMeus(); setTimeout(() => toast(`${l.length} ${l.length === 1 ? 'treino adicionado' : 'treinos adicionados'} em Treino`), 600); } } catch {} localStorage.removeItem('rf-importar'); } }
   if (ligado()) sb.rpc('aluno_meus', { p_token: tk }).then(({ data, error }) => { if (error || !Array.isArray(data)) return; if (!data.length && st.meus.length) return salvaMeus(); st.meus = data; save(); if (tab === 'treino') draw(); }, () => {});
   if (ligado()) sb.rpc('aluno_treinos', { p_token: tk }).then(({ data, error }) => {
     if (error || !data?.length) return;
@@ -622,6 +641,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
           <div class="tday__nums num"><span><b>${D.ex.length}</b>exercícios</span><span><b>${series}</b>séries</span><span><b>~${min}</b>min</span></div></div>
       </section>
       <div class="days days--big">${P.treino.dias.map((x, i) => { const [l, r] = x.nome.split('·').map((t) => t.trim()); return `<button data-dia="${i}" aria-pressed="${i === d}"><b>${e(l)}</b><small>${e(r || '')}</small></button>`; }).join('')}${st.meus.map((x, i) => `<button class="day--meu" data-dia="${-2 - i}" aria-pressed="${-2 - i === d}"><b>${e(x.nome.slice(0, 14))}</b><small>seu treino</small></button>`).join('')}</div>
+      <button type="button" class="partilha__btn" data-partilha>${Fit.emo('celular')} Compartilhar meus treinos</button>
       ${d <= -2 ? `<p class="meu__info">Treino montado por você. O plano da sua equipe continua igual. <button type="button" data-meuapaga="${-2 - d}">Apagar este treino</button></p>` : ''}
       <button class="btn btn--acc btn--block btn--big btn--ini" id="ini">${Fit.emo('cronometro')} Começar treino ${e(D.nome.split('·')[0].trim())}</button>
       <button class="outro__abre" type="button" data-outro>Hoje vou fazer outra coisa</button>
@@ -1040,6 +1060,12 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.pdf != null) { exportarPdf(); return; }
     if (b.dataset.copiar) { navigator.clipboard?.writeText(b.dataset.copiar).then(() => toast('Lista copiada'), () => toast('Não deu para copiar')); return; }
     if (b.dataset.dia != null) { diaSel = +b.dataset.dia; return draw(); }
+    if (b.dataset.partilha != null) { (async () => {
+      const t = [...P.treino.dias.map((x) => ({ nome: x.nome, ex: x.ex })), ...st.meus].map((x) => ({ nome: x.nome, ex: x.ex.map(({ n, s, r, d, tipo }) => ({ n, s, r, d, tipo })) }));
+      const url = location.origin + location.pathname + '?treinos=' + await Partilha.fecha({ de: primeiro, t }), txt = `Meus treinos no Rizer Fit (${t.map((x) => x.nome.split('·')[0].trim()).join(', ')}). Abra para ver e copiar:`;
+      if (navigator.share) { try { await navigator.share({ title: 'Meus treinos', text: txt, url }); return; } catch (er) { if (er?.name === 'AbortError') return; } }
+      navigator.clipboard?.writeText(url).catch(() => {}); open('https://wa.me/?text=' + encodeURIComponent(txt + ' ' + url), '_blank', 'noopener'); toast('Link copiado');
+    })(); return; }
     if (b.dataset.salvameu != null && st.fimVer?.def) {
       const t = st.fimVer, novo = t.meu == null;
       if (novo && st.meus.length >= 12) return toast('Você já tem 12 treinos seus. Apague um para salvar outro.');
