@@ -17,7 +17,6 @@
     el.textContent = acc ? `:root{--acc:${acc}!important;--on-acc:${on}!important}` : '';
   };
   aplicaCor();
-  if (!new URLSearchParams(location.search).has('demo')) Tutorial.mostraSePrecisa(Fit.emo); // boas-vindas na primeira vez (dá para pular)
   const veioDoLogin = /access_token=|error_description=/.test(location.hash); // volta do link de acesso do e-mail
   const token = veioDoLogin ? '' : location.hash.slice(1);
   const tkRaw = new URLSearchParams(location.search).get('t') || '', tk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tkRaw) ? tkRaw : '';
@@ -85,11 +84,21 @@
       location.href = temPlano ? 'aluno.html?t=' + temPlano.slice(5) : 'aluno.html';
     };
   }
-  function portas() { // aluno sem conta: entra com o e-mail (o mesmo que passou ao profissional) ou cria a conta com ele
-    app.innerHTML = `<section class="entra"><h1>Entrar</h1><p>Digite seu e-mail. Mandamos um link de acesso, sem senha.</p>
-      <form class="acesso" id="portaLogin"><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button class="btn btn--acc btn--block" type="submit">Receber link de acesso</button><small class="acesso__msg" aria-live="polite"></small></form>
-      <p class="entra__mais">Se seu profissional já cadastrou esse e-mail, seu plano aparece aqui. Se não, sua conta é criada e você pode <a href="painel.html?eu">montar seu próprio plano</a> enquanto isso.</p></section>`;
-    $('portaLogin').querySelector('input').focus();
+  function portas() { // aluno sem conta: uma tela só com o que é o app (motion), o aceite dos termos e os dois caminhos
+    const raio = '<svg class="bv__raio" viewBox="0 0 24 36" aria-hidden="true"><defs><linearGradient id="bvg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFF3A3"/><stop offset=".45" stop-color="#FFD60A"/><stop offset="1" stop-color="#FF9F0A"/></linearGradient></defs><path d="M17.5 0 2 20.5h8.2L5.5 36 22.5 13.2h-8.6z" fill="url(#bvg)"/></svg>';
+    const aceitou = !!localStorage.getItem('rf-termos');
+    app.innerHTML = `<section class="bv"><p class="bv__marca">${raio} Rizer <b>Fit</b></p>
+      <div class="bv__mot" aria-label="Dieta, treino e resultados, tudo em um só lugar"><span style="--i:0">Dieta.</span><span style="--i:1">Treino.</span><span style="--i:2">Resultados.</span><em>Tudo em um só lugar.</em></div>
+      <p class="bv__sub">Monte e registre seus treinos e sua dieta. Se você tem profissional, ele acompanha tudo por aqui.</p>
+      <label class="bv__termos"><input type="checkbox" id="bvTermos"${aceitou ? ' checked' : ''}> <span>Li e concordo com os <a href="privacidade.html#termos" target="_blank" rel="noopener">Termos de uso</a>. Sei que o Rizer Fit é uma ferramenta e não prescreve treino nem dieta.</span></label>
+      <button class="btn btn--acc btn--block bv__ok" data-bv="montar"${aceitou ? '' : ' disabled'}>Montar meu treino e dieta</button>
+      <button class="btn btn--line btn--block" data-bv="email"${aceitou ? '' : ' disabled'}>Tenho profissional · entrar com e-mail</button>
+      <form class="acesso" id="portaLogin" hidden><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button class="btn btn--acc btn--block" type="submit">Receber link de acesso</button><small class="acesso__msg" aria-live="polite"></small>
+        <small class="entra__mais">Use o e-mail que você passou ao profissional. Sem senha: mandamos um link.</small></form></section>`;
+    const ck = $('bvTermos'), bts = app.querySelectorAll('[data-bv]');
+    ck.onchange = () => { if (ck.checked) { localStorage.setItem('rf-termos', new Date().toISOString()); Sons.comi(); } else localStorage.removeItem('rf-termos'); bts.forEach((b) => { b.disabled = !ck.checked; }); };
+    app.querySelector('[data-bv="montar"]').onclick = () => { location.href = 'painel.html?eu'; /* trocar por aluno.html?proprio quando o plano próprio dentro do app existir */ };
+    app.querySelector('[data-bv="email"]').onclick = () => { const f = $('portaLogin'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); };
     $('portaLogin').onsubmit = async (ev) => {
       ev.preventDefault(); const f = ev.target, em = f.querySelector('input').value.trim().toLowerCase(), msg = f.querySelector('.acesso__msg');
       if (!emailOk(em)) { msg.textContent = 'Confira o e-mail.'; return; }

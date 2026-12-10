@@ -864,3 +864,21 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .partilha__t summary small{color:var(--mut)}
 .partilha__t ol{margin:10px 0 2px 18px;display:grid;gap:6px;font-size:14px}
 .partilha__t ol small{color:var(--mut)}
+/* boas-vindas do app: uma tela com motion + termos */
+.bv{display:grid;gap:16px;padding:40px 0 30px}
+.bv__marca{display:flex;align-items:center;gap:8px;font:800 20px var(--h)}
+.bv__marca b{color:var(--acc)}
+.bv__raio{width:18px;height:27px;filter:drop-shadow(0 0 6px rgba(255,190,10,.45))}
+.bv__mot{display:grid;margin:14px 0 2px}
+.bv__mot span{font:800 46px/1.02 var(--h);letter-spacing:-.04em;opacity:0;transform:translateY(22px);filter:blur(6px);animation:bvSobe .7s var(--ease) forwards;animation-delay:calc(var(--i) * .35s + .1s)}
+.bv__mot span:nth-child(3){color:var(--acc)}
+.bv__mot em{font:700 20px var(--h);font-style:normal;margin-top:10px;opacity:0;animation:bvSobe .7s var(--ease) 1.35s forwards;position:relative;justify-self:start}
+.bv__mot em::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:3px;border-radius:3px;background:#FFD60A;transform:scaleX(0);transform-origin:left;animation:bvRisco .6s var(--ease) 1.9s forwards}
+@keyframes bvSobe{to{opacity:1;transform:none;filter:none}}
+@keyframes bvRisco{to{transform:scaleX(1)}}
+.bv__sub{color:var(--mut);line-height:1.5}
+.bv__termos{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:13px;line-height:1.45;color:var(--mut);padding:12px;border-radius:14px;background:var(--surf);border:1px solid var(--line)}
+.bv__termos input{width:20px;height:20px;accent-color:var(--acc);margin-top:1px}
+.bv__termos a{color:var(--fg);text-decoration:underline}
+.bv .btn:disabled{opacity:.45}
+@media (prefers-reduced-motion:reduce){.bv__mot span,.bv__mot em,.bv__mot em::after{animation:none;opacity:1;transform:none;filter:none}}
