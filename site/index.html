@@ -31,6 +31,9 @@
   .porta__seta{color:var(--mut);font-size:20px}
   .ent__pe{text-align:center;font-size:13px;color:var(--mut)}
   .ent__pe a{text-decoration:underline}
+  .ver{justify-self:center;margin-top:-12px;font:600 15px var(--h);color:var(--azul-claro);padding:8px 12px}
+  .ver span{display:inline-block;transition:translate .25s var(--ease)}
+  .ver:hover span{translate:4px 0;color:var(--raio)}
   /* vida: fundo com brilho que respira, partículas, entrada em sequência, raio que pisca */
   body{overflow:hidden;position:relative}
   #fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
@@ -71,6 +74,7 @@
       <span class="porta__seta" aria-hidden="true">›</span>
     </a>
   </nav>
+  <a class="ver sobe" style="animation-delay:.34s" href="../apresentacao.html">Só quero ver como funciona <span aria-hidden="true">→</span></a>
   <p class="ent__pe sobe" style="animation-delay:.4s">Recebeu um link do seu profissional? É só abrir ele. · <a href="privacidade.html">Privacidade</a></p>
 </main>
 <script>
