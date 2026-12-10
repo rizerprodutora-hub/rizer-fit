@@ -889,7 +889,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       const box = $('cfgConta'); let em = '';
       try { const c = au || (window.supabase && window.NUVEM ? await cliente() : null); const { data } = c ? await c.auth.getSession() : { data: {} }; em = data?.session?.user?.email || ''; } catch { /* sem sessão */ }
       if (!em && real) { try { const r = await sb.rpc('aluno_perfil', { p_token: tk }); em = r.data?.email || ''; } catch { /* offline */ } }
-      if (box) box.innerHTML = em ? `Conectado como <b>${e(em)}</b>` : real ? 'Você entrou pelo link do seu profissional, ainda sem e-mail.' : 'Seu plano fica salvo só neste celular.';
+      if (box && em) { box.innerHTML = `<span>Seu e-mail no app (é este que você passa ao profissional):<br><b>${e(em)}</b></span><button type="button" class="cfgs__copia">Copiar</button>`; box.querySelector('button').onclick = () => { navigator.clipboard?.writeText(em).then(() => toast('E-mail copiado'), () => {}); }; return; }
+      if (box) box.innerHTML = em ? '' : real ? 'Você entrou pelo link do seu profissional, ainda sem e-mail.' : 'Seu plano fica salvo só neste celular.';
     })();
     if ($('cfgProf')) $('cfgProf').onclick = () => { const bx = $('profBox'); bx.hidden = !bx.hidden; if (!bx.hidden) meuProfissional(bx); };
     $('cfgSons').onchange = (ev) => { Sons.liga(ev.target.checked); if (ev.target.checked) Sons.comi(); };
