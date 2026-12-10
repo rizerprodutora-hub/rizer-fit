@@ -819,13 +819,13 @@
       ? '<h2>Conta</h2><p class="help">Não deu para falar com a nuvem agora. Verifique a internet e tente de novo.</p><button class="btn btn--line btn--block" type="button" data-fecha>Fechar</button>'
       : conta
         ? `<h2>${perfil?.whatsapp ? 'Configurações' : 'Falta só isso'}</h2><p class="help">${perfil?.whatsapp ? `Você entrou como <b>${e(usuario?.email || '')}</b>. Seus alunos ficam salvos na nuvem e aparecem em qualquer celular ou computador em que você entrar.` : 'Como seus alunos vão ver você no app. Os botões de WhatsApp do app (renovar, mandar resumo) vão para este número.'}</p>
+          <details class="cb__senha"><summary>🔒 Criar ou trocar minha senha</summary><p class="help">Com senha você entra direto com e-mail e senha, sem esperar o link.</p><label>Nova senha (mínimo 8)<input id="cbNovaSenha" type="password" autocomplete="new-password" minlength="8"></label><button class="btn btn--acc btn--block" type="button" data-salvasenha>Salvar senha</button><p class="help" id="cbSenhaMsg"></p></details>
           <label>Seu nome ou marca<input id="cbMarca" maxlength="80" value="${e(perfil?.whatsapp ? perfil.marca : '')}" placeholder="Ex.: Daniel Personal"></label>
           <label>Seu WhatsApp com DDD<input id="cbZap" inputmode="tel" value="${e(foneBR(perfil?.whatsapp))}" placeholder="71 99999-9999"></label>
           <button class="btn btn--acc btn--block" type="button" data-perfil>Salvar</button>
           <p class="cb__st ${sincOk ? 'is-ok' : 'is-err'}">${sincOk ? 'Tudo salvo na nuvem' : 'Algo ainda não foi enviado. Tentamos de novo sozinhos.'}</p>
           ${podeAvisar() && Notification.permission === 'granted' ? '<p class="cb__st is-ok">Avisos ligados neste aparelho</p>'
             : `<button class="btn btn--line btn--block" type="button" data-avisos>Receber avisos neste ${ehIphone ? 'iPhone' : 'aparelho'}</button>${ehIphone && !instalado ? '<p class="help">No iPhone, primeiro toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o painel pelo ícone e ative aqui.</p>' : ''}`}
-          <details class="cb__senha"><summary>🔒 Criar ou trocar minha senha</summary><p class="help">Com senha você entra direto com e-mail e senha, sem esperar o link.</p><label>Nova senha (mínimo 8)<input id="cbNovaSenha" type="password" autocomplete="new-password" minlength="8"></label><button class="btn btn--acc btn--block" type="button" data-salvasenha>Salvar senha</button><p class="help" id="cbSenhaMsg"></p></details>
           ${meuPlanoHtml()}
           <div class="cb__insc"><b>Meu link de inscrição</b><small>Coloque na bio do Instagram. Quem abre se inscreve, responde a anamnese e aparece aqui como pedido novo.</small>
             <label class="cb__sw"><input type="checkbox" id="cbInsc"${perfil?.inscricao ? ' checked' : ''}> Receber inscrições pelo link</label>

@@ -483,3 +483,7 @@ html:not(.claro) .sm__bar--d i{background:linear-gradient(90deg,#9AA3B2,#fff)}
 .cb__senha{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf);display:grid;gap:10px}
 .cb__senha summary{cursor:pointer;font:700 15px var(--h);color:var(--acc)}
 .cb__senha[open] summary{margin-bottom:4px}
+/* configurações no celular: rola por inteiro mesmo com o teclado aberto */
+.cb{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;align-items:start}
+.cb__in{max-height:none;margin:auto 0 0;padding-bottom:calc(45vh + env(safe-area-inset-bottom))}
+@media (min-width:700px){.cb{align-items:center}.cb__in{padding-bottom:22px}}
