@@ -879,7 +879,7 @@
       $('cbMsg').innerHTML = `Pronto! Abra o e-mail que mandamos para <b>${e(email)}</b> e toque no link. Pode fechar esta tela.`;
     }
     if (b.dataset.salvasenha != null) {
-      const pw = $('cbNovaSenha').value; if (pw.length < 8) { $('cbSenhaMsg').textContent = 'Use pelo menos 8 caracteres.'; return; }
+      const pw = $('cbNovaSenha').value; if (pw.length < 8) { $('cbSenhaMsg').textContent = 'Use pelo menos 8 caracteres.'; return; } if (/^(\d)\1+$|^(12345678|123456789|1234567890|87654321|senha123|senha1234|password|qwerty123|abcdef12|11223344)$/i.test(pw)) { $('cbSenhaMsg').textContent = 'Essa senha é fácil demais de adivinhar. Misture letras e números.'; return; }
       b.disabled = true; const { error } = await sb.auth.updateUser({ password: pw }); b.disabled = false;
       $('cbSenhaMsg').textContent = error ? 'Não deu para salvar: ' + error.message : 'Senha salva. Da próxima vez, entre com e-mail e senha.'; if (!error) $('cbNovaSenha').value = ''; return;
     }
