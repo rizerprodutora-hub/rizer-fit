@@ -1021,7 +1021,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
           <div class="pp-ex__n"><label>Séries<input data-pp-f="${i}.${j}.s" inputmode="numeric" value="${x.s}"></label><label>${x.tipo === 'tempo' ? 'Segundos' : 'Repetições'}<input data-pp-f="${i}.${j}.r" inputmode="${x.tipo === 'tempo' ? 'numeric' : 'text'}" value="${e(x.r)}"></label><label>Descanso (s)<input data-pp-f="${i}.${j}.d" inputmode="numeric" value="${x.d}"></label></div></div>
           <div class="pp-ex__acts"><button data-pp-mv="${i}.${j}.-1" aria-label="Subir ${e(x.n)}"${j ? '' : ' disabled'}>↑</button><button data-pp-mv="${i}.${j}.1" aria-label="Descer ${e(x.n)}"${j < d.ex.length - 1 ? '' : ' disabled'}>↓</button><button data-pp-exx="${i}.${j}" aria-label="Tirar ${e(x.n)}">×</button></div></div>`).join('')}
         ${ppPick === i ? ppPickEx(i) : `<button class="pp-add" data-pp-pick="${i}">+ Adicionar exercício</button>`}</section>`).join('')}
-      ${D.length < 7 ? `<button class="btn btn--line btn--block" data-pp-novodia>+ Novo treino ${ppLetra(D.length)}</button>` : ''}
+      ${D.length < 7 ? `<button class="btn btn--block btn--big pp-novo" data-pp-novodia>+ Novo treino ${ppLetra(D.length)}</button>${D.length === 1 ? `<p class="pp-dica">Treina em divisão (A, B, C…)? Adicione o treino ${ppLetra(1)} aqui. Se é um só, toque em Pronto.</p>` : ''}` : ''}
       <button class="btn btn--acc btn--block btn--big" style="margin-top:12px" data-pp-ok="treino">Pronto</button>${ppAviso}`;
   }
   function ppDieta() {
