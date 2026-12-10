@@ -978,7 +978,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
   ppConta();
   const ppAviso = '<p class="pp-aviso">Este plano é montado por você. O Rizer Fit é só a ferramenta: não prescreve treino nem dieta. Antes de começar, confira com um médico se você pode treinar e pare se sentir dor ou mal-estar.</p>';
   const ppMac = (m) => `${Math.round(m.kcal)} kcal · P ${Math.round(m.p)} · C ${Math.round(m.c)} · G ${Math.round(m.g)}`;
-  const AL = window.ALIMENTOS || [];
+  const KAL = 'rf-meusal', meusAlA = () => { try { const l = JSON.parse(localStorage.getItem(KAL) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
+  const AL = [...meusAlA(), ...(window.ALIMENTOS || [])]; // os criados pela pessoa (rótulo da marca dela) vêm primeiro
   const REFS = [['Café da manhã', '07:00'], ['Lanche da manhã', '10:00'], ['Almoço', '12:30'], ['Lanche da tarde', '16:00'], ['Jantar', '19:30'], ['Ceia', '22:00']];
   function ppRota() {
     if (ppEd && tab !== ppEd) ppEd = null; // trocou de aba: sai do editor
@@ -1010,6 +1011,11 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     return `<div class="pp-pick"><input class="pp-busca" data-pp-busca placeholder="Buscar alimento (ex.: arroz)" autocomplete="off" value="${e(ppQ)}">
       <div class="days days--wrap">${cats.map((g) => `<button data-pp-g="${e(g)}" aria-pressed="${g === ppG}">${e(g)}</button>`).join('')}</div>
       <div class="pp-lista">${AL.map((a, ai) => `<button class="pp-op" data-pp-addal="${i}.${ai}" data-k="${e(norm(a.n))}" data-g="${e(a.cat)}"${(ppG === 'Todos' || a.cat === ppG) && (!q || norm(a.n).includes(q)) ? '' : ' hidden'}><span><b>${e(a.n)}</b><small class="num">${a.kcal} kcal em ${a.por} ${a.un}</small></span><em>+</em></button>`).join('')}</div>
+      <details class="pp-novoal"><summary>+ Criar alimento do rótulo (ex.: seu whey)</summary>
+        <form data-pp-novoal="${i}"><input name="n" placeholder="Nome (ex.: Whey isolado da marca X)" maxlength="50" required>
+        <div class="pp-novoal__g"><label>Porção (g)<input name="por" inputmode="decimal" value="30" required></label><label>Kcal<input name="kcal" inputmode="decimal" required></label>
+        <label>Proteína<input name="p" inputmode="decimal" required></label><label>Carbo<input name="c" inputmode="decimal" value="0"></label><label>Gordura<input name="g" inputmode="decimal" value="0"></label></div>
+        <button class="btn btn--acc btn--block">Salvar e adicionar</button><small>Copie os números da tabela do rótulo, para a porção que você usa.</small></form></details>
       <button class="pp-fecha" data-pp-pick="-1">Fechar lista</button></div>`;
   }
   function ppTreino() {
@@ -1049,6 +1055,13 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const hd = app.querySelector('.hello'); hd ? hd.insertAdjacentHTML('afterend', h) : app.insertAdjacentHTML('afterbegin', h);
   }
   const ppSalva = () => { ppConta(); save(); };
+  app.addEventListener('submit', (ev) => { // alimento criado pela pessoa a partir do rótulo
+    const f = ev.target.closest('[data-pp-novoal]'); if (!f) return; ev.preventDefault();
+    const nb = (k) => Number(String(f[k].value).replace(',', '.')), a = { n: f.n.value.trim(), cat: 'Meus alimentos', por: nb('por'), un: 'g', kcal: nb('kcal'), p: nb('p'), c: nb('c') || 0, g: nb('g') || 0 };
+    if (!a.n || !(a.por > 0) || !(a.kcal >= 0) || !(a.p >= 0) || [a.kcal, a.p, a.c, a.g].some((x) => !Number.isFinite(x))) return toast('Confira os números do rótulo');
+    localStorage.setItem(KAL, JSON.stringify([a, ...meusAlA().filter((x) => x.n !== a.n)].slice(0, 60))); AL.unshift(a);
+    R[Number(f.dataset.ppNovoal)].itens.push(ppItem(a, a.por)); ppSalva(); Sons.comi(); draw(); toast(`${a.n} salvo e adicionado`);
+  });
   if (PROPRIO) {
     app.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return; const ds = b.dataset;

@@ -157,7 +157,14 @@ window.ALIMENTOS = [
 
   // Alimentos de rótulo/receita (sem número na TACO): valores genéricos médios, "rot: 1" = conferir o rótulo da marca usada.
   { n: "Leite integral", cat: 'Laticínios', por: 100, un: 'ml', kcal: 60, p: 3.1, c: 4.7, g: 3.2, f: 'leite-integral', rot: 1 },
-  { n: "Whey protein concentrado", cat: 'Suplementos', por: 100, un: 'g', kcal: 400, p: 80, c: 8, g: 6, f: 'whey', rot: 1 },
+  // Proteínas em pó: por dose (scoop) de 30 g, média de rótulos brasileiros. Cada marca muda: dá para criar o seu pelo rótulo.
+  { n: "Whey protein concentrado", cat: 'Suplementos', por: 30, un: 'g', kcal: 120, p: 21, c: 3.5, g: 2, f: 'whey', rot: 1 },
+  { n: "Whey protein isolado", cat: 'Suplementos', por: 30, un: 'g', kcal: 110, p: 26, c: 1, g: 0.3, f: 'whey', rot: 1 },
+  { n: "Whey protein 3W (concentrado + isolado + hidrolisado)", cat: 'Suplementos', por: 30, un: 'g', kcal: 120, p: 22, c: 3, g: 2, f: 'whey', rot: 1 },
+  { n: "Whey protein hidrolisado", cat: 'Suplementos', por: 30, un: 'g', kcal: 113, p: 25, c: 1.5, g: 0.6, f: 'whey', rot: 1 },
+  { n: "Caseína (proteína do leite)", cat: 'Suplementos', por: 30, un: 'g', kcal: 110, p: 24, c: 2, g: 0.6, f: 'whey', rot: 1 },
+  { n: "Albumina (clara de ovo em pó)", cat: 'Suplementos', por: 30, un: 'g', kcal: 108, p: 24, c: 1.5, g: 0, f: 'whey', rot: 1 },
+  { n: "Proteína vegetal (ervilha e arroz)", cat: 'Suplementos', por: 30, un: 'g', kcal: 115, p: 21, c: 2.5, g: 2.2, f: 'whey', rot: 1 },
   { n: "Tortilha integral (tipo Rap10 Fit)", cat: 'Carboidratos', por: 100, un: 'g', kcal: 265, p: 7, c: 45, g: 5.5, f: 'tortilha', rot: 1 },
   { n: "Goma de tapioca hidratada", cat: 'Carboidratos', por: 100, un: 'g', kcal: 240, p: 0, c: 60, g: 0, f: 'tapioca-goma', rot: 1 },
   { n: "Macarrão cozido", cat: 'Carboidratos', por: 100, un: 'g', kcal: 155, p: 4.2, c: 32.5, g: 0.5, f: 'macarrao', rot: 1 },

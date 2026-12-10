@@ -946,3 +946,11 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 /* plano próprio: novo treino em verde */
 .pp-novo{background:#16A34A;color:#fff;border:0;margin-top:14px;box-shadow:0 6px 18px rgba(22,163,74,.28)}
 .pp-dica{font-size:13px;color:var(--mut);text-align:center;margin:8px 4px 0}
+/* criar alimento pelo rótulo */
+.pp-novoal{margin:10px 0;border:1px dashed var(--line);border-radius:14px;padding:10px 12px}
+.pp-novoal summary{cursor:pointer;font:600 14px var(--h);color:var(--acc)}
+.pp-novoal form{display:grid;gap:8px;margin-top:10px}
+.pp-novoal input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--fg);font:inherit}
+.pp-novoal__g{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.pp-novoal__g label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.pp-novoal small{color:var(--mut);font-size:12px}
