@@ -956,3 +956,12 @@ html:not(.claro) .days--big button[aria-pressed="true"] b,html:not(.claro) .days
 .pp-novoal small{color:var(--mut);font-size:12px}
 .cfgs__conta{font-size:13px;color:var(--mut);padding:10px 12px;border-radius:12px;background:var(--surf);border:1px solid var(--line);word-break:break-all}.cfgs__conta b{color:var(--fg)}
 .cfgs__conta{display:flex;align-items:center;gap:10px;justify-content:space-between}.cfgs__copia{flex:none;font:600 13px var(--h);color:var(--acc);padding:8px 12px;border-radius:10px;border:1px solid var(--line)}
+/* plano próprio: escolher quantos treinos e quais refeições de uma vez */
+.pp-qtd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.pp-qtd button{display:grid;gap:4px;padding:16px 8px;border-radius:16px;background:var(--surf);border:1px solid var(--line);text-align:center}
+.pp-qtd b{font:800 28px var(--h);color:var(--acc)}
+.pp-qtd small{color:var(--mut);font-size:12px;letter-spacing:.08em}
+.pp-refs{display:grid;gap:8px;margin-top:6px}
+.pp-ref{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--surf);border:1px solid var(--line)}
+.pp-ref input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.pp-ref input[type=time]{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);color:var(--fg);font:inherit}

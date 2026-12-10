@@ -993,7 +993,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
   const ppMac = (m) => `${Math.round(m.kcal)} kcal · P ${Math.round(m.p)} · C ${Math.round(m.c)} · G ${Math.round(m.g)}`;
   const KAL = 'rf-meusal', meusAlA = () => { try { const l = JSON.parse(localStorage.getItem(KAL) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
   const AL = [...meusAlA(), ...(window.ALIMENTOS || [])]; // os criados pela pessoa (rótulo da marca dela) vêm primeiro
-  const REFS = [['Café da manhã', '07:00'], ['Lanche da manhã', '10:00'], ['Almoço', '12:30'], ['Lanche da tarde', '16:00'], ['Jantar', '19:30'], ['Ceia', '22:00']];
+  const REFS = [['Café da manhã', '07:00'], ['Lanche da manhã', '10:00'], ['Almoço', '12:30'], ['Lanche da tarde', '16:00'], ['Pré-treino', '17:30'], ['Pós-treino', '19:00'], ['Jantar', '20:00'], ['Ceia', '22:00']];
+  const REFS_PADRAO = ['Café da manhã', 'Almoço', 'Lanche da tarde', 'Jantar'];
   function ppRota() {
     if (ppEd && tab !== ppEd) ppEd = null; // trocou de aba: sai do editor
     if (ppEd) return true;
@@ -1033,6 +1034,9 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
   }
   function ppTreino() {
     const D = P.treino.dias;
+    if (!D.length) return `<header class="hello"><small>Plano montado por você</small><h1>Meus treinos</h1><p>Quantos treinos diferentes você vai fazer na semana?</p></header>
+      <div class="pp-qtd">${[1, 2, 3, 4, 5, 6].map((n) => `<button data-pp-qtd="${n}"><b>${n}</b><small>${Array.from({ length: n }, (_, i) => ppLetra(i)).join(' ')}</small></button>`).join('')}</div>
+      <p class="pp-dica">Ex.: 3 = treinos A, B e C (cada um com exercícios diferentes). Dá para mudar depois.</p>${ppAviso}`;
     return `<header class="hello"><small>Plano montado por você</small><h1>Meus treinos</h1><p>Crie os dias (A, B, C…) e escolha os exercícios. As mudanças ficam salvas na hora.</p></header>
       ${D.map((d, i) => `<section class="pp-card"><div class="pp-card__top"><span class="pp-letra">${ppLetra(i)}</span><input class="pp-tit" data-pp-nome="${i}" maxlength="30" placeholder="Nome (ex.: Peito e tríceps)" value="${e(ppTit(d))}"><button class="pp-x" data-pp-diax="${i}" aria-label="Apagar treino ${ppLetra(i)}">Apagar</button></div>
         ${d.ex.length ? '' : '<p class="pp-vz">Nenhum exercício ainda.</p>'}
@@ -1045,6 +1049,9 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
   }
   function ppDieta() {
     const tem = new Set(R.map((r) => r.t)), falta = REFS.filter(([t]) => !tem.has(t));
+    if (!R.length) return `<header class="hello"><small>Plano montado por você</small><h1>Minha dieta</h1><p>Quais refeições você faz no dia? Marque e ajuste o horário.</p></header>
+      <div class="pp-refs">${REFS.map(([t, h], j) => `<label class="pp-ref"><input type="checkbox" data-pp-rsel="${j}"${REFS_PADRAO.includes(t) ? ' checked' : ''}><b>${e(t)}</b><input class="num" type="time" data-pp-rh="${j}" value="${h}" aria-label="Horário de ${e(t)}"></label>`).join('')}</div>
+      <button class="btn btn--acc btn--block btn--big" style="margin-top:14px" data-pp-criarrefs>Criar minhas refeições</button>${ppAviso}`;
     return `<header class="hello"><small>Plano montado por você</small><h1>Minha dieta</h1><p>Crie as refeições com horário e escolha os alimentos. As contas saem sozinhas.</p></header>
       ${R.length ? `<div class="pp-tot num"><small>Total do dia</small><b>${ppMac(Fit.macros(R.flatMap((r) => r.itens)))}</b></div>` : ''}
       ${R.map((r, i) => `<section class="pp-card"><div class="pp-card__top"><input class="pp-hora num" type="time" data-pp-h="${i}" value="${e(r.h || '')}" aria-label="Horário"><input class="pp-tit" data-pp-t="${i}" maxlength="30" value="${e(r.t)}" aria-label="Nome da refeição"><button class="pp-x" data-pp-refx="${i}" aria-label="Apagar ${e(r.t)}">Apagar</button></div>
@@ -1079,8 +1086,6 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     app.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return; const ds = b.dataset;
       if (ds.ppEd) { ppEd = ds.ppEd; ppPick = -1; ppQ = ''; ppG = 'Todos';
-        if (ppEd === 'treino' && !P.treino.dias.length) { P.treino.dias.push({ t: '', nome: 'A', ex: [] }); ppPick = 0; ppSalva(); }
-        if (ppEd === 'dieta' && !R.length) { R.push({ t: 'Café da manhã', h: '07:00', itens: [] }, { t: 'Almoço', h: '12:30', itens: [] }); ppPick = 0; ppSalva(); }
         tab = ppEd; scrollTo(0, 0); return draw(); }
       if (ds.ppPick != null) { ppPick = +ds.ppPick; ppQ = ''; ppG = 'Todos'; draw(); if (ppPick >= 0) app.querySelector('.pp-busca')?.focus({ preventScroll: true }); return; }
       if (ds.ppG) { ppG = ds.ppG; return draw(); }
@@ -1089,6 +1094,10 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
         ppSalva(); Sons.comi(); draw(); return toast(`${c.n} adicionado`); }
       if (ds.ppMv) { const [i, j, m] = ds.ppMv.split('.').map(Number), l = P.treino.dias[i].ex, k = j + m; if (k < 0 || k >= l.length) return; [l[j], l[k]] = [l[k], l[j]]; ppSalva(); return draw(); }
       if (ds.ppExx) { const [i, j] = ds.ppExx.split('.').map(Number); P.treino.dias[i].ex.splice(j, 1); ppSalva(); return draw(); }
+      if (ds.ppQtd) { const n = +ds.ppQtd; for (let k = 0; k < n; k++) P.treino.dias.push({ t: '', nome: '', ex: [] }); ppNomes(); ppPick = 0; ppQ = ''; ppG = 'Todos'; ppSalva(); Sons.comi(); return draw(); }
+      if (ds.ppCriarrefs != null) {
+        app.querySelectorAll('[data-pp-rsel]').forEach((c) => { if (c.checked) { const j = +c.dataset.ppRsel; R.push({ t: REFS[j][0], h: app.querySelector(`[data-pp-rh="${j}"]`).value || REFS[j][1], itens: [] }); } });
+        if (!R.length) return toast('Marque pelo menos uma refeição'); ppOrdena(); ppPick = 0; ppQ = ''; ppG = 'Todos'; ppSalva(); Sons.comi(); return draw(); }
       if (ds.ppNovodia != null) { ppNomes(); P.treino.dias.push({ t: '', nome: '', ex: [] }); ppNomes(); ppPick = P.treino.dias.length - 1; ppQ = ''; ppG = 'Todos'; ppSalva(); return draw(); }
       if (ds.ppDiax != null) { const i = +ds.ppDiax, d = P.treino.dias[i]; if (d.ex.length && !confirm(`Apagar o treino ${ppLetra(i)}? Os treinos já feitos continuam no histórico.`)) return; ppNomes(); P.treino.dias.splice(i, 1); ppNomes(); ppPick = -1; diaSel = null; st.ultimoDia = null; ppSalva(); return draw(); }
       if (ds.ppAddal) { const [i, ai] = ds.ppAddal.split('.').map(Number), a = AL[ai]; R[i].itens.push(ppItem(a, a.por)); ppSalva(); Sons.comi(); draw(); return toast(`${a.n} adicionado`); }
