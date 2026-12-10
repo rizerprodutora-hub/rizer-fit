@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Equipe Pulso · Nutrição e treino</title>
+<meta name="description" content="Planos de dieta, treino ou os dois, com acompanhamento online.">
+<meta name="theme-color" content="#2340F5">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fit.css">
+<link rel="stylesheet" href="bio.css">
+</head>
+<body class="is-bio">
+<main class="bio">
+  <header class="cover">
+    <div class="cover__mark" aria-hidden="true" id="mark"></div>
+    <div class="cover__photo" id="fotoEquipe"><span>Foto da equipe<br>recortada, fundo transparente</span></div>
+  </header>
+
+  <section class="who">
+    <h1 class="who__name" id="marca"></h1>
+    <p class="who__role" id="papel"></p>
+    <p class="who__invite" id="convite"></p>
+  </section>
+
+  <nav class="hl" id="hl" aria-label="Destaques"></nav>
+
+  <a class="news" id="news" target="_blank" rel="noopener">
+    <span class="news__thumb" aria-hidden="true"></span>
+    <span class="news__text"><small><i class="live"></i><span id="newsTipo"></span></small><b id="newsTitulo"></b></span>
+  </a>
+
+  <div class="tabs" role="tablist" aria-label="O que você procura">
+    <button role="tab" aria-selected="true" aria-controls="p-planos" id="t-planos">Planos</button>
+    <button role="tab" aria-selected="false" aria-controls="p-dentro" id="t-dentro">Por dentro</button>
+    <button role="tab" aria-selected="false" aria-controls="p-duvidas" id="t-duvidas">Dúvidas</button>
+    <button role="tab" aria-selected="false" aria-controls="p-aluno" id="t-aluno">Sou aluno</button>
+    <span class="tabs__bar" aria-hidden="true"><i></i></span>
+  </div>
+
+  <div class="panels">
+    <section class="panel is-on" role="tabpanel" id="p-planos" aria-labelledby="t-planos">
+      <div class="seg" id="segPlano" role="group" aria-label="Tipo de plano"></div>
+      <div class="seg seg--small" id="segPeriodo" role="group" aria-label="Período"></div>
+      <article class="price" id="price" aria-live="polite"></article>
+    </section>
+
+    <section class="panel" role="tabpanel" id="p-dentro" aria-labelledby="t-dentro" hidden>
+      <h2 class="panel__t">O que você recebe</h2>
+      <a class="feat" href="aluno.html?demo"><b>Seu plano num link</b><span>Dieta, treino e água no celular, sem baixar app e sem senha.</span><em>Abrir exemplo</em></a>
+      <a class="row" href="aluno.html?demo&aba=dieta"><span class="row__ic"><span data-ic="1f37d"></span></span><span><b>Dieta com trocas liberadas</b><small>Marque cada refeição e veja calorias e macros.</small></span></a>
+      <a class="row" href="aluno.html?demo&aba=treino"><span class="row__ic"><span data-ic="1f3cb"></span></span><span><b>Treino com carga e descanso</b><small>Veja a carga da última vez; o descanso conta sozinho.</small></span></a>
+      <a class="row" href="aluno.html?demo"><span class="row__ic"><span data-ic="1f4a7"></span></span><span><b>Meta de água</b><small>Toque a cada copo e acompanhe a garrafa encher.</small></span></a>
+      <ol class="steps" id="passos"></ol>
+    </section>
+
+    <section class="panel" role="tabpanel" id="p-duvidas" aria-labelledby="t-duvidas" hidden>
+      <h2 class="panel__t">Dúvidas</h2>
+      <div class="faq" id="duvidas"></div>
+    </section>
+
+    <section class="panel" role="tabpanel" id="p-aluno" aria-labelledby="t-aluno" hidden>
+      <h2 class="panel__t">Já é aluno?</h2>
+      <p class="soft">Seu plano abre pelo link que mandamos no WhatsApp. Perdeu? Peça de novo.</p>
+      <a class="btn btn--ink btn--block" id="lnkPerdi" target="_blank" rel="noopener" style="margin-top:14px">Pedir meu link de novo</a>
+      <a class="btn btn--ghost btn--block" id="lnkRenovar" target="_blank" rel="noopener" style="margin-top:10px">Renovar meu plano</a>
+    </section>
+  </div>
+
+  <section class="team" id="equipe" aria-label="Equipe"></section>
+
+  <details class="social">
+    <summary>Acompanhe nas redes</summary>
+    <div id="redes"></div>
+  </details>
+
+  <footer class="foot"><p id="cidade"></p><a href="https://rizeroficial.com" target="_blank" rel="noopener">Site feito pela <b>Rizer</b></a></footer>
+</main>
+
+<div class="sticky" id="sticky"><a class="btn btn--ink btn--block" id="stickyBtn" target="_blank" rel="noopener" data-magnet></a></div>
+
+<div class="story" hidden role="dialog" aria-modal="true" aria-label="Destaque">
+  <div class="story__box">
+    <div class="story__bars"></div>
+    <div class="story__head"><span class="story__avatar"><img alt=""></span><b class="story__name"></b><button class="story__close" type="button" aria-label="Fechar">✕</button></div>
+    <div class="story__media"></div>
+    <div class="story__text"><small></small><b></b><p></p><a class="story__cta"></a></div>
+    <button class="story__prev" type="button" aria-label="Anterior"></button>
+    <button class="story__next" type="button" aria-label="Próximo"></button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="dados.js"></script>
+<script src="icones.js"></script>
+<script src="fit.js"></script>
+<script src="bio.js"></script>
+<script src="stories.js"></script>
+<script src="botoes.js" data-sel="[data-magnet]"></script>
+</body>
+</html>

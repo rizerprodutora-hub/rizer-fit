@@ -4,7 +4,7 @@ Site profissional para nutricionista / personal / consultoria **+ área do aluno
 Não é app: é site. O produto da Rizer = site com a marca do profissional + o sistema de planos.
 
 **Demo no ar (GitHub Pages, grátis):** https://rizerprodutora-hub.github.io/rizer-fit/site/
-- Bio + planos: `site/index.html` · Aluno: `site/aluno.html` (sem link = plano de exemplo) · Painel: `site/painel.html`
+- Bio + planos: `site/bio.html` · Aluno: `site/aluno.html` (sem link = plano de exemplo) · Painel: `site/painel.html`
 - Local: servidor `rizer-fit` (porta 5200) no `C:\.claude\launch.json` · testes: `npm test`
 
 ## Como funciona (versão grátis, 04/12/2026)

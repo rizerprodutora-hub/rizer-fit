@@ -1083,6 +1083,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <form id="entrarForm" hidden><input id="entrarEmail" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><button type="submit">Receber link</button><small id="entrarMsg"></small></form></div>`);
     const caixa = $('entrarAluno');
     caixa.querySelector('[data-entrar-abre]').onclick = (ev) => { ev.currentTarget.hidden = true; $('entrarForm').hidden = false; $('entrarEmail').focus(); };
+    if (new URLSearchParams(location.search).has('entrar')) caixa.querySelector('[data-entrar-abre]').click(); // veio da tela de entrada: já abre o e-mail
     $('entrarForm').onsubmit = async (ev) => {
       ev.preventDefault();
       const em = $('entrarEmail').value.trim().toLowerCase(), msg = $('entrarMsg'), bt = ev.target.querySelector('button');

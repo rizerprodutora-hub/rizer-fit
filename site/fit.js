@@ -39,7 +39,7 @@ window.Fit = (() => {
   const TELAS = { // ordem da demonstração: app primeiro, bio é bônus
     aluno: ['Aluno', 'aluno.html?demo', 'o app do aluno', 'Treino com cronômetro, dieta e meta de água num link só dele. Sem baixar app e sem senha. Pode testar à vontade.', 'Próximo: teste o painel'],
     painel: ['Painel', 'painel.html', 'o painel do profissional', 'Cadastre o aluno, monte a dieta e o treino e gere o link dele. Veja quem pagou e quem vence.', 'Próximo: bônus, a bio'],
-    bio: ['Bio', 'index.html', 'o bônus: a bio do profissional', 'É o link da bio do Instagram. O cliente vê os planos e cai no WhatsApp com o plano escolhido.', 'Voltar à apresentação']
+    bio: ['Bio', 'bio.html', 'o bônus: a bio do profissional', 'É o link da bio do Instagram. O cliente vê os planos e cai no WhatsApp com o plano escolhido.', 'Voltar à apresentação']
   };
   function dock(atual) {
     if (!window.FIT?.demo || window.self !== window.top) return; // dentro da moldura da LP não aparece
@@ -54,7 +54,7 @@ window.Fit = (() => {
     // rodapé com o caminho de volta para cada parte
     const pe = document.createElement('nav');
     pe.className = 'foot-nav'; pe.setAttribute('aria-label', 'Partes da demonstração');
-    pe.innerHTML = [['aluno.html?demo', 'App do aluno'], ['painel.html', 'Painel do profissional'], ['index.html', 'Bônus: bio'], ['../apresentacao.html', 'Conheça o Rizer Fit']]
+    pe.innerHTML = [['aluno.html?demo', 'App do aluno'], ['painel.html', 'Painel do profissional'], ['bio.html', 'Bônus: bio'], ['../apresentacao.html', 'Conheça o Rizer Fit']]
       .map(([h, n]) => `<a href="${h}"${TELAS[atual][1] === h ? ' aria-current="page"' : ''}>${n}</a>`).join('');
     document.body.appendChild(pe);
     document.body.appendChild(d);
