@@ -107,7 +107,8 @@
     peso: (x) => [x.kg ? 'registrou o peso' : 'registrou medidas', `<span class="num">${medTxt(x)}</span>`, 'progresso'],
     anamnese: () => ['respondeu a anamnese', 'Veja as respostas na ficha e monte o plano', 'ficha'],
     pedido: () => ['pediu para começar pelo seu link', 'Aceite ou recuse na ficha', 'resumo'],
-    acesso: () => ['salvou o acesso com e-mail', 'O link antigo dele parou de abrir o plano', 'resumo']
+    acesso: () => ['salvou o acesso com e-mail', 'O link antigo dele parou de abrir o plano', 'resumo'],
+    dieta100: (x) => ['fechou <b>100% da dieta</b>', `Todas as refeições${x.ref ? ` (<span class="num">${x.ref}</span>)` : ''} e a água do dia`, 'resumo']
   };
   const evItem = (x, novo) => { if (!EVT[x.t]) return ''; const [t, sub, alvo] = EVT[x.t](x); return `<button class="ev ev--${x.t}${novo ? ' is-new' : ''}" type="button" data-ficha="${x.a.id}" data-sub="${alvo}">${avatar(x.a, 'av--sm')}<span class="ev__t"><span><b>${e(primeiro(x.a))}</b> ${t}</span><small>${sub}</small></span><time>${quandoCurto(x.d)}</time></button>`; };
 
@@ -156,6 +157,21 @@
     if (!conta || !alunos.length || (perfil?.whatsapp && perfil.marca !== 'Equipe Pulso')) return '';
     return `<div class="aviso-perfil"><span><b>Seus alunos ainda veem "${e(perfil?.marca || F.marca)}"</b><small>Coloque seu nome e WhatsApp para o app deles mostrar você.</small></span><button type="button" data-guia>Preencher</button></div>`;
   }
+  // dia 100%: todas as refeições do plano marcadas e água na meta (mesmo critério do servidor, dia_100)
+  const fechouDieta = (a, dia) => { const x = (a.dias || []).find((y) => y.dia === dia), ref = +x?.ref || 0, meta = +x?.meta || 0;
+    return !!x && ref > 0 && new Set((x.comi || []).map(Number).filter((i) => i >= 0 && i < ref)).size >= ref && (meta <= 0 || (+x.agua || 0) >= meta); };
+  const nomes = (l) => l.slice(0, 4).map((a) => e(primeiro(a))).join(', ') + (l.length > 4 ? ` e mais ${l.length - 4}` : '');
+  function hojeHtml(hj, treinaram) {
+    const ontem = new Date(Date.now() - 864e5).toLocaleDateString('sv');
+    const comTreino = alunos.filter((a) => !a.plano?.eu && (a.sit || 'ativo') === 'ativo' && ativo(a) && temTreino(a.contrato));
+    const faltam = comTreino.filter((a) => !treinaram.includes(a));
+    const comDieta = alunos.filter((a) => !a.plano?.eu && (a.sit || 'ativo') === 'ativo' && temDieta(a.contrato));
+    const d100 = comDieta.filter((a) => fechouDieta(a, hj)), d100o = comDieta.filter((a) => fechouDieta(a, ontem));
+    const treino = treinaram.length ? `<section class="sec"><h2>Treinaram hoje</h2><div class="faces">${treinaram.map((a) => `<button type="button" data-ficha="${a.id}" data-sub="progresso">${avatar(a, 'av--lg')}<small>${e(primeiro(a))}</small></button>`).join('')}</div>${faltam.length ? `<p class="help">Ainda não treinaram hoje: ${nomes(faltam)}.</p>` : comTreino.length ? '<p class="help">Todos os alunos com treino já treinaram hoje.</p>' : ''}</section>`
+      : comTreino.length ? `<section class="sec"><h2>Treino de hoje</h2><p class="help">Ninguém registrou treino ainda hoje (${comTreino.length} ${comTreino.length > 1 ? 'alunos com treino' : 'aluno com treino'}).</p></section>` : '';
+    const dieta = d100.length || d100o.length ? `<section class="sec"><h2>Dieta 100%</h2><p class="help">${d100.length ? `<b>Hoje:</b> ${nomes(d100)}. ` : ''}${d100o.length ? `<b>Ontem:</b> ${nomes(d100o)}.` : ''}</p></section>` : '';
+    return treino + dieta;
+  }
   function vInicio() {
     const hj = hoje(), treinaram = alunos.filter((a) => treinos(a).some((x) => diaKey(x.d) === hj));
     const fat = pagsDe().filter((p) => mesKey(p.d) === mesKey(hj)).reduce((t, p) => t + p.v, 0);
@@ -164,7 +180,7 @@
     const ola = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
     return `${guia()}${avisoPerfil()}<div class="hi"><h1>${ola}</h1><p>${treinaram.length ? `${treinaram.length} ${treinaram.length > 1 ? 'alunos treinaram' : 'aluno treinou'} hoje. ` : 'Ninguém treinou ainda hoje. '}${pend.length ? `${pend.length} ${pend.length > 1 ? 'coisas precisam' : 'coisa precisa'} de você.` : 'Tudo em dia.'}</p></div>
       <div class="kp">${kpi('Alunos ativos', alunos.filter(ativo).length, `de ${alunos.length} no total`, 'alunos', 'ativos')}${kpi('Treinaram hoje', treinaram.length, 'ver avisos', 'avisos')}${kpi('Vencem em 7 dias', quase, quase ? 'renovar' : 'nenhum', 'alunos', 'vencendo')}${kpi(`Faturado em ${nomeMes(mesKey(hj))}`, Fit.brl(fat), 'ver financeiro', 'financeiro')}</div>
-      ${treinaram.length ? `<section class="sec"><h2>Treinaram hoje</h2><div class="faces">${treinaram.map((a) => `<button type="button" data-ficha="${a.id}" data-sub="progresso">${avatar(a, 'av--lg')}<small>${e(primeiro(a))}</small></button>`).join('')}</div></section>` : ''}
+      ${hojeHtml(hj, treinaram)}
       <section class="sec"><h2>Precisa de você</h2>${pend.length ? pend.slice(0, 6).map(pendItem).join('') : '<p class="vz">Nada pendente. Bom trabalho.</p>'}</section>
       <section class="sec"><div class="sec__h"><h2>Últimos avisos</h2><button type="button" data-aba="avisos">Ver todos</button></div>${ev.slice(0, 4).map((x) => evItem(x)).join('') || '<p class="vz">Quando seus alunos treinarem, aparece aqui.</p>'}</section>
       <button class="btn btn--acc btn--block pv__novo" type="button" data-novo>+ Novo aluno</button>`;

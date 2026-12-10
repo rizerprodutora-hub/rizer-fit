@@ -1,5 +1,5 @@
 {
-  "_leia": "Frases dos lembretes do app do aluno: metade motivação, metade sarcasmo estilo Duolingo (sem ofender). {nome} = primeiro nome, {treino} = próximo treino. Pode editar à vontade: a função lê este arquivo do site a cada envio. Cada lista precisa de pelo menos 1 frase.",
+  "_leia": "Frases dos lembretes do app do aluno: metade motivação, metade sarcasmo estilo Duolingo (sem ofender). {nome} = primeiro nome, {treino} = próximo treino. Pode editar à vontade: a função lê este arquivo do site a cada envio. Cada lista precisa de pelo menos 1 frase. {refeicao} = nome da refeição (ex. Almoço), {hora} = horário. refeicao e treino_hora vão na hora marcada; ontem_* trocam a frase da manhã quando ontem foi 100% da dieta e/ou teve treino.",
   "manha_treino": [
     ["Bom dia, {nome}!", "Hoje é dia de {treino}. Já separa a roupa do treino."],
     ["{treino} te esperando", "Ele acordou cedo. E você?"],
@@ -53,5 +53,31 @@
     ["Jantar do plano", "Falta pouco para fechar o dia bem. Abra o app e veja o jantar."],
     ["Saiu do plano hoje?", "Sem drama: anote em \"Comi fora do plano\". Amanhã é outro dia."],
     ["O delivery não é refeição do plano", "Por mais que ele insista. Confere o jantar no app."]
+  ],
+  "refeicao": [
+    ["{refeicao} · {hora}", "Tá na hora. Depois marca no app 😉"],
+    ["Hora de comer, {nome}", "{refeicao} do plano. Seu corpo agradece."],
+    ["{refeicao} te esperando", "Come com calma e marca no app."],
+    ["Pausa pra {refeicao}", "Prato do plano, água do lado. Bora."],
+    ["Seu estômago mandou avisar", "É hora: {refeicao}. Tá no app."]
+  ],
+  "treino_hora": [
+    ["Hora do treino, {nome}!", "{treino} te esperando. Bora?"],
+    ["Seu horário de treino chegou", "Hoje é {treino}. Começa pelo aquecimento."],
+    ["{treino} agora", "Você escolheu esse horário. Confia no seu eu do passado."],
+    ["Tênis no pé, {nome}", "{treino} começa agora. Marca no app no fim."]
+  ],
+  "ontem_dieta": [
+    ["Ontem você fez 100% da dieta", "Disciplina em dia! Bora repetir hoje, {nome}."],
+    ["Dieta 100% ontem 🎯", "Todas as refeições e a água. Hoje tem mais."],
+    ["Olha quem fechou a dieta", "Ontem foi 100%. Seu profissional já viu 👀"]
+  ],
+  "ontem_treino": [
+    ["Treino de ontem feito ✅", "Mandou bem, {nome}. Hoje é dia de {treino}."],
+    ["Ontem você treinou", "Constância é isso. Próximo: {treino}."]
+  ],
+  "ontem_tudo": [
+    ["Ontem foi 100%, {nome}!", "Dieta e treino feitos. Disciplina em dia!"],
+    ["Dia perfeito ontem 🏆", "Dieta 100% e treino feito. Hoje: {treino}."]
   ]
 }
