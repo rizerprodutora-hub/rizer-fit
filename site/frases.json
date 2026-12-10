@@ -1,0 +1,47 @@
+{
+  "_leia": "Frases dos lembretes do app do aluno. {nome} = primeiro nome, {treino} = próximo treino. Pode editar à vontade: a função lê este arquivo do site a cada envio. Cada lista precisa de pelo menos 1 frase.",
+  "manha_treino": [
+    ["Bom dia, {nome}!", "Hoje é dia de {treino}. Já separa a roupa do treino."],
+    ["{treino} te esperando", "Um treino de cada vez. Hoje é esse."],
+    ["Bora, {nome}", "Quem treina de manhã ganha o dia. Quem treina à noite também. Só não vale não treinar."],
+    ["Seu treino de hoje", "{treino}. Abra o app e veja as cargas da última vez."],
+    ["Constância > intensidade", "Não precisa ser o melhor treino da vida. Precisa ser o de hoje: {treino}."],
+    ["Bom dia!", "Seu corpo muda no que você repete. Hoje tem {treino}."],
+    ["{nome}, hoje tem treino", "{treino}. Tente bater uma carga da semana passada."],
+    ["Lembrete do dia", "Treino marcado: {treino}. Depois me conta como foi nas estrelas."],
+    ["Começa leve, termina forte", "{treino} hoje. O aquecimento é parte do treino."],
+    ["Mais um dia, mais uma série", "Sua próxima sessão: {treino}."]
+  ],
+  "tarde_treino": [
+    ["Ainda dá tempo, {nome}", "{treino} não foi marcado hoje. Até 30 minutos já contam."],
+    ["E o treino?", "Se o dia foi corrido, faça só os 3 primeiros exercícios. Feito é melhor que perfeito."],
+    ["Bora fechar o dia bem", "{treino} te esperando. Depois é banho e descanso."],
+    ["Só um lembrete", "Hoje ainda não teve treino. Seu eu de amanhã agradece."],
+    ["Treino curto também vale", "Sem tempo? Faça metade das séries de {treino} e marque no app."],
+    ["{nome}, cadê você?", "Ainda dá para treinar hoje. Abra o app e comece pelo primeiro exercício."]
+  ],
+  "volta": [
+    ["Sentimos sua falta, {nome}", "Faz uns dias sem treino. Volta com {treino}, sem pressa e sem culpa."],
+    ["Recomeçar é normal", "Todo mundo para às vezes. O que importa é voltar. Que tal hoje?"],
+    ["Um passo de cada vez", "Volte com carga mais leve. O importante é quebrar a pausa."],
+    ["Bora voltar?", "Seu plano continua aqui: {treino} é o próximo."]
+  ],
+  "parabens": [
+    ["Mandou bem, {nome}!", "Treino feito hoje. Agora é comer bem e dormir."],
+    ["Treino concluído", "Mais um dia na conta. É assim que o resultado aparece."],
+    ["Dia ganho", "Você treinou hoje. Beba água e descanse."]
+  ],
+  "manha_dieta": [
+    ["Bom dia, {nome}!", "Café da manhã do plano é o primeiro passo do dia. Marque no app quando comer."],
+    ["Dia novo, prato certo", "Siga o plano hoje. Se sair, anote: sua equipe ajusta com você."],
+    ["Lembrete do dia", "Deixe as refeições do dia planejadas. Fica bem mais fácil seguir."],
+    ["{nome}, bora", "Não precisa ser perfeito. Precisa ser na maior parte das vezes."],
+    ["Começa com água", "Um copo de água agora e o café da manhã do plano. Bom dia!"]
+  ],
+  "tarde_dieta": [
+    ["Como foi o dia?", "Marque as refeições que você fez. Ajuda sua equipe a ver o que funciona."],
+    ["Água em dia?", "Confira sua garrafa no app. Ainda dá tempo de bater a meta."],
+    ["Jantar do plano", "Falta pouco para fechar o dia bem. Abra o app e veja o jantar."],
+    ["Saiu do plano hoje?", "Sem drama: anote em \"Comi fora do plano\". Amanhã é outro dia."]
+  ]
+}

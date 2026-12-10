@@ -717,6 +717,28 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     el.onclick = (ev) => { if (ev.target === el || ev.target.closest('[data-sheetx]')) { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 200); } };
   }
   // ---- engrenagem do aluno: foto, acesso, peso, tema, baixar dados e excluir
+  // lembretes com frase (web push): o celular guarda a inscrição e a função "avisar" manda de manhã e no fim da tarde
+  const ehIos = /iphone|ipad|ipod/i.test(navigator.userAgent), pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const lembraAjuda = () => (pushOk() ? 'Até 2 por dia: o treino do dia de manhã e um empurrão no fim da tarde se ainda não treinou.' : ehIos ? 'No iPhone, o celular ainda não deixa este app mandar lembretes. Funciona no Android.' : 'Este navegador não recebe lembretes. Tente pelo Chrome.');
+  const b64u = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  async function ligaLembretes() {
+    if (!pushOk()) throw new Error(lembraAjuda());
+    if ((await Notification.requestPermission()) !== 'granted') throw new Error('O celular bloqueou as notificações. Libere nas configurações do navegador.');
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const r = await sb.functions.invoke('avisar', { method: 'GET' });
+      if (r.error || !r.data?.publica) throw new Error('Não deu para falar com o servidor. Tente de novo.');
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(r.data.publica) });
+    }
+    const q = await sb.rpc('aluno_push', { p_token: tk, p_sub: sub.toJSON() }); if (q.error) throw new Error('Não deu para salvar. Tente de novo.');
+    localStorage.setItem('rf-lembra:' + tk, '1');
+  }
+  async function desligaLembretes() {
+    localStorage.removeItem('rf-lembra:' + tk);
+    const reg = pushOk() && await navigator.serviceWorker.getRegistration('sw.js'), sub = reg && await reg.pushManager.getSubscription();
+    if (sub) { await sb.rpc('aluno_push_sair', { p_token: tk, p_endpoint: sub.endpoint }); }
+  }
   function config() {
     let el = $('sheet'); if (!el) { el = document.createElement('div'); el.id = 'sheet'; el.className = 'sheet'; document.body.appendChild(el); }
     const real = !!(tk && sb);
@@ -725,6 +747,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       ${real ? (nuvem?.vinculado ? '<p class="cfgs__ok">Seu acesso está salvo no seu e-mail. Em outro celular, abra o Rizer Fit e toque em "Tenho um convite".</p>' : acessoForm('Assim você entra em qualquer celular e ninguém mais abre seu plano pelo link.')) : ''}
       <label class="cfgs__t"><input type="checkbox" id="cfgPeso"${st.ocultaPeso ? ' checked' : ''}> Não quero ver meu peso e medidas</label>
       <label class="cfgs__t"><input type="checkbox" id="cfgTema"${temaAtual() === 'escuro' ? ' checked' : ''}> Tema escuro</label>
+      ${real ? `<label class="cfgs__t"><input type="checkbox" id="cfgLembra"${localStorage.getItem('rf-lembra:' + tk) ? ' checked' : ''}> Lembretes de treino e dieta no celular</label><small class="cfgs__aj" id="cfgLembraMsg">${lembraAjuda()}</small>` : ''}
       <button type="button" class="btn btn--line btn--block" id="cfgBaixa">Baixar meus dados</button>
       <details class="cfgs__del"><summary>Excluir minha conta</summary><p>${real ? `Apaga seu cadastro, seus treinos e suas mensagens. ${e(nuvem?.marca || 'Sua equipe')} recebe um aviso. Não dá para desfazer.` : 'Apaga tudo que este app guardou neste celular. Não dá para desfazer.'}</p><label>Digite EXCLUIR para confirmar<input id="cfgDel" autocomplete="off"></label><button type="button" class="btn btn--block cfgs__delbtn" id="cfgDelOk">Excluir</button><small class="acesso__msg" id="cfgMsg" aria-live="polite"></small></details>
       <a class="cfgs__priv" href="privacidade.html" target="_blank" rel="noopener">Como seus dados são cuidados</a></div>`;
@@ -732,6 +755,12 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const fecha = () => { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 200); };
     el.onclick = (ev) => { if (ev.target === el || ev.target.closest('[data-sheetx]')) fecha(); };
     $('cfgPeso').onchange = (ev) => { st.ocultaPeso = ev.target.checked; save(); draw(); };
+    if ($('cfgLembra')) $('cfgLembra').onchange = async (ev) => {
+      const msg = $('cfgLembraMsg'), liga = ev.target.checked; ev.target.disabled = true; msg.textContent = liga ? 'Ligando…' : 'Desligando…';
+      try { await (liga ? ligaLembretes() : desligaLembretes()); msg.textContent = liga ? 'Pronto: até 2 lembretes por dia (manhã e fim da tarde).' : 'Lembretes desligados neste celular.'; }
+      catch (err) { ev.target.checked = !liga; msg.textContent = err.message || 'Não deu agora. Tente de novo.'; }
+      ev.target.disabled = false;
+    };
     $('cfgTema').onchange = (ev) => { localStorage.setItem('rf-tema', ev.target.checked ? 'escuro' : 'claro'); aplicaTema(); draw(); };
     $('cfgFoto').onchange = async (ev) => {
       const f = ev.target.files[0]; if (!f) return;

@@ -40,6 +40,57 @@ function linha(t: string, d: Record<string, unknown>) {
   return 'Mandou um aviso';
 }
 
+// ---------- lembretes com frase no celular do aluno (o agendador chama 2x por dia; com token, manda só para ele: teste)
+const FRASES_URL = 'https://rizerprodutora-hub.github.io/rizer-fit/site/frases.json';
+const RESERVA: Record<string, string[][]> = {
+  manha_treino: [['Bom dia, {nome}!', 'Hoje é dia de {treino}.']], tarde_treino: [['Ainda dá tempo, {nome}', '{treino} te esperando.']],
+  volta: [['Sentimos sua falta', 'Volta com {treino}, sem pressa.']], parabens: [['Mandou bem, {nome}!', 'Treino feito hoje.']],
+  manha_dieta: [['Bom dia, {nome}!', 'Siga o plano hoje.']], tarde_dieta: [['Como foi o dia?', 'Marque as refeições no app.']]
+};
+const diaBR = (d: Date) => d.toLocaleDateString('sv', { timeZone: 'America/Bahia' });
+const sorteio = (s: string, n: number) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % n; };
+async function lembrete(corpo: Record<string, unknown>, k: { publica: string; privada: string }) {
+  const cfg = await db.from('push_cfg').select('segredo').eq('id', 1).single();
+  if (!cfg.data?.segredo || corpo.segredo !== cfg.data.segredo) return json({ erro: 'segredo' }, 403);
+  const turno = corpo.lembrete === 'tarde' ? 'tarde' : 'manha';
+  let frases = RESERVA;
+  try { const r = await fetch(FRASES_URL + '?v=' + Date.now()); if (r.ok) frases = { ...RESERVA, ...(await r.json()) }; } catch { /* usa a reserva */ }
+  let q = db.from('aluno_push').select('endpoint, sub, ultimo, aluno_id, alunos!inner(id, nome, token, contrato, plano, ate, situacao)').eq('alunos.situacao', 'ativo');
+  if (typeof corpo.token === 'string') q = q.eq('alunos.token', corpo.token);
+  const { data: subs, error } = await q;
+  if (error) throw error;
+  webpush.setVapidDetails('https://rizerprodutora-hub.github.io/rizer-fit/', k.publica, k.privada);
+  const hoje = diaBR(new Date()), porAluno = new Map<string, typeof subs>();
+  for (const s of subs ?? []) porAluno.set(s.aluno_id, [...(porAluno.get(s.aluno_id) ?? []), s]);
+  let enviados = 0; const previa: unknown[] = [];
+  for (const [id, lista] of porAluno) {
+    const a = (lista[0] as unknown as { alunos: { nome: string; token: string; contrato: string; plano: Record<string, any>; ate: string } }).alunos;
+    if (a.ate && a.ate < hoje) continue;                                                   // plano vencido: não lembra
+    if (!corpo.token && lista.some((s) => s.ultimo && Date.now() - new Date(s.ultimo).getTime() < 6 * 3600e3)) continue; // 1 por turno
+    const tipo = String(a.contrato || 'combo').split(':')[0], dias = (a.plano?.treino?.dias ?? []) as { nome: string }[];
+    const temTreino = tipo !== 'dieta' && dias.length > 0, temDieta = tipo !== 'treino' && (a.plano?.dieta?.refeicoes ?? []).length > 0;
+    if (!temTreino && !temDieta) continue;
+    const ult = (await db.from('eventos').select('dados, criado').eq('aluno_id', id).eq('tipo', 'treino').order('criado', { ascending: false }).limit(1)).data?.[0];
+    const treinouHoje = !!ult && diaBR(new Date(ult.criado)) === hoje, semTreino = ult ? Math.floor((Date.now() - new Date(ult.criado).getTime()) / 864e5) : 0;
+    const iu = ult ? dias.findIndex((d) => d.nome === (ult.dados as { nome?: string })?.nome) : -1, prox = dias.length ? dias[(iu + 1) % dias.length].nome : '';
+    const lista_ = temTreino ? (turno === 'manha' ? (ult && semTreino >= 3 ? 'volta' : 'manha_treino') : (treinouHoje ? 'parabens' : 'tarde_treino')) : (turno === 'manha' ? 'manha_dieta' : 'tarde_dieta');
+    const ops = (frases[lista_]?.length ? frases[lista_] : RESERVA[lista_]);
+    const [t, b] = ops[sorteio(id + hoje + turno, ops.length)];
+    const troca = (x: string) => x.replaceAll('{nome}', String(a.nome).trim().split(/\s+/)[0]).replaceAll('{treino}', prox || 'seu treino');
+    const payload = JSON.stringify({ title: troca(t), body: troca(b), url: 'aluno.html?t=' + a.token, tag: 'lembrete' });
+    if (corpo.token) previa.push({ lista: lista_, title: troca(t), body: troca(b) });
+    for (const s of lista) {
+      try { await webpush.sendNotification(s.sub, payload, { TTL: 6 * 3600 }); enviados++; await db.from('aluno_push').update({ ultimo: new Date().toISOString() }).eq('endpoint', s.endpoint); }
+      catch (err) {
+        const code = (err as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) await db.from('aluno_push').delete().eq('endpoint', s.endpoint);
+        else console.error('lembrete', code, (err as { body?: string }).body);
+      }
+    }
+  }
+  return json({ ok: true, turno, alunos: porAluno.size, enviados, ...(corpo.token ? { previa } : {}) });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
@@ -47,7 +98,9 @@ Deno.serve(async (req) => {
     const k = await chaves();
     if (req.method === 'GET') return json({ publica: k.publica });
 
-    const { token } = await req.json().catch(() => ({}));
+    const corpo = await req.json().catch(() => ({}));
+    if (corpo.lembrete) return await lembrete(corpo, k);
+    const { token } = corpo;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token || '')) return json({ erro: 'token' }, 400);
     const { data: a } = await db.from('alunos').select('id, nome, conta_id').eq('token', token).maybeSingle();
     if (!a) return json({ erro: 'link' }, 404);

@@ -31,6 +31,7 @@ create policy saidas_ver on public.saidas for select to authenticated using (con
 drop policy if exists saidas_apagar on public.saidas;
 create policy saidas_apagar on public.saidas for delete to authenticated using (conta_id in (select public.minhas_contas()));
 grant select, delete on public.saidas to authenticated;
+grant all on public.saidas to service_role;
 
 -- ---------- o app do aluno: plano + situação
 create or replace function public.aluno_plano(p_token uuid) returns jsonb
