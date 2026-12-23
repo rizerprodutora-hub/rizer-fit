@@ -55,6 +55,8 @@ const POSES = {
   supino: [{ ...SU, bar: { ref: 'ombro', d: [0, .57] } }, { ...SU, bar: { ref: 'ombro', d: [.08, .165] } }]
 };
 const ORDEM = ['agachamento', 'terra', 'supino'];
+// meio do conjunto (corpo + barra) em cada exercício: é para lá que a câmera olha, para nada ficar torto na tela
+const MEIO = { agachamento: [-.02, .8], terra: [-.02, .8], supino: [0, .66] };
 
 const mix = (a, b, k) => a + (b - a) * k;
 const mixV = (A, B, k) => A.map((v, i) => mix(v, B[i], k));
@@ -117,8 +119,10 @@ async function iniciar() {
   const inst = new Int16Array(N), loc = new Float32Array(N * 3), eqB = new Float32Array(N * 3), eqP = new Float32Array(N * 3), jit = new Float32Array(N * 3);
   const cor = new Float32Array(N * 3), tam = new Float32Array(N), pos = new Float32Array(N * 3);
   const R = Math.random, g = () => (R() + R() + R() - 1.5) / 1.5;
-  const AZ = new THREE.Color('#5B73FF'), AZ2 = new THREE.Color('#2340F5'), BR = new THREE.Color('#ffffff'), AM = new THREE.Color('#FFD60A'),
-    LA = new THREE.Color('#FF9F0A'), CZ = new THREE.Color('#9AA6C8'), c = new THREE.Color();
+  // no fundo branco a luz não soma: cores mais fechadas e mistura normal
+  const claro = document.documentElement.classList.contains('claro'), K = (escuro, cl) => new THREE.Color(claro ? cl : escuro);
+  const AZ = K('#5B73FF', '#2340F5'), AZ2 = K('#2340F5', '#1428C8'), BR = K('#ffffff', '#0A1470'), AM = K('#FFD60A', '#FFDA00'),
+    LA = K('#FF9F0A', '#FFC400'), CZ = K('#9AA6C8', '#7D87A8'), c = new THREE.Color();
   const esfera = (rf) => { const th = R() * 6.283, cp = R() * 2 - 1, sp = Math.sqrt(1 - cp * cp); return [cp * rf, sp * Math.cos(th) * rf, sp * Math.sin(th) * rf]; };
 
   for (let n = 0; n < N; n++) {
@@ -154,7 +158,7 @@ async function iniciar() {
       else if (q < .9) b = [-.42 + g() * .015, R() * 1.15, s * .5 + g() * .015];             // suportes da barra
       else b = R() < .5 ? [-.42 + R() * .09, 1.08, s * .5] : [-.62 + R() * .4, .01, s * .5]; // ganchos e base
       eqB.set(b, o);
-      const a = R() * 6.283, r = R() < .4 ? .95 : .95 * Math.sqrt(R());
+      const a = R() * 6.283, r = R() < .4 ? .6 : .6 * Math.sqrt(R());
       eqP.set([r * Math.cos(a) * 1.1 + .02, g() * .006, r * Math.sin(a) * .95], o);
       c.copy(CZ).lerp(AZ, R() * .3); tam[i] = .75 + R() * .55;
     }
@@ -166,8 +170,8 @@ async function iniciar() {
   geo.setAttribute('cor', new THREE.BufferAttribute(cor, 3));
   geo.setAttribute('tam', new THREE.BufferAttribute(tam, 1));
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { px: { value: ren.getPixelRatio() * (celular ? 4.4 : 4.4) }, alfa: { value: celular ? .78 : .8 } },
+    transparent: true, depthWrite: false, blending: claro ? THREE.NormalBlending : THREE.AdditiveBlending,
+    uniforms: { px: { value: ren.getPixelRatio() * 5.6 }, alfa: { value: celular ? .78 : .8 } },
     vertexShader: `attribute vec3 cor; attribute float tam; varying vec3 vc; uniform float px;
       void main(){ vc = cor; vec4 mv = modelViewMatrix * vec4(position,1.); gl_PointSize = px * tam * (3.2 / -mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying vec3 vc; uniform float alfa; void main(){ float d = length(gl_PointCoord - .5); if(d > .5) discard; gl_FragColor = vec4(vc, alfa * smoothstep(.5, .0, d)); }`
@@ -178,7 +182,7 @@ async function iniciar() {
   const M = celular ? 150 : 240, g2 = new THREE.BufferGeometry(), p2 = new Float32Array(M * 3), c2 = new Float32Array(M * 3), t2 = new Float32Array(M);
   for (let i = 0; i < M; i++) { p2.set([(R() - .5) * 8, R() * 4.5 - .8, (R() - .5) * 6], i * 3); const k = R() < .15 ? AM : AZ; c2.set([k.r, k.g, k.b], i * 3); t2[i] = .35 + R() * .5; }
   g2.setAttribute('position', new THREE.BufferAttribute(p2, 3)); g2.setAttribute('cor', new THREE.BufferAttribute(c2, 3)); g2.setAttribute('tam', new THREE.BufferAttribute(t2, 1));
-  const poeira = new THREE.Points(g2, mat); cena.add(poeira);
+  const poeira = new THREE.Points(g2, mat); if (!claro) cena.add(poeira); // no branco a poeira parece sujeira
 
   // ---- quadro de cada instância: origem + 3 eixos (12 números). Partícula = origem + eixoX*lx + eixoY*ly + eixoZ*lz
   const FA = new Float32Array(INST.length * 12), FB = new Float32Array(INST.length * 12);
@@ -212,16 +216,17 @@ async function iniciar() {
     out[2] = F[b + 2] + F[b + 5] * x + F[b + 8] * y + F[b + 11] * z;
   }
 
-  // ---- câmera: boneco na metade de cima da tela (o texto e o botão ficam embaixo)
-  const alvo = new THREE.Vector3(.02, .72, 0);
+  // ---- câmera: o boneco cabe e fica centralizado no espaço livre entre a logo e a frase (.ent__palco)
+  const alvo = new THREE.Vector3(...MEIO.agachamento, 0), palco = document.querySelector('.ent__palco');
   let dist = 5;
   function tamanho() {
-    const w = innerWidth, h = innerHeight, retrato = w / h < .85;
-    ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = retrato ? 44 : 34;
-    dist = retrato ? 3.9 / Math.max(.42, Math.min(1, (w / h) / .62)) : 5.2;
-    cam.setViewOffset(w, h, 0, retrato ? h * .27 : h * .04, w, h); cam.updateProjectionMatrix();
+    const w = innerWidth, h = innerHeight, q = palco.getBoundingClientRect(), meia = Math.tan(20 * Math.PI / 180);
+    ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = 40;
+    const porMetro = Math.min(q.height / 1.95, Math.min(w, 620) / 2.1); // pixels por metro que cabem na altura e na largura
+    dist = h / (2 * meia * porMetro);
+    cam.setViewOffset(w, h, 0, h / 2 - (q.top + scrollY + q.height / 2), w, h); cam.updateProjectionMatrix();
   }
-  tamanho(); addEventListener('resize', tamanho);
+  tamanho(); addEventListener('resize', tamanho); document.fonts?.ready.then(tamanho);
 
   const REP = 2.8, REPS = 3, TROCA = 1.8, CICLO = REP * REPS + TROCA, tmp = [0, 0, 0], tmp2 = [0, 0, 0];
   const suave = (x) => x * x * (3 - 2 * x);
@@ -248,8 +253,9 @@ async function iniciar() {
     }
     geo.attributes.position.needsUpdate = true;
 
+    const m0 = MEIO[ORDEM[idx]], m1 = MEIO[ORDEM[(idx + 1) % 3]]; alvo.set(mix(m0[0], m1[0], k), mix(m0[1], m1[1], k), 0);
     const fi = .55 + Math.sin(tempo * .11) * .4; // gira devagar entre perfil e três-quartos de frente
-    cam.position.set(alvo.x + Math.sin(fi) * dist, 1.3 + Math.sin(tempo * .2) * .08, Math.cos(fi) * dist);
+    cam.position.set(alvo.x + Math.sin(fi) * dist, alvo.y + dist * .11 + Math.sin(tempo * .2) * .08, Math.cos(fi) * dist);
     cam.lookAt(alvo);
     poeira.rotation.y = tempo * .02;
     ren.render(cena, cam);

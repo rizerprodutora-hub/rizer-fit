@@ -1,84 +1,107 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rizer Fit · treino e dieta no celular</title>
 <meta name="description" content="App de treino e dieta: o aluno recebe o plano num link, o profissional acompanha tudo pelo painel.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="192x192" href="img/aluno-192.png">
 <link rel="apple-touch-icon" href="img/aluno-apple.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="fit.css">
 <style>
-  /* tela de entrada do rizerfit.site: só duas portas (a vitrine de exemplo ficou em bio.html, para a futura página de vendas) */
-  :root{--bg:#000;--acc:#2340F5;--azul-claro:#5B73FF;--raio:#FFD60A;--mut:#A1A1AA} /* preto e branco, azul da marca só nos detalhes */
-  body{display:grid;padding:calc(22px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom))}
-  .ent{width:min(100%,420px);margin:0 auto;min-height:calc(100dvh - 44px);display:grid;grid-template-rows:auto 1fr auto;gap:18px}
-  .ent__base{display:grid;gap:14px;text-align:center}
-  .ent__base h2{font:800 32px/1.1 var(--h);letter-spacing:-.03em}
-  .ent__base>p{color:var(--mut)}
-  .comecar{min-height:58px;font-size:18px;margin-top:6px;box-shadow:0 14px 40px -14px rgba(35,64,245,.9)}
-  .ent__marca h1{font-size:24px!important}
-  .ent__marca{text-align:center}
-  .ent__marca h1{font:800 34px var(--h);letter-spacing:-.03em}
-  .ent__marca h1 span{color:var(--azul-claro)}
-  .ent__marca p{color:var(--mut);margin-top:6px}
-  .ent__portas{display:grid;gap:12px}
-  .porta{display:grid;grid-template-columns:52px 1fr 20px;align-items:center;gap:14px;padding:18px;border-radius:var(--r);background:rgba(17,18,20,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #26282D;transition:border-color .2s,transform .2s var(--ease)}
-  .porta:hover{border-color:var(--acc)}
-  .porta:active{transform:scale(.98)}
-  .porta__ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--acc)}
-  .porta__ic svg{width:26px;height:26px;fill:#fff}
-  .porta b{display:block;font:700 18px var(--h)}
-  .porta small{display:block;color:var(--mut);font-size:14px;line-height:1.4;margin-top:2px}
-  .porta__seta{color:var(--mut);font-size:20px}
-  .ent__pe{text-align:center;font-size:13px;color:var(--mut)}
-  .ent__pe a{text-decoration:underline}
-  .ver{justify-self:center;font:600 15px var(--h);color:var(--azul-claro);padding:8px 12px}
-  .ver span{display:inline-block;transition:translate .25s var(--ease)}
-  .ver:hover span{translate:4px 0;color:var(--raio)}
-  /* vida: fundo com brilho que respira, partículas, entrada em sequência, raio que pisca */
-  body{overflow:hidden;position:relative}
+  /* tela de entrada do rizerfit.site: tudo num eixo só (logo, atleta, frase, botão). Amarelo = a única ação principal */
+  :root{--bg:#000;--acc:#FFD60A;--azul-claro:#5B73FF;--raio:#FFD60A;--mut:#B4B4BD}
+  body{position:relative;overflow-x:hidden;padding:calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+  .ent{position:relative;z-index:1;width:min(100%,400px);margin:0 auto;min-height:calc(100dvh - 42px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;text-align:center}
+  .ent h1{display:inline-flex;align-items:center;gap:8px;font:800 24px var(--h);letter-spacing:-.03em}
+  .ent h1 span{color:var(--azul-claro)}
+  .ent__palco{flex:1;width:100%;min-height:170px} /* espaço do atleta: o fx/atleta3d.js centraliza o boneco aqui dentro */
+  .ent h2{font:800 clamp(30px,9vw,36px)/1.08 var(--h);letter-spacing:-.035em;text-wrap:balance}
+  .ent__sub{position:relative;z-index:1;color:var(--mut);font-size:16px;line-height:1.5;margin-top:12px;max-width:32ch;text-wrap:balance}
+  /* botão de arrastar: o preto cresce junto com o dedo (--x). Um toque simples leva o raio até o fim sozinho */
+  .cta{width:100%;margin-top:28px}
+  .comecar{--x:0px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;height:66px;border-radius:99px;background:var(--raio);color:#0B0B0C;font:800 18px var(--h);letter-spacing:-.015em;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+  .comecar::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--raio);pointer-events:none} /* contorno: não some no fundo preto quando enche */
+  .comecar__t{padding-left:26px}
+  .comecar__r{position:absolute;left:7px;top:7px;width:calc(52px + var(--x));height:52px;border-radius:99px;background:#0B0B0C;transition:width .45s cubic-bezier(.2,.9,.25,1)}
+  .comecar__k{position:absolute;left:7px;top:7px;width:52px;height:52px;display:grid;place-items:center;transform:translateX(var(--x));transition:transform .45s cubic-bezier(.2,.9,.25,1)}
+  .comecar__k svg{width:17px;height:26px}
+  .comecar__f{position:absolute;right:22px;display:flex}
+  .comecar__f svg{width:9px;height:14px;opacity:.2;animation:corre 1.6s infinite}
+  .comecar__f svg:nth-child(2){animation-delay:.16s}.comecar__f svg:nth-child(3){animation-delay:.32s}
+  @keyframes corre{0%,60%,100%{opacity:.2}25%{opacity:1}}
+  .comecar__ok{position:absolute;inset:0;display:grid;place-items:center;color:var(--raio);opacity:0;translate:-14px 0;transition:.25s .1s}
+  .comecar:not(.usou) :is(.comecar__k,.comecar__r){animation:convida 4s 1.8s infinite} /* de vez em quando o raio dá um empurrãozinho e mostra que anda */
+  @keyframes convida{0%,82%,100%{margin-left:0}90%{margin-left:12px}95%{margin-left:-1px}}
+  .comecar.pega{cursor:grabbing}
+  .comecar.pega :is(.comecar__k,.comecar__r){transition:none}
+  .comecar.vai :is(.comecar__k,.comecar__r){transition-duration:.38s;transition-timing-function:cubic-bezier(.5,0,.2,1)}
+  .comecar.vai .comecar__r{left:0;top:0;width:100%;height:100%}
+  .comecar.vai .comecar__ok{opacity:1;translate:0 0}
+  @media (max-width:359px){.comecar{font-size:17px}.comecar__t{padding-left:44px}.comecar__f{display:none}.dupla a{font-size:14px!important}}
+  .comecar:focus-visible,.dupla a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:20px}
+  .dupla a{display:grid;place-items:center;min-height:50px;padding:0 8px;border-radius:99px;border:1px solid #33353C;background:rgba(17,18,20,.75);color:#fff;font:700 15px var(--h);transition:border-color .2s}
+  .dupla a:hover{border-color:#8A8C96}
+  .ent__pe{margin-top:20px;font-size:13.5px;line-height:1.5;color:var(--mut)}
+  .ent__pe a{display:inline-block;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
   #fx3d{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;animation:aparece 1.6s ease .3s forwards}
   @keyframes aparece{to{opacity:1}}
-  .glow{position:fixed;width:120vmax;height:120vmax;left:50%;top:50%;translate:-50% -55%;z-index:0;pointer-events:none;
-    background:radial-gradient(closest-side,rgba(35,64,245,.30),rgba(35,64,245,.08) 55%,transparent 70%);animation:respira 9s ease-in-out infinite}
-  @keyframes respira{0%,100%{scale:1;opacity:.85}50%{scale:1.08;opacity:1}}
-  .ent{position:relative;z-index:1}
-  .ent__marca h1{display:inline-flex;align-items:center;gap:8px}
-  .raio{width:22px;height:33px;filter:drop-shadow(0 0 6px rgba(255,190,10,.45));animation:pisca 5s ease-in-out infinite 1.6s;transform-origin:50% 50%}
-  @keyframes pisca{0%,86%,100%{opacity:1;transform:none}89%{opacity:.35;transform:scale(.92)}92%{opacity:1;transform:scale(1.12) rotate(-6deg);filter:drop-shadow(0 0 14px rgba(255,200,10,.9))}95%{transform:none}}
+  .raio{width:22px;height:33px;animation:pisca 5s ease-in-out infinite 1.6s}
+  @keyframes pisca{0%,86%,100%{opacity:1;transform:none}89%{opacity:.35;transform:scale(.92)}92%{opacity:1;transform:scale(1.12) rotate(-6deg)}95%{transform:none}}
   .sobe{opacity:0;translate:0 14px;animation:sobe .7s var(--ease) forwards}
   @keyframes sobe{to{opacity:1;translate:0 0}}
-  .porta{position:relative;overflow:hidden}
-  .porta::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.07) 50%,transparent 65%);translate:-100% 0;transition:translate .8s var(--ease)}
-  .porta:hover::after{translate:100% 0}
-  .porta:hover{box-shadow:0 0 0 1px var(--acc),0 10px 40px -12px rgba(35,64,245,.7)}
-  .porta:hover .porta__seta{color:var(--raio);translate:3px 0}
-  .porta__seta{transition:translate .25s var(--ease),color .25s}
-  @media (prefers-reduced-motion:reduce){.glow,.raio{animation:none}.sobe{animation:none;opacity:1;translate:none}#fx3d{display:none}}
+  /* versão branca: é a padrão (a preta ficou guardada em ?escuro) */
+  .claro{--bg:#fff;--azul-claro:#2340F5;--mut:#5A5C66;color-scheme:light}
+  .claro body{background:#fff;color:#0B0B0C}
+  .claro .dupla a{background:#fff;border-color:#D9DAE0;color:#0B0B0C}
+  .claro .dupla a:hover{border-color:#0B0B0C}
+  .claro :is(.comecar,.dupla a):focus-visible{outline-color:#2340F5}
+  @media (prefers-reduced-motion:reduce){.raio{animation:none}.sobe{animation:none;opacity:1;translate:none}#fx3d{display:none}.comecar *{transition:none!important;animation:none!important}}
 </style>
+<script>if (/[?&]escuro/.test(location.search)) { document.documentElement.classList.remove('claro'); document.querySelector('meta[name=theme-color]').content = '#000000'; }</script>
 </head>
 <body>
 <script>/* quem já começou uma vez vai direto para o app (a boas-vindas é só na primeira visita); ?ver mostra de novo */
-if (localStorage.getItem('rf-comecou') && !/[?&]ver/.test(location.search)) location.replace('aluno.html' + location.hash);</script>
-<div class="glow" aria-hidden="true"></div><canvas id="fx3d" aria-hidden="true"></canvas>
+if (localStorage.getItem('rf-comecou') && !/[?&](ver|escuro)/.test(location.search)) location.replace('aluno.html' + location.hash);</script>
+<canvas id="fx3d" aria-hidden="true"></canvas>
 <main class="ent">
-  <header class="ent__marca sobe">
-    <h1><svg class="raio" viewBox="0 0 24 36" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFF3A3"/><stop offset=".45" stop-color="#FFD60A"/><stop offset="1" stop-color="#FF9F0A"/></linearGradient></defs><path d="M17.5 0 2 20.5h8.2L5.5 36 22.5 13.2h-8.6z" fill="url(#rg)"/></svg> Rizer <span>Fit</span></h1>
-  </header>
-  <div class="ent__vazio" aria-hidden="true"></div>
-  <section class="ent__base">
-    <h2 class="sobe" style="animation-delay:.15s">Seu treino e sua dieta,<br>no bolso.</h2>
-    <p class="sobe" style="animation-delay:.25s">Cronômetro, séries, refeições e água. Seu profissional acompanha tudo.</p>
-    <a class="btn btn--acc btn--block comecar sobe" style="animation-delay:.35s" href="aluno.html" data-comecar>Começar</a>
-    <a class="ver sobe" style="animation-delay:.45s" href="../apresentacao.html">Só quero ver como funciona <span aria-hidden="true">→</span></a>
-    <p class="ent__pe sobe" style="animation-delay:.55s">Recebeu um link do seu profissional? É só abrir ele. · <a href="privacidade.html">Privacidade</a><br><a href="painel.html">É profissional? Entre no seu painel →</a></p>
-  </section>
+  <h1 class="sobe"><svg class="raio" viewBox="0 0 24 36" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFF3A3"/><stop offset=".45" stop-color="#FFD60A"/><stop offset="1" stop-color="#FF9F0A"/></linearGradient></defs><path d="M17.5 0 2 20.5h8.2L5.5 36 22.5 13.2h-8.6z" fill="url(#rg)"/></svg> Rizer <span>Fit</span></h1>
+  <div class="ent__palco" aria-hidden="true"></div>
+  <h2 class="sobe" style="animation-delay:.15s">Seu treino e sua dieta num app só</h2>
+  <p class="ent__sub sobe" style="animation-delay:.25s">Siga o plano, marque o que fez e seu profissional acompanha.</p>
+  <div class="cta sobe" style="animation-delay:.35s">
+    <a class="comecar" href="aluno.html" data-comecar aria-label="Começar" draggable="false"><span class="comecar__t">Arraste para começar</span><span class="comecar__f"><svg viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 5 5-5 5"/></svg><svg viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 5 5-5 5"/></svg><svg viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 5 5-5 5"/></svg></span><span class="comecar__r"></span><span class="comecar__ok">Bora!</span><span class="comecar__k"><svg viewBox="0 0 24 36"><path d="M17.5 0 2 20.5h8.2L5.5 36 22.5 13.2h-8.6z" fill="#FFD60A"/></svg></span></a>
+  </div>
+  <nav class="dupla sobe" style="animation-delay:.45s" aria-label="Outras opções">
+    <a href="../apresentacao.html">Como funciona</a>
+    <a href="painel.html">Sou profissional</a>
+  </nav>
+  <p class="ent__pe sobe" style="animation-delay:.55s">Já tem um profissional?<br>Entre com o e-mail que você passou para ele.<br><a href="privacidade.html">Privacidade</a></p>
 </main>
 <script type="module" src="fx/atleta3d.js"></script>
-<script>document.querySelector('[data-comecar]').addEventListener('click', () => localStorage.setItem('rf-comecou', '1'));</script>
+<script>
+const bt = document.querySelector('[data-comecar]'), frase = bt.querySelector('.comecar__t'), setas = bt.querySelector('.comecar__f');
+let x = 0, x0 = 0, pega = false, mexeu = false;
+const fim = () => bt.offsetWidth - 66;
+const poe = (v) => { x = Math.max(0, Math.min(fim(), v)); bt.style.setProperty('--x', x + 'px'); frase.style.opacity = Math.max(0, 1 - x / fim() * 1.8); setas.style.opacity = 1 - x / fim(); };
+function vai() {
+  if (bt.classList.contains('vai')) return;
+  localStorage.setItem('rf-comecou', '1'); bt.classList.add('vai', 'usou'); poe(fim()); navigator.vibrate?.(12);
+  setTimeout(() => { location.href = bt.href; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520); // tempo de encher e ler o "Bora!"
+}
+bt.addEventListener('pointerdown', (e) => { if (e.button || bt.classList.contains('vai')) return; pega = true; mexeu = false; x0 = e.clientX - x; bt.setPointerCapture(e.pointerId); });
+bt.addEventListener('pointermove', (e) => { if (!pega || (!mexeu && Math.abs(e.clientX - x0) < 8)) return; mexeu = true; bt.classList.add('pega', 'usou'); poe(e.clientX - x0); });
+bt.addEventListener('pointerup', () => { if (!pega) return; pega = false; bt.classList.remove('pega'); if (mexeu) { x > fim() * .6 ? vai() : poe(0); setTimeout(() => { mexeu = false; }, 0); } });
+bt.addEventListener('pointercancel', () => { pega = mexeu = false; bt.classList.remove('pega'); poe(0); });
+bt.addEventListener('click', (e) => { // toque simples ou Enter no teclado
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return; // abrir em outra aba continua normal
+  e.preventDefault(); if (!mexeu) vai();
+});
+addEventListener('pageshow', () => { bt.classList.remove('vai', 'pega'); poe(0); }); // voltou para cá: botão no lugar
+</script>
 </body>
 </html>
