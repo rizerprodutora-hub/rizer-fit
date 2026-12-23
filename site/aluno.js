@@ -21,6 +21,7 @@
   const token = veioDoLogin ? '' : location.hash.slice(1);
   const tkRaw = new URLSearchParams(location.search).get('t') || '', tk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tkRaw) ? tkRaw : '';
   const vazio = (t, d) => { app.innerHTML = `<div class="empty"><h1>${t}</h1><p>${d}</p></div>`; };
+  const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2600); };
   let P;
   // ---- aluno com login por e-mail: acha os planos dele e abre pelo código (?t=)
   let au = null;
@@ -63,12 +64,9 @@
       }
       if (!session && !demoPedida) return portas();
       if (session && !demoPedida) {
-        const r = await au.rpc('meus_planos'), l = r.data || [];
-        if (l.length === 1) { location.replace('aluno.html?t=' + l[0].token); return; }
-        app.innerHTML = `<div class="empty entrar"><h1>${l.length ? 'Seus planos' : 'Nenhum plano ainda'}</h1><p>${l.length ? 'Escolha qual abrir.' : `Ainda não há plano para ${e(session.user.email)}. Peça para seu profissional cadastrar este e-mail no painel e mandar o acesso.`}</p>
-          ${l.map((p) => `<a class="btn btn--acc btn--block" href="aluno.html?t=${e(p.token)}">${e(p.nome)}<small> · ${p.eu ? 'meu plano' : e(p.marca)}</small></a>`).join('')}
-          <a class="btn btn--line btn--block" href="painel.html?eu">Montar meu próprio plano</a><a class="btn btn--line btn--block" href="aluno.html?demo">Ver a demonstração</a><button class="btn btn--line btn--block" type="button" id="sairLogin">Sair (${e(session.user.email)})</button></div>`;
-        $('sairLogin').onclick = async () => { await au.auth.signOut({ scope: 'local' }); location.replace('aluno.html'); };
+        const [r, q] = await Promise.all([au.rpc('meus_planos'), au.rpc('meus_pedidos')]), l = r.data || [], pd = q.data || [];
+        if (l.length === 1 && !pd.length && !prm.has('conta')) { location.replace('aluno.html?t=' + l[0].token); return; }
+        contaPronta(session.user, l, pd, !!(r.error || q.error));
         return;
       }
     } catch { au = null; }
@@ -87,25 +85,69 @@
       location.href = temPlano ? 'aluno.html?t=' + temPlano.slice(5) : 'aluno.html';
     };
   }
+  // conta criada: pedidos de profissional para aceitar ou recusar, planos que já tem e o e-mail para passar a quem vai atender
+  function contaPronta(user, planos, pedidos, falhou) {
+    const em = user.email || '', O = { combo: 'dieta e treino', dieta: 'dieta', treino: 'treino' };
+    const conv = `Oi! Já tenho conta no Rizer Fit. Me cadastre com este e-mail que o seu pedido aparece no meu app: ${em}`;
+    document.title = 'Minha conta · Rizer Fit';
+    app.innerHTML = `<section class="cta"><small class="cta__top">Sua conta está pronta</small>
+      <h1>${pedidos.length ? (pedidos.length === 1 ? 'Um profissional quer te acompanhar' : `${pedidos.length} profissionais querem te acompanhar`) : planos.length ? 'Seus planos' : 'Agora é só esperar seu profissional'}</h1>
+      ${falhou ? '<p class="cta__erro">Não deu para buscar tudo agora. Toque em Atualizar.</p>' : ''}
+      ${pedidos.map((p) => `<article class="ped" data-ped="${e(p.id)}"><b>${e(p.marca)}</b><p>Quer montar ${O[p.contrato] || 'o plano'} para você.</p>
+        <p class="ped__ve">Se aceitar, vê seus treinos, peso, refeições, respostas sobre saúde e mensagens. Você pode encerrar quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
+        <div><button class="btn btn--acc" type="button" data-aceito="1">Aceitar</button><button class="btn btn--line" type="button" data-aceito="0">Recusar</button></div></article>`).join('')}
+      ${planos.map((p) => `<a class="btn ${pedidos.length ? 'btn--line' : 'btn--acc'} btn--block" href="aluno.html?t=${e(p.token)}">Abrir ${p.eu ? 'meu plano' : `plano de ${e(p.marca)}`}</a>`).join('')}
+      ${planos.length || pedidos.length ? '' : '<p class="cta__p">Passe o e-mail abaixo para ele. Quando ele cadastrar você, o pedido aparece aqui para aceitar ou recusar.</p>'}
+      <div class="cta__mail"><small>Seu e-mail no Rizer Fit</small><b>${e(em)}</b><div><button class="btn btn--line" type="button" id="ctaCopia">Copiar</button><a class="btn btn--line" href="https://wa.me/?text=${encodeURIComponent(conv)}" target="_blank" rel="noopener">Mandar no WhatsApp</a></div></div>
+      <button class="btn btn--line btn--block" type="button" id="ctaAtual">Atualizar</button>
+      ${planos.length ? '' : '<a class="btn btn--line btn--block" href="aluno.html?proprio">Montar meu próprio plano</a>'}
+      <p class="cta__pe"><a href="aluno.html?demo">Ver a demonstração</a><button type="button" id="sairLogin">Sair da conta</button></p></section>`;
+    $('ctaCopia').onclick = async () => { try { await navigator.clipboard.writeText(em); toast('E-mail copiado'); } catch { toast(em); } };
+    $('ctaAtual').onclick = () => location.reload();
+    $('sairLogin').onclick = async () => { await au.auth.signOut({ scope: 'local' }); location.replace('aluno.html'); };
+    app.querySelectorAll('[data-ped] button').forEach((b) => { b.onclick = async () => {
+      const cx = b.closest('[data-ped]'), sim = b.dataset.aceito === '1', marca = cx.querySelector('b').textContent;
+      if (!sim && !confirm(`Recusar o pedido de ${marca}? Ele não vai ver nada seu.`)) return;
+      cx.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+      const r = await au.rpc('pedido_responder', { p_id: cx.dataset.ped, p_aceita: sim });
+      if (r.error) { cx.querySelectorAll('button').forEach((x) => { x.disabled = false; }); return toast(/não encontrado/.test(r.error.message) ? 'Este pedido não vale mais. Toque em Atualizar.' : 'Não deu agora. Tente de novo.'); }
+      if (sim) { Sons.meta(); location.replace('aluno.html?t=' + r.data); return; }
+      contaPronta(user, planos, pedidos.filter((p) => p.id !== cx.dataset.ped), false); toast('Pedido recusado');
+    }; });
+    if (!pedidos.length && !planos.length) document.addEventListener('visibilitychange', () => { if (!document.hidden && document.querySelector('.cta')) location.reload(); }, { once: true }); // voltou para o app: procura pedido novo
+  }
   function portas() { // aluno sem conta: uma tela só com o que é o app (motion), o aceite dos termos e os dois caminhos
     const raio = '<svg class="bv__raio" viewBox="0 0 24 36" aria-hidden="true"><defs><linearGradient id="bvg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFF3A3"/><stop offset=".45" stop-color="#FFD60A"/><stop offset="1" stop-color="#FF9F0A"/></linearGradient></defs><path d="M17.5 0 2 20.5h8.2L5.5 36 22.5 13.2h-8.6z" fill="url(#bvg)"/></svg>';
     const aceitou = !!localStorage.getItem('rf-termos');
     app.innerHTML = `<section class="bv"><p class="bv__marca">${raio} Rizer <b>Fit</b></p>
       <div class="bv__mot" aria-label="Dieta, treino e resultados, tudo em um só lugar"><span style="--i:0">Dieta.</span><span style="--i:1">Treino.</span><span style="--i:2">Resultados.</span><em>Tudo em um só lugar.</em></div>
-      <p class="bv__sub">Monte e registre seus treinos e sua dieta. Se você tem profissional, ele acompanha tudo por aqui.</p>
+      <p class="bv__sub">Crie sua conta e espere seu profissional mandar o plano, ou monte o seu.</p>
       <label class="bv__termos"><input type="checkbox" id="bvTermos"${aceitou ? ' checked' : ''}> <span>Li e concordo com os <a href="privacidade.html#termos" target="_blank" rel="noopener">Termos de uso</a>. Sei que o Rizer Fit é uma ferramenta e não prescreve treino nem dieta.</span></label>
-      <button class="btn btn--acc btn--block bv__ok" data-bv="montar"${aceitou ? '' : ' disabled'}>Montar meu treino e dieta</button>
-      <button class="btn btn--line btn--block" data-bv="email"${aceitou ? '' : ' disabled'}>Tenho profissional · entrar com e-mail</button>
-      <form class="acesso" id="portaLogin" hidden><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" required><input type="password" id="portaSenha" autocomplete="current-password" placeholder="Senha (deixe vazio para receber o link)"><button class="btn btn--acc btn--block" type="submit">Entrar</button><small class="acesso__msg" aria-live="polite"></small>
-        <small class="entra__mais">Use o e-mail que você passou ao profissional. Ainda sem senha? Deixe vazio: mandamos um link e, lá dentro, você cria a sua em Configurações.</small></form></section>`;
-    const ck = $('bvTermos'), bts = app.querySelectorAll('[data-bv]');
-    ck.onchange = () => { if (ck.checked) { localStorage.setItem('rf-termos', new Date().toISOString()); Sons.comi(); } else localStorage.removeItem('rf-termos'); bts.forEach((b) => { b.disabled = !ck.checked; }); };
-    app.querySelector('[data-bv="montar"]').onclick = () => { location.href = 'aluno.html?proprio'; };
-    app.querySelector('[data-bv="email"]').onclick = () => { const f = $('portaLogin'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); };
+      <button class="btn btn--acc btn--block bv__ok" data-bv="nova">Criar minha conta</button>
+      <button class="btn btn--line btn--block" data-bv="email">Já tenho conta</button>
+      <form class="acesso" id="portaLogin" hidden><b id="portaTit"></b><small id="portaSub"></small><input type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" aria-label="Seu e-mail" required><input type="password" id="portaSenha" autocomplete="current-password" placeholder="Senha (vazio = receber link)" aria-label="Senha"><button class="btn btn--acc btn--block" type="submit" id="portaBt">Entrar</button><small class="acesso__msg" aria-live="polite"></small></form>
+      <button class="bv__sem" data-bv="montar">Usar sem conta, só neste celular</button></section>`;
+    const ck = $('bvTermos'), cx = app.querySelector('.bv__termos');
+    ck.onchange = () => { cx.classList.remove('falta'); if (ck.checked) { localStorage.setItem('rf-termos', new Date().toISOString()); Sons.comi(); } else localStorage.removeItem('rf-termos'); };
+    // os botões ficam sempre acesos: sem o aceite, a caixa dos termos chama a atenção
+    const podeIr = () => { if (ck.checked) return true; cx.classList.remove('falta'); void cx.offsetWidth; cx.classList.add('falta'); cx.scrollIntoView({ block: 'center', behavior: 'smooth' }); ck.focus({ preventScroll: true }); toast('Marque que concorda com os termos para continuar'); return false; };
+    let modo = '';
+    const abre = (m) => {
+      if (!podeIr()) return; const f = $('portaLogin'); f.hidden = false; modo = m; const nova = m === 'nova';
+      $('portaTit').textContent = nova ? 'Criar minha conta' : 'Entrar na minha conta';
+      $('portaSub').textContent = nova ? 'Mandamos um link para o seu e-mail. É só tocar nele e a conta está criada, sem senha.' : 'Com senha você entra na hora. Sem senha, deixe vazio e mandamos um link.';
+      $('portaSenha').hidden = nova; if (nova) $('portaSenha').value = ''; $('portaBt').textContent = nova ? 'Receber o link' : 'Entrar';
+      f.querySelector('.acesso__msg').textContent = ''; f.querySelector('input').focus();
+    };
+    app.querySelector('[data-bv="nova"]').onclick = () => abre('nova');
+    app.querySelector('[data-bv="email"]').onclick = () => abre('email');
+    if (prm.has('conta') && aceitou) abre('email');
+    app.querySelector('[data-bv="montar"]').onclick = () => { if (podeIr()) location.href = 'aluno.html?proprio'; };
     $('portaLogin').onsubmit = async (ev) => {
       ev.preventDefault(); const f = ev.target, em = f.querySelector('input').value.trim().toLowerCase(), msg = f.querySelector('.acesso__msg');
+      if (!podeIr()) return;
       if (!emailOk(em)) { msg.textContent = 'Confira o e-mail.'; return; }
-      const pw = $('portaSenha').value;
+      const pw = modo === 'nova' ? '' : $('portaSenha').value;
       if (pw) { msg.textContent = 'Entrando…'; const r = await au.auth.signInWithPassword({ email: em, password: pw });
         if (r.error) { msg.textContent = /invalid/i.test(r.error.message) ? 'E-mail ou senha não conferem. Sem senha ainda? Deixe vazio e receba o link.' : erroEmail(r.error); return; }
         location.replace('aluno.html'); return; }
@@ -133,6 +175,14 @@
       location.replace('aluno.html?t=' + q.data);
     };
   }
+  // quem já entrou com e-mail e está com um plano aberto também fica sabendo de pedido novo
+  if ((tk || PROPRIO) && window.NUVEM && Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) setTimeout(async () => {
+    try {
+      const c = await cliente(), { data } = await c.auth.getSession(); if (!data.session) return;
+      const r = await c.rpc('meus_pedidos'); if (!r.data?.length) return;
+      const a = document.createElement('a'); a.className = 'pedbar'; a.href = 'aluno.html?conta'; a.innerHTML = `<span><b>${e(r.data[0].marca)}</b> quer te acompanhar</span><b>Ver</b>`; app.before(a);
+    } catch { /* sem internet: aparece na próxima vez */ }
+  }, 1500);
   if (token) { try { P = await Fit.decode(token); } catch { P = null; } } else if (!tk && !PROPRIO) P = window.PLANO_EXEMPLO;
 
   // o que o aluno marca fica no celular; com código, a chave é o código (assim o link novo não perde o histórico)
@@ -175,7 +225,7 @@
       if (r.error) throw r.error;
       if (!r.data) { // link antigo (ícone salvo antes de salvar o acesso, ou link refeito pela equipe)
         const novo = localStorage.getItem('rf-troca:' + tk); if (novo) { location.replace('aluno.html?t=' + novo); return; }
-        vazio('Este link foi trocado', 'Se você salvou seu acesso com e-mail, entre por ele. Se não, peça o link novo para sua equipe.');
+        vazio('Entre com seu e-mail', 'Este link não vale mais. Seu plano continua guardado na sua conta: entre com o e-mail que você usou. <br><br><a class="btn btn--acc btn--block" href="aluno.html?conta">Entrar na minha conta</a><br>Nunca usou e-mail? Peça um link novo para o profissional.');
         app.querySelector('.empty').insertAdjacentHTML('beforeend', '<a class="btn btn--acc btn--block" href="aluno.html">Entrar com meu e-mail</a>');
         return;
       }
@@ -366,7 +416,6 @@
     st.treinos = [...st.treinos, ...lista].sort((a, b) => b.data - a.data).slice(0, 20); st.semeado = 1; save();
   }
   const dKey = (d) => d.toLocaleDateString('sv'), hoje = dKey(new Date());
-  const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1900); };
   const tick = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
   let temDieta = !!P.dieta?.refeicoes?.length, temTreino = !!P.treino?.dias?.length; // no plano próprio mudam quando a pessoa edita
   const dias = Math.ceil((new Date(P.ate + 'T23:59') - new Date()) / 864e5);
@@ -381,7 +430,9 @@
   const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const CAT = (window.EXERCICIOS || []).map((c) => ({ ...c, k: norm(c.n) }));
   const doCatalogo = (n) => { const k = norm(n); return CAT.find((c) => c.k === k) || CAT.filter((c) => k.includes(c.k) || c.k.includes(k)).sort((a, b) => b.k.length - a.k.length)[0]; };
-  const boneco = (n, cls) => { const c = doCatalogo(n); return c?.f ? `<span class="${cls} anim"><img src="img/ex/${c.f}-1.svg" alt=""><img src="img/ex/${c.f}-2.svg" alt=""></span>` : `<span class="${cls} is-ic">${Fit.emo(c?.ic || 'halter')}</span>`; };
+  const chave = (t) => norm(t).replace(/[^a-z0-9]+/g, ' ').trim(); // busca: sem acento, hífen nem parênteses
+  const mov = (c) => `<picture><source media="(prefers-reduced-motion: reduce)" srcset="img/mov/p/${c.m}.webp"><img src="img/mov/${c.m}.webp" alt="" loading="lazy"></picture>`; // animação própria (scripts/boneco); parada para quem pede menos movimento
+  const boneco = (n, cls) => { const c = doCatalogo(n); return c?.m ? `<span class="${cls} anim mov">${mov(c)}</span>` : c?.f ? `<span class="${cls} anim"><img src="img/ex/${c.f}-1.svg" alt=""><img src="img/ex/${c.f}-2.svg" alt=""></span>` : `<span class="${cls} is-ic">${Fit.emo(c?.ic || 'halter')}</span>`; };
   const quanto = (x) => (x.tipo === 'tempo' ? (+x.r >= 60 ? `${Math.round(x.r / 60)} min` : `${x.r}s`) : `${x.r} reps`);
 
   // ---- abas (só o que o profissional liberou)
@@ -408,7 +459,47 @@
   const fotoAl = (it) => { const L = window.ALIMENTOS || [], r = it.ref, k = semAcA(it.a); const x = L.find((y) => semAcA(y.n) === k) || (r && L.find((y) => y.kcal === r.kcal && y.p === r.p && y.c === r.c && y.g === r.g)); return x?.f ? `<img class="item__img" src="img/alimentos/${x.f}.webp" alt="" loading="lazy">` : ''; };
   const opDe = (i) => (st.op[hoje] || {})[i] ?? -1;
   const baseDe = (r, i) => { const o = opDe(i); return o >= 0 && r.ops?.[o] ? r.ops[o] : r; };
-  const fotoDe = (r, i) => baseDe(r, i).foto || r.foto || acha(FOTO, r.t);
+  // foto da refeição: 1) a que a pessoa colocou; 2) a que o profissional fixou; 3) os alimentos que estão no prato; 4) a padrão pelo nome
+  const KFT = KEY + ':fotos'; let fotosR = {}; try { fotosR = JSON.parse(localStorage.getItem(KFT) || '{}') || {}; } catch { fotosR = {}; }
+  const chFoto = (r, i) => (chave(r.t) || 'refeicao').slice(0, 50) + (opDe(i) >= 0 ? ' ' + (opDe(i) + 1) : '');
+  const guardaFotos = () => { try { localStorage.setItem(KFT, JSON.stringify(fotosR)); return true; } catch { return false; } };
+  const fotoOk = (u) => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u || '');
+  function fotoPrato(r, i, cls) {
+    const minha = fotosR[chFoto(r, i)]; if (fotoOk(minha)) return `<img class="${cls}" src="${minha}" alt="">`;
+    const fixa = baseDe(r, i).foto || r.foto; if (fixa) return img(fixa, cls, 'prato');
+    const l = [...new Set((foraDe(i) ? [] : plano(r, i)).map(fotoAl).filter(Boolean))].slice(0, cls === 'nextmeal__img' ? 1 : 4);
+    return l.length ? `<span class="${cls} colagem c${l.length}">${l.join('')}</span>` : img(acha(FOTO, r.t), cls, 'prato');
+  }
+  const btFoto = (r, i) => { const tem = fotoOk(fotosR[chFoto(r, i)]); return `<div class="ftr"><label class="ftr__b">${Fit.emo('camera')} ${tem ? 'Trocar minha foto' : 'Colocar foto do meu prato'}<input type="file" accept="image/jpeg,image/png,image/webp" data-ftr="${i}"></label>${tem ? `<button type="button" class="ftr__x" data-ftrx="${i}">Tirar</button>` : ''}</div>`; };
+  // só imagem de verdade: confere o tipo e o tamanho, abre, recorta e grava de novo (some com localização e dados da câmera)
+  async function reduzFoto(f) {
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw new Error('Use uma foto JPG, PNG ou WebP');
+    if (f.size > 12e6) throw new Error('Foto grande demais. O limite é 12 MB');
+    let bmp; try { bmp = await createImageBitmap(f); } catch { throw new Error('Este arquivo não abriu como foto. Tente outra'); }
+    if (bmp.width < 200 || bmp.height < 200) throw new Error('Foto muito pequena. Use uma maior');
+    const W = 720, H = 400, c = document.createElement('canvas'), k = Math.max(W / bmp.width, H / bmp.height); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(bmp, (W - bmp.width * k) / 2, (H - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+    let u, q = 0.84; do { u = c.toDataURL('image/jpeg', q); q -= 0.1; } while (u.length > 118000 && q > 0.2);
+    if (u.length > 118000) throw new Error('Não deu para reduzir essa foto. Tente outra'); return u;
+  }
+  app.addEventListener('change', async (ev) => {
+    const el = ev.target; if (el.dataset.ftr == null) return; const f = el.files[0], i = +el.dataset.ftr; if (!f) return;
+    const k = chFoto(R[i], i), antes = fotosR[k];
+    if (!antes && Object.keys(fotosR).length >= 12) { el.value = ''; return toast('Limite de 12 fotos. Tire uma para colocar outra'); }
+    try {
+      const u = await reduzFoto(f); fotosR[k] = u;
+      if (!guardaFotos()) { if (antes) fotosR[k] = antes; else delete fotosR[k]; guardaFotos(); throw new Error('Sem espaço neste celular para a foto'); }
+      draw(); let nuvemOk = true;
+      if (ligado()) { try { const r = await sb.rpc('aluno_fotos', { p_token: tk, p_chave: k, p_foto: u }); nuvemOk = !r.error; } catch { nuvemOk = false; } }
+      toast(!ligado() ? 'Foto salva só neste celular' : nuvemOk ? 'Foto salva. Só você e seu profissional veem' : 'Foto salva neste celular. Seu profissional ainda não vê');
+    } catch (err) { el.value = ''; toast(err.message || 'Não deu para usar essa foto'); }
+  });
+  app.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-ftrx]'); if (!b) return; const i = +b.dataset.ftrx, k = chFoto(R[i], i), antes = fotosR[k];
+    delete fotosR[k]; guardaFotos(); draw();
+    if (ligado()) { let r; try { r = await sb.rpc('aluno_fotos', { p_token: tk, p_chave: k }); } catch (x) { r = { error: x }; } if (r.error) { fotosR[k] = antes; guardaFotos(); draw(); return toast('Sem conexão. Tente tirar de novo'); } }
+    toast('Foto tirada');
+  });
   const plano = (r, i) => baseDe(r, i).itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`]; return o != null && it.tr?.[o] ? it.tr[o] : it; });
   // o que o aluno comeu de fato: se lançou "fora do plano", vale o que ele lançou
   const foraDe = (i) => (st.fora[hoje] || {})[i];
@@ -418,10 +509,25 @@
   function foraForm(k, f = {}) {
     return `<div class="fora" id="fora-${k}" hidden>
       <label class="fora__l">O que você comeu? <small>Com o peso, se souber</small><textarea rows="2" id="foraTxt-${k}" placeholder="Ex.: 1 prato de lasanha, 1 lata de refrigerante">${e(f.txt || '')}</textarea></label>
+      <div class="mp" data-mp="${k}"><input class="pp-busca" data-mpb placeholder="Montar meu prato: busque um alimento" aria-label="Buscar alimento para montar o prato" autocomplete="off"><div class="mp__r"></div><div class="mp__l"></div></div>
       <button class="fora__gpt" type="button" data-gpt="${k}">${Fit.emo('celular')}<span><b>Descobrir calorias com o ChatGPT</b><small>Copiamos o pedido. Lá, mande a foto do prato e cole.</small></span></button>
       <div class="fora__macros num">${[['kcal', 'kcal'], ['p', 'Proteína g'], ['c', 'Carbo g'], ['g', 'Gordura g']].map(([m, n]) => `<label><small>${n}</small><input inputmode="decimal" id="fora-${m}-${k}" value="${f[m] ?? ''}" placeholder="0"></label>`).join('')}</div>
       <button class="btn btn--acc btn--block" type="button" data-salvafora="${k}">Salvar</button></div>`;
   }
+  // montar o prato com os alimentos do banco: soma sozinho e preenche o lançamento
+  function mpSoma(cx) {
+    const k = cx.dataset.mp, m = Fit.macros(cx.itens); $(`foraTxt-${k}`).value = cx.itens.map((x) => `${x.q} de ${x.a}`).join(', ');
+    for (const n of ['kcal', 'p', 'c', 'g']) $(`fora-${n}-${k}`).value = cx.itens.length ? String(Math.round(m[n])) : '';
+  }
+  function mpDesenha(cx) {
+    cx.querySelector('.mp__l').innerHTML = cx.itens.map((it, j) => `<div class="pp-it">${fotoAl(it)}<span class="pp-it__n"><b>${e(it.a)}</b><small class="num">${ppMac(it)}</small></span><label class="pp-qt"><input data-mpq="${j}" inputmode="decimal" value="${String(it.qt).replace('.', ',')}" aria-label="Quantidade de ${e(it.a)}"><small>${e(it.un)}</small></label><button type="button" class="pp-x pp-x--s" data-mpx="${j}" aria-label="Tirar ${e(it.a)}">×</button></div>`).join('');
+    mpSoma(cx);
+  }
+  app.addEventListener('input', (ev) => {
+    const t = ev.target, cx = t.closest?.('.mp'); if (!cx) return;
+    if (t.dataset.mpb != null) { const q = chave(t.value); cx.querySelector('.mp__r').innerHTML = q.length < 2 ? '' : AL.map((a, ai) => [a, ai]).filter(([a]) => chave(a.n).includes(q)).slice(0, 8).map(([a, ai]) => `<button type="button" class="pp-op" data-mpadd="${ai}">${a.f ? `<img class="pp-op__img" src="img/alimentos/${a.f}.webp" alt="">` : `<span class="pp-op__img is-ic">${Fit.emo('maca')}</span>`}<span><b>${e(a.n)}</b><small class="num">${a.kcal} kcal em ${a.por} ${a.un}</small></span><em>+</em></button>`).join('') || '<p class="pp-vz">Não achei. Escreva acima e coloque as calorias.</p>'; }
+    if (t.dataset.mpq != null) { const j = +t.dataset.mpq, q = +t.value.replace(',', '.'); if (!(q > 0 && q <= 5000)) return; const o = cx.itens[j]; cx.itens[j] = ppItem(o.ref, q, o.a); t.closest('.pp-it').querySelector('.pp-it__n small').textContent = ppMac(cx.itens[j]); mpSoma(cx); }
+  });
   const totalHoje = () => Fit.macros(R.flatMap((r, i) => plano(r, i)));
   const metaEquipe = P.dieta?.agua ? Math.round(P.dieta.agua * 1000) : 0; // meta que o profissional prescreveu (se houver)
   let metaMl = st.aguaMeta || metaEquipe || 2500; // o aluno pode escolher a dele
@@ -434,6 +540,7 @@
   { const imp = localStorage.getItem('rf-importar'); // treinos recebidos por link esperando um plano aberto
     if (imp && !demoPedida) { try { const l = JSON.parse(imp).slice(0, Math.max(0, 12 - st.meus.length)); if (l.length) { st.meus.push(...l); salvaMeus(); setTimeout(() => toast(`${l.length} ${l.length === 1 ? 'treino adicionado' : 'treinos adicionados'} em Treino`), 600); } } catch {} localStorage.removeItem('rf-importar'); } }
   if (ligado()) sb.rpc('aluno_meus', { p_token: tk }).then(({ data, error }) => { if (error || !Array.isArray(data)) return; if (!data.length && st.meus.length) return salvaMeus(); st.meus = data; save(); if (tab === 'treino') draw(); }, () => {});
+  if (ligado()) sb.rpc('aluno_fotos', { p_token: tk }).then(({ data, error }) => { if (error || !data || typeof data !== 'object') return; const j = JSON.stringify(data); if (j === JSON.stringify(fotosR)) return; fotosR = data; guardaFotos(); if (tab !== 'treino' && !document.querySelector('.fora:not([hidden])')) draw(); }, () => {});
   if (ligado()) sb.rpc('aluno_treinos', { p_token: tk }).then(({ data, error }) => {
     if (error || !data?.length) return;
     const tem = new Set(st.treinos.map((t) => Math.round(t.data / 1000)));
@@ -517,7 +624,7 @@
       </header>
       ${ligado() && nuvem && !nuvem.anamnese ? '<button class="anam__cta" data-anam><b>Responda sua anamnese</b><small>3 minutos de perguntas para a equipe ajustar seu plano.</small></button>' : ''}
       ${Dd ? `<button class="next ${treinouHoje && !st.sess ? 'is-done' : ''}" data-go="treino">${boneco(Dd.ex[0]?.n || 'Treino livre', 'next__img')}<span><small>${st.sess ? 'Treino em andamento' : treinouHoje ? 'Treino de hoje feito' : 'Treino de hoje'}</small><b>${e(Dd.nome)}</b></span><em>${st.sess ? 'Continuar' : treinouHoje ? 'Ver de novo' : 'Começar'}</em></button>` : ''}
-      ${temDieta && prox >= 0 ? `<div class="nextmeal">${img(fotoDe(R[prox], prox), 'nextmeal__img', 'prato')}<span><small class="num">Próxima refeição${R[prox].h ? ` · ${e(R[prox].h)}` : ''}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
+      ${temDieta && prox >= 0 ? `<div class="nextmeal">${fotoPrato(R[prox], prox, 'nextmeal__img')}<span><small class="num">Próxima refeição${R[prox].h ? ` · ${e(R[prox].h)}` : ''}</small><b>${e(R[prox].t)}</b><small class="num">${Math.round(Fit.macros(itensDe(R[prox], prox)).kcal)} kcal · ${itensDe(R[prox], prox).map((it) => it.a).slice(0, 3).map(e).join(', ')}</small></span><button class="check" data-comi="${prox}" aria-label="Marcar ${e(R[prox].t)} como feita">${tick}</button></div>` : temDieta ? '<div class="nextmeal nextmeal--ok"><b>Todas as refeições de hoje feitas</b></div>' : ''}
       ${temDieta ? `<h2 class="h2">Água</h2>${garrafa()}` : ''}
       <h2 class="h2">Seu dia</h2>
       <div class="daygrid num">
@@ -593,10 +700,10 @@
   function mealCard(r, i, feita, proxima) {
     const fo = foraDe(i), its = itensDe(r, i), m = Fit.macros(its), aberta = abertas.has(i), velhas = r.trocas ? r.trocas.split(/\s*·\s*/).filter(Boolean) : [];
     return `<article class="meal ${feita ? 'is-done' : ''} ${proxima ? 'is-next' : ''} ${aberta ? 'open' : ''}">
-      <button class="meal__photo" data-open="${i}" aria-label="Ver ${e(r.t)}">${img(fotoDe(r, i), 'meal__img', 'prato')}<span class="meal__time num">${e(r.h)}</span>${proxima ? '<span class="meal__badge">Próxima</span>' : ''}${feita ? `<span class="meal__badge meal__badge--ok">${fo ? 'Fora do plano' : 'Feita'}</span>` : ''}</button>
+      <button class="meal__photo" data-open="${i}" aria-label="Ver ${e(r.t)}">${fotoPrato(r, i, 'meal__img')}<span class="meal__time num">${e(r.h)}</span>${proxima ? '<span class="meal__badge">Próxima</span>' : ''}${feita ? `<span class="meal__badge meal__badge--ok">${fo ? 'Fora do plano' : 'Feita'}</span>` : ''}</button>
       <div class="meal__head"><button class="meal__open" data-open="${i}" aria-expanded="${aberta}"><span class="meal__t">${e(r.t)}<small class="num">${Math.round(m.kcal)} kcal · P ${Math.round(m.p)} · C ${Math.round(m.c)} · G ${Math.round(m.g)}</small></span></button>
         <button class="check ${feita ? 'on' : ''}" data-comi="${i}" aria-label="Marcar ${e(r.t)} como feita" aria-pressed="${feita}">${tick}</button></div>
-      <div class="meal__body">${fo ? `<div class="fora__ok"><b>Fora do plano</b><p>${e(fo.txt)}</p><small class="num">${Math.round(fo.kcal || 0)} kcal · P ${fo.p || 0} · C ${fo.c || 0} · G ${fo.g || 0}</small><div class="fora__acts"><button class="item__tr" data-fora="${i}">Editar</button><button class="item__tr" data-tirafora="${i}">Voltar ao plano</button></div></div>${foraForm(i, fo)}` : ''}${fo || !r.ops?.length ? '' : `<div class="mops" role="group" aria-label="Opções de ${e(r.t)}">${[r, ...r.ops].map((o, oi) => `<button class="mop" data-op="${i}.${oi - 1}" aria-pressed="${opDe(i) === oi - 1}">${e(o.opN || o.n || 'Opção A')}</button>`).join('')}</div>`}${fo ? '' : baseDe(r, i).itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`], cur = its[k];
+      <div class="meal__body">${btFoto(r, i)}${fo ? `<div class="fora__ok"><b>Fora do plano</b><p>${e(fo.txt)}</p><small class="num">${Math.round(fo.kcal || 0)} kcal · P ${fo.p || 0} · C ${fo.c || 0} · G ${fo.g || 0}</small><div class="fora__acts"><button class="item__tr" data-fora="${i}">Editar</button><button class="item__tr" data-tirafora="${i}">Voltar ao plano</button></div></div>${foraForm(i, fo)}` : ''}${fo || !r.ops?.length ? '' : `<div class="mops" role="group" aria-label="Opções de ${e(r.t)}">${[r, ...r.ops].map((o, oi) => `<button class="mop" data-op="${i}.${oi - 1}" aria-pressed="${opDe(i) === oi - 1}">${e(o.opN || o.n || 'Opção A')}</button>`).join('')}</div>`}${fo ? '' : baseDe(r, i).itens.map((it, k) => { const o = (st.sub[hoje] || {})[`${i}.${k}`], cur = its[k];
         return `<div class="item ${o != null ? 'is-swapped' : ''}"><span class="item__n">${fotoAl(cur)}<span>${e(cur.a)}<small>${e(cur.q)}${o != null ? ` · no lugar de ${e(it.a)}` : ''}</small></span></span><span class="item__r"><span class="num">${Math.round(cur.kcal || 0)} kcal</span>${it.tr?.length ? `<button class="item__tr" data-trocar="${i}.${k}">${Fit.emo('troca')} Trocar</button>` : ''}</span></div>
         ${it.tr?.length ? `<div class="subs" id="tr-${i}-${k}" hidden>${[it, ...it.tr].map((op, oi) => `<button class="subop" data-sub="${i}.${k}.${oi - 1}" aria-pressed="${(o ?? -1) === oi - 1}"><b>${e(op.a)}</b><small class="num">${e(op.q)} · ${Math.round(op.kcal)} kcal · P ${vg(op.p)} C ${vg(op.c)} G ${vg(op.g)}</small>${oi ? `<small class="subop__dif">${difTr(it, op)}</small>` : ''}</button>`).join('')}</div>` : ''}`; }).join('')}
 ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button>${foraForm(i)}`}
@@ -632,9 +739,9 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     const grupos = ['Todos', ...new Set(CAT.map((c) => c.g))], lista = CAT.filter((c) => bibG === 'Todos' || c.g === bibG);
     const sel = bibSel != null ? CAT[bibSel] : null;
     return `<header class="hello"><small>Biblioteca</small><h1>Exercícios</h1><p>Veja como fazer cada um. Toque para abrir.</p></header>
-      ${sel ? `<article class="bibsel">${sel.f ? boneco(sel.n, 'bibsel__img') : `<span class="bibsel__img is-ic">${Fit.emo(sel.ic || 'halter')}</span>`}<div class="bibsel__body"><span class="exrow__g">${e(sel.g)}</span><h2>${e(sel.n)}</h2><p>${e(sel.d || '')}</p><button class="btn btn--line btn--block" data-bib="-1">Fechar</button></div></article>` : ''}
+      ${sel ? `<article class="bibsel">${sel.f || sel.m ? boneco(sel.n, 'bibsel__img') : `<span class="bibsel__img is-ic">${Fit.emo(sel.ic || 'halter')}</span>`}<div class="bibsel__body"><span class="exrow__g">${e(sel.g)}</span><h2>${e(sel.n)}</h2><p>${e(sel.d || '')}</p><button class="btn btn--line btn--block" data-bib="-1">Fechar</button></div></article>` : ''}
       <div class="days days--wrap">${grupos.map((g) => `<button data-bibg="${e(g)}" aria-pressed="${g === bibG}">${e(g)}</button>`).join('')}</div>
-      <div class="bib">${lista.map((c) => `<button class="bibc" data-bib="${CAT.indexOf(c)}">${c.f ? boneco(c.n, 'bibc__img') : `<span class="bibc__img is-ic">${Fit.emo(c.ic || 'halter')}</span>`}<b>${e(c.n)}</b><small>${e(c.g)}</small></button>`).join('')}</div>
+      <div class="bib">${lista.map((c) => `<button class="bibc" data-bib="${CAT.indexOf(c)}">${c.f || c.m ? boneco(c.n, 'bibc__img') : `<span class="bibc__img is-ic">${Fit.emo(c.ic || 'halter')}</span>`}<b>${e(c.n)}</b><small>${e(c.g)}</small></button>`).join('')}</div>
       <p class="credito">Desenhos: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, CC BY-SA 4.0</p>`;
   }
 
@@ -848,7 +955,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       <p class="profbox__t">Linha do tempo</p>
       <ol class="linha">${p.linha.map((x) => `<li><i>${ICO[x.tipo] || '•'}</i><span><b>${e(x.txt)}</b><small>${dt(x.quando)}</small></span></li>`).join('')}</ol>
       ${p.outros.length ? `<p class="profbox__t">Seus outros acompanhamentos</p>${p.outros.map((o) => `<a class="linha__outro" href="aluno.html?t=${e(o.token)}"><b>${e(o.marca)}</b><small>desde ${dt(o.desde)}${o.encerrado ? ' · encerrado' : ''}</small></a>`).join('')}` : ''}
-      <details class="profbox__mais"><summary>Adicionar outro profissional</summary><p>Passe seu e-mail para o novo profissional. Quando ele te cadastrar no Rizer Fit, o plano novo aparece aqui junto deste, e todo o seu histórico continua com você.</p>
+      <details class="profbox__mais"><summary>Adicionar outro profissional</summary><p>Passe seu e-mail para o novo profissional. Quando ele te cadastrar, o pedido aparece em Minha conta para você aceitar ou recusar. Seu histórico continua com você.</p>
+        <a class="btn btn--line btn--block" href="aluno.html?conta">Ver pedidos em Minha conta</a>
         <a class="btn btn--line btn--block" href="https://wa.me/?text=${encodeURIComponent(convite)}" target="_blank" rel="noopener">Mandar convite pelo WhatsApp</a></details>
       <button type="button" class="btn btn--line btn--block profbox__enc" id="profEnc">${p.encerrado ? 'Retomar acompanhamento' : 'Encerrar acompanhamento'}</button>`;
     $('profEnc').onclick = async () => {
@@ -865,7 +973,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     el.innerHTML = `<div class="sheet__in cfgs" role="dialog" aria-modal="true" aria-label="Configurações"><header class="sheet__h"><span><small>${e(P.nome)}</small><b>Configurações</b></span><button type="button" class="sheet__x" data-sheetx aria-label="Fechar">×</button></header>
       <label class="cfgs__foto"><span class="cfgs__av">${st.foto ? `<img src="${st.foto}" alt="">` : e(primeiro[0] || '?')}</span><span><b>Sua foto</b><small>${real ? 'Sua equipe vê esta foto no painel.' : 'Fica só neste celular.'}</small></span><input type="file" accept="image/*" id="cfgFoto" hidden></label>
       ${real ? `<button type="button" class="prof" id="cfgProf"><span class="prof__av">${e((nuvem?.marca || 'E')[0])}</span><span><small>Meu profissional</small><b>${e(nuvem?.marca || 'Sua equipe')}</b></span><span class="prof__seta" aria-hidden="true">›</span></button><div class="profbox" id="profBox" hidden></div>` : ''}
-      ${real ? (nuvem?.vinculado ? '<p class="cfgs__ok">Seu acesso está salvo no seu e-mail. Em outro celular, abra o Rizer Fit e toque em "Tenho profissional · entrar com e-mail".</p>' : acessoForm('Assim você entra em qualquer celular e ninguém mais abre seu plano pelo link.')) : ''}
+      ${real ? (nuvem?.vinculado ? '<p class="cfgs__ok">Seu acesso está salvo no seu e-mail. Em outro celular, abra o Rizer Fit e toque em "Já tenho conta".</p>' : acessoForm('Assim você entra em qualquer celular e ninguém mais abre seu plano pelo link.')) : ''}
       <p class="cfgs__conta" id="cfgConta">Conferindo sua conta…</p>
       <label class="cfgs__t"><input type="checkbox" id="cfgPeso"${st.ocultaPeso ? ' checked' : ''}> Não quero ver meu peso e medidas</label>
       <div class="apar"><small>Aparência</small>
@@ -1020,20 +1128,21 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
       ${qual === 'tudo' ? `<label class="pp-nome">Como quer ser chamado? <small>opcional</small><input data-pp-meunome maxlength="30" autocomplete="given-name" placeholder="Seu nome" value="${e(P.nome || '')}"></label>` : ''}
       ${qual !== 'dieta' ? bt('treino', 'halter', 'Monte seu primeiro treino', 'Dias A, B, C… com os exercícios, séries e descanso') : ''}
       ${qual !== 'treino' ? bt('dieta', 'maca', 'Monte sua dieta', 'Refeições com horário, alimentos e quantidade') : ''}
+      ${qual === 'tudo' ? '<a class="pp-depois" href="aluno.html?conta"><b>Agora não, vou esperar meu profissional</b><small>Crie sua conta e o pedido dele aparece aqui no app</small></a>' : ''}
       ${ppAviso}`;
   }
   function ppPickEx(i) { // lista do banco de exercícios
-    const grupos = ['Todos', ...new Set(CAT.map((c) => c.g))], q = norm(ppQ);
+    const grupos = ['Todos', ...new Set(CAT.map((c) => c.g))], q = chave(ppQ);
     return `<div class="pp-pick"><input class="pp-busca" data-pp-busca placeholder="Buscar exercício (ex.: supino)" autocomplete="off" value="${e(ppQ)}">
       <div class="days days--wrap">${grupos.map((g) => `<button data-pp-g="${e(g)}" aria-pressed="${g === ppG}">${e(g)}</button>`).join('')}</div>
-      <div class="pp-lista">${CAT.map((c, ci) => `<button class="pp-op" data-pp-addex="${i}.${ci}" data-k="${e(c.k)}" data-g="${e(c.g)}"${(ppG === 'Todos' || c.g === ppG) && (!q || c.k.includes(q)) ? '' : ' hidden'}><span><b>${e(c.n)}</b><small>${e(c.g)}</small></span><em>+</em></button>`).join('')}</div>
+      <div class="pp-lista">${CAT.map((c, ci) => `<button class="pp-op" data-pp-addex="${i}.${ci}" data-k="${e(chave(c.n))}" data-g="${e(c.g)}"${(ppG === 'Todos' || c.g === ppG) && (!q || chave(c.n).includes(q)) ? '' : ' hidden'}>${boneco(c.n, 'pp-op__img')}<span><b>${e(c.n)}</b><small>${e(c.g)}</small></span><em>+</em></button>`).join('')}</div>
       <button class="pp-fecha" data-pp-pick="-1">Fechar lista</button></div>`;
   }
   function ppPickAl(i) { // lista do banco de alimentos (TACO)
-    const cats = ['Todos', ...new Set(AL.map((a) => a.cat))], q = norm(ppQ);
+    const cats = ['Todos', ...new Set(AL.map((a) => a.cat))], q = chave(ppQ);
     return `<div class="pp-pick"><input class="pp-busca" data-pp-busca placeholder="Buscar alimento (ex.: arroz)" autocomplete="off" value="${e(ppQ)}">
       <div class="days days--wrap">${cats.map((g) => `<button data-pp-g="${e(g)}" aria-pressed="${g === ppG}">${e(g)}</button>`).join('')}</div>
-      <div class="pp-lista">${AL.map((a, ai) => `<button class="pp-op" data-pp-addal="${i}.${ai}" data-k="${e(norm(a.n))}" data-g="${e(a.cat)}"${(ppG === 'Todos' || a.cat === ppG) && (!q || norm(a.n).includes(q)) ? '' : ' hidden'}><span><b>${e(a.n)}</b><small class="num">${a.kcal} kcal em ${a.por} ${a.un}</small></span><em>+</em></button>`).join('')}</div>
+      <div class="pp-lista">${AL.map((a, ai) => `<button class="pp-op" data-pp-addal="${i}.${ai}" data-k="${e(chave(a.n))}" data-g="${e(a.cat)}"${(ppG === 'Todos' || a.cat === ppG) && (!q || chave(a.n).includes(q)) ? '' : ' hidden'}>${a.f ? `<img class="pp-op__img" src="img/alimentos/${a.f}.webp" alt="" loading="lazy">` : `<span class="pp-op__img is-ic">${Fit.emo('maca')}</span>`}<span><b>${e(a.n)}</b><small class="num">${a.kcal} kcal em ${a.por} ${a.un}</small></span><em>+</em></button>`).join('')}</div>
       <details class="pp-novoal"><summary>+ Criar alimento do rótulo (ex.: seu whey)</summary>
         <form data-pp-novoal="${i}"><input name="n" placeholder="Nome (ex.: Whey isolado da marca X)" maxlength="50" required>
         <div class="pp-novoal__g"><label>Porção (g)<input name="por" inputmode="decimal" value="30" required></label><label>Kcal<input name="kcal" inputmode="decimal" required></label>
@@ -1064,6 +1173,7 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     return `<header class="hello"><small>Plano montado por você</small><h1>Minha dieta</h1><p>Crie as refeições com horário e escolha os alimentos. As contas saem sozinhas.</p></header>
       ${R.length ? `<div class="pp-tot num"><small>Total do dia</small><b>${ppMac(Fit.macros(R.flatMap((r) => r.itens)))}</b></div>` : ''}
       ${R.map((r, i) => `<section class="pp-card"><div class="pp-card__top"><input class="pp-hora num" type="time" data-pp-h="${i}" value="${e(r.h || '')}" aria-label="Horário"><input class="pp-tit" data-pp-t="${i}" maxlength="30" value="${e(r.t)}" aria-label="Nome da refeição"><button class="pp-x" data-pp-refx="${i}" aria-label="Apagar ${e(r.t)}">Apagar</button></div>
+        ${fotoOk(fotosR[chFoto(r, i)]) ? `<img class="pp-foto" src="${fotosR[chFoto(r, i)]}" alt="Foto de ${e(r.t)}">` : ''}${btFoto(r, i)}
         ${r.itens.length ? '' : '<p class="pp-vz">Nenhum alimento ainda.</p>'}
         ${r.itens.map((it, k) => `<div class="pp-it">${fotoAl(it)}<span class="pp-it__n"><b>${e(it.a)}</b><small class="num">${ppMac(it)}</small></span><label class="pp-qt"><input data-pp-q="${i}.${k}" inputmode="decimal" value="${String(it.qt ?? '').replace('.', ',')}" aria-label="Quantidade de ${e(it.a)}"><small>${e(it.un || '')}</small></label><button class="pp-x pp-x--s" data-pp-itx="${i}.${k}" aria-label="Tirar ${e(it.a)}">×</button></div>`).join('')}
         ${r.itens.length ? `<p class="pp-sub num">${ppMac(Fit.macros(r.itens))}</p>` : ''}
@@ -1128,14 +1238,14 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
         if (f === 'd') { if (n >= 0 && n <= 600) x.d = n; else { i.value = x.d; return toast('Descanso: de 0 a 600 segundos'); } }
         if (f === 'r') { if (x.tipo === 'tempo' ? n >= 5 && n <= 7200 : /^\d{1,3}([–-]\d{1,3})?$/.test(v)) x.r = x.tipo === 'tempo' ? String(n) : v.replace('-', '–'); else { i.value = x.r; return toast(x.tipo === 'tempo' ? 'Segundos: de 5 a 7200' : 'Repetições: um número (12) ou faixa (8-10)'); } }
         return ppSalva(); }
-      if (ds.ppT != null) { R[+ds.ppT].t = v.slice(0, 30) || 'Refeição'; return ppSalva(); }
+      if (ds.ppT != null) { const r = R[+ds.ppT], a = chFoto(r, +ds.ppT); r.t = v.slice(0, 30) || 'Refeição'; const n = chFoto(r, +ds.ppT); if (n !== a && fotosR[a] && !fotosR[n]) { fotosR[n] = fotosR[a]; if (!R.some((x, j) => chFoto(x, j) === a)) delete fotosR[a]; guardaFotos(); } return ppSalva(); }
       if (ds.ppH != null) { if (!/^\d{2}:\d{2}$/.test(v)) return; R[+ds.ppH].h = v; ppOrdena(); ppPick = -1; ppSalva(); return draw(); }
       if (ds.ppQ) { const [a, k] = ds.ppQ.split('.').map(Number), it = R[a].itens[k], q = +v.replace(',', '.');
         if (!(q > 0 && q <= 5000)) { i.value = String(it.qt).replace('.', ','); return toast('Digite a quantidade (ex.: 120)'); }
         R[a].itens[k] = ppItem(it.ref, q, it.a); ppSalva(); return draw(); }
     });
     app.addEventListener('input', (ev) => { // busca: filtra a lista sem redesenhar a tela
-      if (ev.target.dataset.ppBusca == null) return; ppQ = ev.target.value; const q = norm(ppQ);
+      if (ev.target.dataset.ppBusca == null) return; ppQ = ev.target.value; const q = chave(ppQ);
       app.querySelectorAll('.pp-op').forEach((o) => { o.hidden = !((ppG === 'Todos' || o.dataset.g === ppG) && (!q || o.dataset.k.includes(q))); });
     });
   }
@@ -1232,6 +1342,8 @@ ${fo ? '' : `<button class="fora__btn" data-fora="${i}">Comi outra coisa</button
     if (b.dataset.sub) { const [i, k, o] = b.dataset.sub.split('.').map(Number), t = (st.sub[hoje] ||= {}); o < 0 ? delete t[`${i}.${k}`] : (t[`${i}.${k}`] = o); save(); abertas.add(i); draw(); toast(o < 0 ? 'Voltou para o original' : `Trocado por ${baseDe(R[i], i).itens[k].tr[o].a}`); return; }
     if (b.dataset.op) { const [i, o] = b.dataset.op.split('.').map(Number), t = (st.op[hoje] ||= {}), s = st.sub[hoje] || {}; o < 0 ? delete t[i] : (t[i] = o); Object.keys(s).filter((k) => k.startsWith(i + '.')).forEach((k) => delete s[k]); save(); abertas.add(i); draw(); toast(`${R[i].t}: ${(o < 0 ? R[i].opN : R[i].ops[o].n) || 'Opção A'}`); return; }
     if (b.dataset.fora != null) { const el = $(`fora-${b.dataset.fora}`); el.hidden = !el.hidden; if (!el.hidden) el.querySelector('textarea').focus(); return; }
+    if (b.dataset.mpadd != null) { const cx = b.closest('.mp'), a = AL[+b.dataset.mpadd]; (cx.itens ||= []).push(ppItem(a, a.por)); cx.querySelector('[data-mpb]').value = ''; cx.querySelector('.mp__r').innerHTML = ''; mpDesenha(cx); return; }
+    if (b.dataset.mpx != null) { const cx = b.closest('.mp'); cx.itens.splice(+b.dataset.mpx, 1); mpDesenha(cx); return; }
     if (b.dataset.gpt != null) { const k = b.dataset.gpt, txt = $(`foraTxt-${k}`).value.trim(), p = pedidoGpt(txt);
       navigator.clipboard?.writeText(p).catch(() => {}); open('https://chatgpt.com/', '_blank', 'noopener'); toast('Pedido copiado. Mande a foto e cole no ChatGPT'); return; }
     if (b.dataset.salvafora != null) { const k = b.dataset.salvafora, n = (m) => { const v = parseFloat(($(`fora-${m}-${k}`).value || '').replace(',', '.')); return Number.isFinite(v) ? Math.round(v * 10) / 10 : 0; };

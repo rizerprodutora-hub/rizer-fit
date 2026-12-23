@@ -1,5 +1,5 @@
 {
   "name": "rizer-fit",
   "private": true,
-  "scripts": { "test": "node --test testes/calculos.test.mjs" }
+  "scripts": { "test": "node --test testes/calculos.test.mjs testes/catalogo.test.mjs" }
 }

@@ -230,7 +230,7 @@ async function iniciar() {
   function quadro(agora) {
     raf = requestAnimationFrame(quadro);
     const dt0 = agora - ultimo; ultimo = agora;
-    const dt = Math.min(dt0, 60) / 1000; tempo += dt;
+    const dt = Math.max(0, Math.min(dt0, 60)) / 1000; tempo += dt;
     // aparelho sofrendo (média > 28 ms por quadro nos primeiros segundos)? corta 40% das partículas
     if (amostras < 150 && tempo > 1) { amostras++; somaDt += dt0; if (amostras === 150 && somaDt / 150 > 28) { ativos = Math.floor(N * .6); geo.setDrawRange(0, ativos); } }
 

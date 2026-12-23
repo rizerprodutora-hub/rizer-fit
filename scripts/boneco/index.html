@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Boneco Rizer Fit</title><style>body{margin:0;background:#fff;font:12px sans-serif}#g{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}figure{margin:0;border:1px solid #ddd}img{width:100%;display:block}figcaption{padding:2px 4px;overflow:hidden;white-space:nowrap}</style><canvas id="c" hidden></canvas><div id="g"></div>
+<script type="module">
+import { tela, quadro, prepara } from './motor.js'; import { MOV } from './movimentos.js';
+const cv = document.getElementById('c'), g = document.getElementById('g'), qs = new URLSearchParams(location.search);
+window.MOV = MOV; for (const m of Object.values(MOV)) prepara(m);
+let des; const N = +(qs.get('n') || 0), T = N || 200; cv.width = cv.height = T; des = tela(cv); window.des = des;
+window.foto = (id, t, w) => { if (w) cv.width = cv.height = w; des(quadro(MOV[id], t), MOV[id].cam); return cv; };
+// ?ver=a,b  mostra as poses de cada movimento
+window.ver = async (ids, tam = 200) => { g.innerHTML = ''; for (const id of ids) { const m = MOV[id], n = m.poses.length; for (let i = 0; i < Math.min(n, 4); i++) { let u = ''; try { u = foto(id, i / n + .001, tam).toDataURL('image/jpeg', .85); } catch (err) { console.error(id, err.message); } const f = document.createElement('figure'); f.innerHTML = `<img src="${u}"><figcaption>${id} ${i}</figcaption>`; g.append(f); await 0; } } return ids.length; };
+// ?gerar  manda todos os quadros para o servidor
+window.gerar = async (ids, quadros = 14, tam = 640) => { let k = 0; for (const id of ids) { for (let i = 0; i < quadros; i++) { const b = await new Promise((r) => foto(id, i / quadros, tam).toBlob(r, 'image/png')); await fetch(`/quadro/${id}/${i}?seg=${MOV[id].seg || 2}`, { method: 'POST', body: b }); } document.title = `${++k}/${ids.length}`; } document.title = 'pronto'; return k; };
+document.title = 'motor pronto';
+</script>

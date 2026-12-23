@@ -179,7 +179,7 @@
       ${p(ok1, 1, 'Seu nome e WhatsApp', 'O aluno vê seu nome no app, e os botões de WhatsApp dele vão para você.', '<button type="button" data-guia>Preencher</button>')}
       ${p(ok2, 2, 'Avisos no celular', ehIphone && !instalado ? 'No iPhone: Compartilhar → Adicionar à Tela de Início. Abra pelo ícone e ligue os avisos.' : 'Cada treino, peso e mensagem do aluno chega como notificação.', '<button type="button" data-guia>Ligar</button>')}
       ${p(false, 3, 'Cadastre o aluno', 'Nome, WhatsApp, dieta e treino. Leva 2 minutos.', '<button type="button" data-novo>Cadastrar</button>')}
-      ${p(false, 4, 'Mande o link', 'Na ficha do aluno, toque em Mandar link. Ele toca em Concordo e o que fizer no app aparece aqui.', '')}
+      ${p(false, 4, 'Ele aceita no app', 'Cadastrou com e-mail? O pedido aparece no app do aluno e ele toca em Aceitar. Sem e-mail, toque em Mandar acesso na ficha.', '')}
     </ol></section>`;
   }
   function avisoPerfil() {
@@ -360,8 +360,13 @@
   const temPlano = (a) => !!(a.plano?.dieta?.refeicoes?.length || a.plano?.treino?.dias?.length);
   const sitBox = (a) => a.sit === 'pedido' ? `<div class="sitb"><b>Pedido pelo seu link</b><small>${a.anam?.respondida ? 'Já respondeu a anamnese (veja em Ficha).' : 'Ainda respondendo a anamnese.'} Aceite para acompanhar.</small><div><button type="button" class="btn btn--acc" data-aceitar>Aceitar</button><button type="button" class="btn btn--line" data-recusar>Recusar</button></div></div>`
     : a.sit === 'convite' ? `<div class="sitb"><b>${a.anam?.respondida ? 'Respondeu a anamnese' : 'Convite enviado'}</b><small>${a.anam?.respondida ? (temPlano(a) ? 'Plano pronto? Libere para o aluno ver.' : 'Monte o plano em Editar plano e depois libere.') : 'O aluno ainda não respondeu. O app mostra as perguntas assim que ele abrir o link.'}</small><div>${a.anam?.respondida ? '' : '<button type="button" class="btn btn--line" data-convite>Mandar convite</button>'}<button type="button" class="btn btn--acc" data-liberar>Liberar plano</button></div></div>` : '';
-  const conviteMsg = (a) => `Oi, ${primeiro(a)}! Seu acompanhamento com ${perfil?.marca || F.marca} no Rizer Fit começou. Abra o link, responda umas perguntas rápidas (3 minutos) e eu monto o seu plano: ${base}?t=${a.token}`;
-  const acessoLink = (a) => (a.vinc ? `${base} (entre com o seu e-mail)` : a.link || `${base}?t=${a.token}`);
+  // vínculo: com e-mail, o aluno aceita dentro do app (sem link). Sem e-mail, vale o link direto.
+  const espera = (a) => conta && a.email && !a.vinc && !a.plano?.eu;
+  const comoEntra = (a) => `Entre em ${base} com o e-mail ${a.email} e toque em Aceitar`;
+  const vincBox = (a) => !espera(a) || a.sit === 'pedido' ? '' : a.rec ? `<div class="sitb"><b>O aluno recusou o pedido</b><small>Confira com ele. Se foi engano, peça de novo (a partir de 1 dia depois da recusa) ou corrija o e-mail em Editar plano.</small><div><button type="button" class="btn btn--line" data-pedirdenovo>Pedir de novo</button></div></div>`
+    : `<div class="sitb"><b>Esperando o aluno aceitar</b><small>O pedido aparece no app quando ele entrar com ${e(a.email)}.</small><div><button type="button" class="btn btn--line" data-avisar>Avisar no WhatsApp</button>${a.sit === 'convite' && !a.anam?.respondida ? '<button type="button" class="btn btn--line" data-liberar>Liberar plano</button>' : ''}</div></div>`;
+  const conviteMsg = (a) => espera(a) ? `Oi, ${primeiro(a)}! Te adicionei no Rizer Fit (${perfil?.marca || F.marca}). ${comoEntra(a)}. Depois é só responder umas perguntas rápidas que eu monto o seu plano.` : `Oi, ${primeiro(a)}! Seu acompanhamento com ${perfil?.marca || F.marca} no Rizer Fit começou. Abra o link, responda umas perguntas rápidas (3 minutos) e eu monto o seu plano: ${base}?t=${a.token}`;
+  const acessoLink = (a) => (a.vinc ? `${base} (entre com o seu e-mail)` : espera(a) ? `${base} (entre com o e-mail ${a.email} e toque em Aceitar)` : a.link || `${base}?t=${a.token}`);
   // ---- backup: versões do plano e lixeira (a nuvem guarda sozinha, ver supabase/010_backup.sql)
   const quandoBR = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const descPlano = (p = {}) => [p.treino?.dias?.length ? `treino ${p.treino.dias.map((d) => String(d.nome || '').split('·')[0].trim()).join(', ')}` : '', p.dieta?.refeicoes?.length ? `${p.dieta.refeicoes.length} refeições` : ''].filter(Boolean).join(' · ') || 'plano vazio';
@@ -386,16 +391,29 @@
     if (plano) desenhaFicha(); else draw();
     toast(plano ? 'Plano restaurado. O aluno já vê esta versão.' : `${nome} voltou, com o mesmo link`);
   }
+  // fotos que o aluno colocou nas refeições; o profissional pode tirar uma foto imprópria
+  async function fotosPrato(a) {
+    if (!sb || !conta) return;
+    let r; try { r = await sb.from('fotos_refeicao').select('chave,foto').eq('aluno_id', a.id).order('quando', { ascending: false }).limit(12); } catch { return; }
+    const l = (r.data || []).filter((x) => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.foto || '')), cx = $('ficha').querySelector('.fc__body');
+    if (r.error || !l.length || fichaId !== a.id || fsub !== 'resumo' || !cx || cx.querySelector('.ftp')) return;
+    const s = document.createElement('section'); s.className = 'ftp';
+    s.innerHTML = `<h2 class="pn__h2">Fotos das refeições</h2><div>${l.map((x) => `<figure><img src="${x.foto}" alt=""><figcaption>${e(x.chave)}<button type="button" data-tirafoto="${e(x.chave)}">Tirar</button></figcaption></figure>`).join('')}</div>`;
+    s.onclick = async (ev) => { const b = ev.target.closest('[data-tirafoto]'); if (!b || !confirm('Tirar esta foto do app do aluno?')) return; ev.stopPropagation();
+      const q = await sb.from('fotos_refeicao').delete().eq('aluno_id', a.id).eq('chave', b.dataset.tirafoto); if (q.error) return toast('Não deu agora. Tente de novo.'); b.closest('figure').remove(); if (!s.querySelector('figure')) s.remove(); toast('Foto tirada'); };
+    cx.append(s);
+  }
   function desenhaFicha() {
     const a = porId(fichaId); if (!a) return irAba('alunos');
     const [cls, txt] = status(a);
     const subs = [['resumo', 'Resumo'], ['progresso', 'Progresso'], ['feedback', 'Feedback'], ['ficha', 'Ficha']];
     $('ficha').innerHTML = `<header class="fc__top"><button class="fc__back" type="button" data-voltar>‹ Voltar</button></header>
       <div class="fc__hero"><label class="fc__foto" aria-label="Trocar a foto de ${e(a.nome)}">${avatar(a, 'av--xl')}<span class="fc__cam">${Fit.emo('camera')}</span><input type="file" accept="image/*" id="foto" hidden></label>
-        <h1>${e(a.nome)}</h1><p>${e(nomeContrato(a.contrato))} · até ${dataBR(a.ate)}</p><span class="st st--${cls}">${txt}</span>${sitBox(a)}
-        <div class="fc__acts"><button type="button" data-wa>${Fit.emo('mensagem')}<small>WhatsApp</small></button><button type="button" data-enviar>${Fit.emo('celular')}<small>Mandar link</small></button><button type="button" data-ver>${Fit.emo('olho')}<small>Ver o app</small></button><button type="button" data-editar>${Fit.emo('lapis')}<small>Editar plano</small></button></div></div>
+        <h1>${e(a.nome)}</h1><p>${e(nomeContrato(a.contrato))} · até ${dataBR(a.ate)}</p><span class="st st--${cls}">${txt}</span>${vincBox(a)}${espera(a) && a.sit === 'convite' && !a.anam?.respondida ? '' : sitBox(a)}
+        <div class="fc__acts"><button type="button" data-wa>${Fit.emo('mensagem')}<small>WhatsApp</small></button><button type="button" data-enviar>${Fit.emo('celular')}<small>Mandar acesso</small></button><button type="button" data-ver>${Fit.emo('olho')}<small>Ver o app</small></button><button type="button" data-editar>${Fit.emo('lapis')}<small>Editar plano</small></button></div></div>
       <div class="seg fc__seg">${subs.map(([k, n]) => `<button type="button" data-fsub="${k}" aria-pressed="${k === fsub}">${n}${k === 'feedback' && pendFb(a) ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>
       <div class="fc__body">${{ resumo: fResumo, progresso: fProg, feedback: fFeed, ficha: fFicha }[fsub](a)}</div>`;
+    if (fsub === 'resumo') fotosPrato(a);
     if (fsub === 'feedback') { const c = $('ficha').querySelector('.chat'); if (c) c.scrollTop = c.scrollHeight; }
   }
   const resumoPlano = (a) => {
@@ -638,7 +656,7 @@
     const lista = [];
     for (const r of al.data) {
       const a = {
-        id: r.id, nome: r.nome, fone: r.fone || '', email: r.email || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token, sit: r.situacao || 'ativo', anam: r.anamnese || {}, fotoAluno: r.foto_aluno || '', vinc: !!r.usuario_id,
+        id: r.id, nome: r.nome, fone: r.fone || '', email: r.email || '', contrato: r.contrato, ate: r.ate, status: r.status, plano: r.plano || {}, ficha: r.ficha || {}, foto: r.foto || '', token: r.token, sit: r.situacao || 'ativo', anam: r.anamnese || {}, fotoAluno: r.foto_aluno || '', vinc: !!r.usuario_id, rec: !!r.convite_recusado,
         criado: r.criado.slice(0, 10), editado: r.editado.slice(0, 10),
         pags: pg.data.filter((p) => p.aluno_id === r.id).map((p) => ({ id: p.id, d: p.pago_em, v: +p.valor, ref: p.ref || '' })),
         ev: ev.data.filter((x) => x.aluno_id === r.id).map((x) => ({ ...x.dados, id: x.id, t: x.tipo, d: x.dados?.quando || Date.parse(x.criado) })),
@@ -679,8 +697,10 @@
       alunos.forEach((a) => { if (!ehUuid(a.id)) { const velho = a.id; a.id = novoId(); if (fichaId === velho) fichaId = a.id; } a.token ||= novoId(); });
       const mudou = alunos.filter((a) => ultimo.get(a.id) !== JSON.stringify(rowDe(a)));
       if (mudou.length) {
-        const r = await sb.from('alunos').upsert(mudou.map(rowDe));
+        const r = await sb.from('alunos').upsert(mudou.map(rowDe)).select('*');
         if (r.error) throw r.error;
+        // o banco manda no vínculo e no código do link: se o aluno aceitou com o painel aberto, atualiza aqui
+        for (const x of r.data || []) { const a = mudou.find((y) => y.id === x.id); if (!a) continue; a.vinc = !!x.usuario_id; a.rec = !!x.convite_recusado; if (x.token && x.token !== a.token) { a.token = x.token; a.link = linkDe(a.token, await Fit.encode(a.plano || {})); } }
         mudou.forEach((a) => { delete a.sitNova; ultimo.set(a.id, JSON.stringify(rowDe(a))); });
       }
       const ids = new Set(alunos.map((a) => a.id)), sairam = [...ultimo.keys()].filter((id) => !ids.has(id));
@@ -854,7 +874,7 @@
     const r = await sb.rpc('trocar_token', { p_aluno: a.id });
     if (r.error || !r.data) return toast('Não deu para gerar agora. Tente de novo.');
     a.token = r.data; a.link = linkDe(a.token, await Fit.encode(a.plano || {})); save(); desenhaFicha();
-    toast('Link novo pronto. Toque em Mandar link para enviar');
+    toast('Link novo pronto. Toque em Mandar acesso para enviar');
   });
   $('contaBox').addEventListener('change', async (ev) => {
     if (ev.target.id === 'cbInsc') { const v = ev.target.checked, r = await sb.from('contas').update({ inscricao: v }).eq('id', conta); if (r.error) { ev.target.checked = !v; return toast('Não deu para mudar agora'); } perfil = { ...perfil, inscricao: v }; abreConta(); return toast(v ? 'Link de inscrição ligado' : 'Link de inscrição desligado'); }
@@ -933,8 +953,10 @@
     if (!a) return;
     if (d.versoes != null) return mostraBackups('plano', a);
     if (d.wa != null) return zap(a, `Oi, ${primeiro(a)}!`);
-    if (d.enviar != null) return a.sit === 'convite' && !a.anam?.respondida ? zap(a, conviteMsg(a)) : zap(a, `Oi, ${primeiro(a)}! Seu plano está aqui. Abra e salve nos favoritos: ${acessoLink(a)}`);
+    if (d.enviar != null) return a.sit === 'convite' && !a.anam?.respondida ? zap(a, conviteMsg(a)) : zap(a, `Oi, ${primeiro(a)}! ${espera(a) ? `Seu plano está no Rizer Fit. ${comoEntra(a)}.` : `Seu plano está aqui. Abra e salve nos favoritos: ${acessoLink(a)}`}`);
     if (d.convite != null) return zap(a, conviteMsg(a));
+    if (d.avisar != null) return zap(a, `Oi, ${primeiro(a)}! ${temPlano(a) ? 'Seu plano está pronto no Rizer Fit.' : 'Te adicionei no Rizer Fit.'} ${comoEntra(a)}.`);
+    if (d.pedirdenovo != null) return sb.rpc('pedido_refazer', { p_aluno: a.id }).then((r) => { if (r.error) return toast('Não deu agora. Tente de novo.'); if (!r.data) return toast('Espere 1 dia depois da recusa para pedir de novo'); a.rec = false; desenhaFicha(); toast('Pedido enviado de novo'); });
     if (d.liberar != null) {
       if (!temPlano(a)) { toast('Monte o plano antes de liberar'); return abrir(alunos.indexOf(a), 2); }
       a.sit = 'ativo'; a.sitNova = 'ativo'; save(); desenhaFicha(); toast('Plano liberado');
@@ -1106,6 +1128,7 @@
   // ---- biblioteca de exercícios: busca pelo nome, filtra por grupo, escolhe vários e adiciona ao dia
   const CATX = window.EXERCICIOS || [];
   const semAc = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const chave = (t) => semAc(t).replace(/[^a-z0-9]+/g, ' ').trim(); // busca: sem acento, hífen nem parênteses
   let bibDia = 0, bibSel = [], bibG = 'Todos', bibQ = '';
   function abreBib(di) {
     bibDia = di; bibSel = []; bibG = 'Todos'; bibQ = '';
@@ -1124,9 +1147,9 @@
     box.hidden = false; listaBib();
   }
   function listaBib() {
-    const q = semAc(bibQ.trim()), l = CATX.filter((c) => (bibG === 'Todos' || c.g === bibG) && (!q || semAc(c.n).includes(q)));
+    const q = chave(bibQ), l = CATX.filter((c) => (bibG === 'Todos' || c.g === bibG) && (!q || chave(c.n).includes(q)));
     $('bibLista').innerHTML = l.map((c) => { const on = bibSel.includes(c.n);
-      return `<button type="button" class="bibx__i ${on ? 'on' : ''}" data-bibex="${e(c.n)}">${c.f ? `<span class="bibx__img anim"><img src="img/ex/${c.f}-1.svg" alt="" loading="lazy"><img src="img/ex/${c.f}-2.svg" alt="" loading="lazy"></span>` : `<span class="bibx__img is-ic">${Fit.emo(c.ic || 'halter')}</span>`}<span><b>${e(c.n)}</b><small>${e(c.g)}</small></span><i>${on ? '✓' : '+'}</i></button>`; }).join('')
+      return `<button type="button" class="bibx__i ${on ? 'on' : ''}" data-bibex="${e(c.n)}">${c.m ? `<span class="bibx__img mov"><picture><source media="(prefers-reduced-motion: reduce)" srcset="img/mov/p/${c.m}.webp"><img src="img/mov/${c.m}.webp" alt="" loading="lazy"></picture></span>` : c.f ? `<span class="bibx__img anim"><img src="img/ex/${c.f}-1.svg" alt="" loading="lazy"><img src="img/ex/${c.f}-2.svg" alt="" loading="lazy"></span>` : `<span class="bibx__img is-ic">${Fit.emo(c.ic || 'halter')}</span>`}<span><b>${e(c.n)}</b><small>${e(c.g)}</small></span><i>${on ? '✓' : '+'}</i></button>`; }).join('')
       || '<p class="vz">Nenhum exercício com esse nome. Feche e digite o nome direto no campo do exercício.</p>';
     const ok = $('bibOk'); ok.disabled = !bibSel.length; ok.textContent = bibSel.length ? `Adicionar ${bibSel.length} ao treino` : 'Escolha os exercícios';
   }
@@ -1139,7 +1162,7 @@
     if (b.dataset.bibok != null) {
       const dia = cur.treino.dias[bibDia]; dia.ex = dia.ex.filter((x) => String(x.n).trim());
       bibSel.forEach((n) => {
-        const c = CATX.find((x) => x.n === n) || {}, cardio = c.g === 'Cardio', aq = c.g === 'Aquecimento';
+        const c = CATX.find((x) => x.n === n) || {}, cardio = c.g === 'Cardio', aq = c.g === 'Aquecimento' || c.g === 'Alongamento';
         dia.ex.push({ n, s: cardio ? 1 : aq ? 2 : 3, r: cardio ? '600' : aq ? String(c.t || 30) : '10', d: cardio ? 0 : aq ? 15 : 60, tipo: cardio || aq ? 'tempo' : 'reps', o: '',
           alt: CATX.filter((x) => x.g === c.g && x.n !== n).slice(0, 2).map((x) => x.n).join(', ') }); // troca sugerida: mesmo grupo
       });
@@ -1225,11 +1248,11 @@
       <div class="chips bibx__g">${['Todos', ...catsAl()].map((c) => `<button type="button" data-alcat="${e(c)}" aria-pressed="${c === alCat}">${e(c)}</button>`).join('')}</div>
       <div class="bibx__lista" id="alLista"></div>
       <div class="alx__pe"><button class="btn btn--line" type="button" data-alnovo>Adicionar alimento novo</button><button class="btn btn--acc" type="button" data-alok id="alOk" disabled>Escolha os alimentos</button></div>
-      <small class="alx__fonte">Valores por 100 g da Tabela TACO (Unicamp). Confira o rótulo quando for marca específica.</small></div>`;
+      <small class="alx__fonte">Valores por 100 g da Tabela TACO (Unicamp) e, no que falta nela, da tabela do USDA. Confira o rótulo quando for marca específica.</small></div>`;
     listaAl();
   }
   function listaAl() {
-    const q = semAc(alQ.trim()), l = todosAl().filter((x) => (alCat === 'Todos' || x.cat === alCat) && (!q || semAc(x.n).includes(q)));
+    const q = chave(alQ), l = todosAl().filter((x) => (alCat === 'Todos' || x.cat === alCat) && (!q || chave(x.n).includes(q)));
     $('alLista').innerHTML = l.map((x) => { const on = alSel.includes(x.id);
       return `<button type="button" class="bibx__i ${on ? 'on' : ''}" data-alid="${e(x.id)}">${x.f ? `<span class="bibx__img alx__img"><img src="img/alimentos/${e(x.f)}.webp" alt="" loading="lazy"></span>` : `<span class="bibx__img is-ic">${Fit.emo('maca')}</span>`}<span><b>${e(x.n)}${x.seu ? '<em class="alx__seu">seu</em>' : ''}</b><small class="num">${macTxt(x)}</small></span><i>${on ? '✓' : '+'}</i></button>${x.seu ? `<button type="button" class="alx__apaga" data-alapaga="${e(x.n)}" aria-label="Apagar ${e(x.n)}">Apagar</button>` : ''}`; }).join('')
       || '<p class="vz">Nenhum alimento com esse nome. Toque em "Adicionar alimento novo" para cadastrar.</p>';
@@ -1416,6 +1439,8 @@
     const primeiro = a.nome.split(' ')[0], [st] = status(a);
     if (st === 'pix') return `Oi, ${primeiro}! Para confirmar seu plano (${nomeContrato(a.contrato)}), o Pix é: CHAVE-PIX-AQUI. Me manda o comprovante por aqui que eu libero seu acesso.`;
     if (st === 'quase' || st === 'venc') return `Oi, ${primeiro}! Seu plano ${st === 'venc' ? 'venceu' : 'vence'} em ${dataBR(a.ate)}. Quer renovar? É só me responder por aqui.`;
+    if (a.vinc) return `Oi, ${primeiro}! Atualizei seu plano no Rizer Fit. Abra o app: ${base}`;
+    if (espera(a)) return `Oi, ${primeiro}! Seu plano está pronto no Rizer Fit. ${comoEntra(a)}.`;
     return `Oi, ${primeiro}! Seu plano está pronto. Abra aqui e salve nos favoritos: ${a.link}`;
   }
   function desenharEnvio() {
@@ -1423,10 +1448,14 @@
     document.querySelector('[data-passo="3"] .pn__h2').innerHTML = a.plano?.eu ? 'Seu plano está pronto' : 'Link de <span id="envNome"></span>';
     if (!a.plano?.eu) $('envNome').textContent = a.nome.split(' ')[0];
     $('envInfo').textContent = `${nomeContrato(a.contrato)} · até ${dataBR(a.ate)} · ${txt}`;
+    const semLink = !a.plano?.eu && (a.vinc || espera(a)); // com e-mail não precisa de link: o pedido (ou o plano) já está no app
+    if (semLink) document.querySelector('[data-passo="3"] .pn__h2').innerHTML = a.vinc ? `Plano de ${e(a.nome.split(' ')[0])} atualizado` : `Pedido enviado para ${e(a.nome.split(' ')[0])}`;
+    $('envComo').hidden = !semLink; $('envComo').textContent = a.vinc ? 'Já aparece no app do aluno. Não precisa mandar nada.' : `O pedido já está no app. Quando ele entrar com ${a.email}, é só tocar em Aceitar.`;
+    $('envLink').hidden = $('copiar').hidden = semLink; $('enviar').textContent = semLink ? 'Avisar no WhatsApp' : 'Enviar no WhatsApp';
     $('envLink').value = a.link;
     $('envMsg').textContent = `Mensagem: "${mensagem(a).replace(a.link, '[link]')}"`;
     $('enviarEmail').hidden = !(conta && a.email);
-    if (a.email) $('enviarEmail').textContent = `Mandar acesso para ${a.email}`;
+    if (a.email) $('enviarEmail').textContent = a.vinc ? `Mandar link de entrada para ${a.email}` : 'Avisar por e-mail';
     // plano para si: abrir o app em vez de mandar no WhatsApp
     const eu = !!a.plano?.eu, p3 = document.querySelector('[data-passo="3"]');
     p3.classList.toggle('wz--eu', eu);

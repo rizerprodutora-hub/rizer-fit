@@ -294,6 +294,7 @@ html:not(.claro) .pv__tabs::before{background:linear-gradient(180deg,#FFFFFF,#DA
 .bibx__img{flex:none;position:relative;width:56px;height:56px;border-radius:12px;background:#fff;overflow:hidden;display:grid;place-items:center}
 .bibx__img img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain}
 .bibx__img.anim img:last-child{animation:bibAlt 1.2s steps(1) infinite}
+.bibx__img.mov picture{display:contents}.bibx__img.mov img{inset:0;width:100%;height:100%}
 .bibx__img.is-ic svg{width:26px;height:26px}
 @keyframes bibAlt{0%{opacity:0}50%{opacity:1}}
 
@@ -487,3 +488,9 @@ html:not(.claro) .sm__bar--d i{background:linear-gradient(90deg,#9AA3B2,#fff)}
 .cb{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;align-items:start}
 .cb__in{max-height:none;margin:auto 0 0;padding-bottom:calc(45vh + env(safe-area-inset-bottom))}
 @media (min-width:700px){.cb{align-items:center}.cb__in{padding-bottom:22px}}
+
+.env__como{padding:14px;border-radius:14px;border:1px solid var(--line);font-weight:600;line-height:1.45}
+
+.ftp{margin-top:20px}.ftp>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.ftp figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}.ftp img{display:block;width:100%;aspect-ratio:9/5;object-fit:cover}
+.ftp figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;font-size:13px}.ftp button{min-height:40px;background:none;border:0;color:inherit;font:600 13px inherit;font-family:inherit;text-decoration:underline;cursor:pointer}

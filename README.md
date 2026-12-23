@@ -33,7 +33,8 @@ Copiar `site/` e trocar só `site/dados.js` (nome, cor, WhatsApp, equipe, preço
 - O profissional **não vê** as cargas/refeições do aluno sozinho: o aluno manda o resumo pelo WhatsApp.
 - Alunos do painel ficam no navegador do profissional (trocar de celular = perde). Próximo passo: botão exportar/importar.
 - Mudou o plano → gera link novo.
-- Calorias/macros são o que o profissional digitou (não usamos base de alimentos ainda, ver licenças).
+- Alimentos: 461 itens com fonte (TACO, USDA ou rótulo), fotos do Wikimedia Commons com crédito em `site/img/alimentos/CREDITOS.md`. Exercícios: 351; alongamento e crossfit com animação própria (`scripts/boneco`).
+- Vínculo: o aluno aceita ou recusa o profissional no app (`supabase/015`); foto própria por refeição (`supabase/016`). Estudo de IA e licença em `docs/IA-E-LICENCA.md`.
 
 ## Decisões (com motivo)
 - **Site, não app; um módulo pronto antes de muitos** (Raí 04/12). Concorrentes de app (MFIT, Dietbox) já são baratos; o diferencial é a marca + venda + acompanhamento.

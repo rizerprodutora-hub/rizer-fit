@@ -50,7 +50,7 @@
   <section class="card form" data-passo="1">
     <label>Nome do aluno<input id="fNome" autocomplete="off" placeholder="Ex.: Ana Souza"></label>
     <label>WhatsApp com DDD<input id="fFone" inputmode="tel" autocomplete="off" placeholder="71 99999-9999"></label>
-    <label id="lbEmail" hidden>E-mail do aluno (opcional)<input id="fEmail" type="email" inputmode="email" autocomplete="off" placeholder="aluno@email.com"><small class="help">Com e-mail, o aluno entra no app com login e o plano fica salvo na conta dele.</small></label>
+    <label id="lbEmail" hidden>E-mail do aluno<input id="fEmail" type="email" inputmode="email" autocomplete="off" placeholder="aluno@email.com"><small class="help">O pedido aparece no app do aluno e ele toca em Aceitar. Sem e-mail, você manda um link.</small></label>
     <label>Plano contratado<select id="fPlano"></select></label>
     <label id="lbValor">Valor por mês (só se for diferente da tabela)<input id="fValor" inputmode="decimal" autocomplete="off" placeholder="Valor da tabela"></label>
     <label>Válido até<input type="date" id="fAte"></label>
@@ -81,6 +81,7 @@
   <section class="card form" data-passo="3" hidden>
     <h2 class="pn__h2">Link de <span id="envNome"></span></h2>
     <p class="help" id="envInfo"></p>
+    <p class="env__como" id="envComo" hidden></p>
     <input id="envLink" readonly aria-label="Link do aluno">
     <button class="btn btn--acc btn--block" id="enviar" type="button">Enviar no WhatsApp</button>
     <button class="btn btn--line btn--block" id="enviarEmail" type="button" hidden>Mandar acesso por e-mail</button>
